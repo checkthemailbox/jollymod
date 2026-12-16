@@ -13,9 +13,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** What a TV plays: a YouTube video id and when it started (server clock), so every viewer is roughly in sync. */
+/** What a TV plays: a YouTube video id or a checked https link, and when it started (server clock), so every viewer is roughly in sync. */
 public class TvBlockEntity extends BlockEntity {
-	public String videoId = "";
+	public String video = "";
 	public long startedAt;
 
 	public TvBlockEntity(BlockPos pos, BlockState state) {
@@ -23,7 +23,7 @@ public class TvBlockEntity extends BlockEntity {
 	}
 
 	public void play(String id) {
-		videoId = id;
+		video = id;
 		startedAt = System.currentTimeMillis();
 		setChanged();
 		if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -32,14 +32,14 @@ public class TvBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput in) {
 		super.loadAdditional(in);
-		videoId = in.getStringOr("video", "");
+		video = in.getStringOr("video", "");
 		startedAt = in.getLongOr("started", 0);
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput out) {
 		super.saveAdditional(out);
-		out.putString("video", videoId);
+		out.putString("video", video);
 		out.putLong("started", startedAt);
 	}
 

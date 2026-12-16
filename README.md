@@ -57,7 +57,11 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
   iron ingot | redstone lamp  | iron ingot
              | smooth stone slab |
   ```
-- Look at a TV and run `/tv play <YouTube link>`. Everyone nearby watches the same video, in sync. `/tv stop` turns it off.
+- Look at a TV and run `/tv play <link>`. Everyone nearby watches the same video, in sync. `/tv stop` turns it off.
+- Links can be YouTube, a video file (`.webm`, `.mp4`, …) or any web page with a video on it, such as an attachment or an embedded player.
+  The server opens the link first and refuses it if there is no video (pictures, audio, plain pages) or if it points to a private network address.
+- YouTube ads are skipped automatically.
+- The built-in Chromium can't decode H.264, so most `.mp4` files show "This video format can't be played here". YouTube and WebM always work.
 - Sound gets quieter with distance and follows your Jukebox/Note Blocks volume. Up to 4 TVs play at once on each client.
 
 ### Gore
@@ -81,7 +85,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.1.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.2.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash

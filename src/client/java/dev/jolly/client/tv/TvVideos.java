@@ -34,7 +34,7 @@ public final class TvVideos {
 		final MCEFBrowser browser;
 		final Identifier texture;
 		String id;
-		long lastSeen;
+		long startedAt, lastSeen;
 		int age;
 
 		Video(MCEFBrowser browser, Identifier texture, String id) {
@@ -68,9 +68,22 @@ public final class TvVideos {
 
 	private static final Map<BlockPos, Video> VIDEOS = new HashMap<>();
 
-	private static String url(String id, long startedAt) {
-		long seconds = Math.max(0, (System.currentTimeMillis() - startedAt) / 1000);
-		return "https://www.youtube.com/watch?v=" + id + "&t=" + seconds + "s";
+	private static final java.util.regex.Pattern YOUTUBE_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{11}");
+
+	private static long elapsed(long startedAt) {
+		return Math.max(0, (System.currentTimeMillis() - startedAt) / 1000);
+	}
+
+	/** A YouTube id or an http(s) link from the server; anything else (a bad server) is not loaded. */
+	private static @Nullable String url(String video, long startedAt) {
+		if (YOUTUBE_ID.matcher(video).matches()) return "https://www.youtube.com/watch?v=" + video + "&t=" + elapsed(startedAt) + "s";
+		boolean media = video.startsWith(dev.jolly.feature.Tv.MEDIA);
+		String link = media ? video.substring(dev.jolly.feature.Tv.MEDIA.length()) : video;
+		if (!link.startsWith("https://") && !link.startsWith("http://") || link.contains("\"") || link.contains("<")) return null;
+		if (!media) return link;
+		// a bare video file: Chromium's built-in player page ignores page scripts, so give it a plain page of ours
+		String page = "<!doctype html><body style=\"margin:0;background:#000\"><video autoplay playsinline src=\"" + link + "\"></video></body>";
+		return "data:text/html;charset=utf-8," + java.net.URLEncoder.encode(page, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
 	}
 
 	/** Called by the TV renderer each frame it draws a playing TV. Returns the frame texture once there is one. */
@@ -79,17 +92,22 @@ public final class TvVideos {
 		if (v == null) {
 			if (VIDEOS.size() >= MAX || McefWebView.status() != null) return null;
 			MCEFApi api = MCEFApi.getInstanceFuture().getNow(null);
-			if (api == null) return null;
-			MCEFBrowser browser = api.createBrowser(url(id, startedAt), false);
+			String url = url(id, startedAt);
+			if (api == null || url == null) return null;
+			MCEFBrowser browser = api.createBrowser(url, false);
 			browser.resize(1280, 720);
 			Identifier tex = JollyMod.id("tv/" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ());
 			Minecraft.getInstance().getTextureManager().register(tex, new BrowserTexture(browser));
 			v = new Video(browser, tex, id);
+			v.startedAt = startedAt;
 			VIDEOS.put(pos.immutable(), v);
 		} else if (!v.id.equals(id)) {
+			String url = url(id, startedAt);
+			if (url == null) return null;
 			v.id = id;
+			v.startedAt = startedAt;
 			v.age = 0;
-			v.browser.getCefBrowser().loadURL(url(id, startedAt));
+			v.browser.getCefBrowser().loadURL(url);
 		}
 		v.lastSeen = System.currentTimeMillis();
 		return v.browser.getTextureView() != null ? v.texture : null;
@@ -110,15 +128,39 @@ public final class TvVideos {
 			if (v.age++ % 10 != 0) continue;
 			double d = mc.player.position().distanceTo(Vec3.atCenterOf(e.getKey()));
 			float volume = (float) Mth.clamp(1 - d / HEAR_RANGE, 0, 1) * mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.RECORDS);
-			v.browser.getCefBrowser().executeJavaScript(script(volume), "", 0);
+			v.browser.getCefBrowser().executeJavaScript(script(volume, elapsed(v.startedAt)), "", 0);
 		}
 	}
 
-	/** Makes the video fill the tab (no page around it), declines the cookie prompt, plays, sets the volume. */
-	private static String script(float volume) {
+	/**
+	 * Runs in the TV's tab every half second. Declines cookie prompts, skips YouTube ads, finds the page's main
+	 * video (or opens the player iframe if the video is inside one), makes it fill the tab, and keeps it playing
+	 * at your volume. Videos on other sites are seeked once to where the TV is, so viewers stay in sync.
+	 */
+	private static String script(float volume, long elapsed) {
 		return "(function(){"
 			+ "var r=document.querySelector('form[action*=\"consent\"] button, button[aria-label^=\"Reject\"]');if(r){r.click();return;}"
-			+ "var v=document.querySelector('video');if(!v)return;"
+			// YouTube ads: press skip, else mute and run the ad to its end
+			+ "var yt=/(^|\\.)youtube\\.com$/.test(location.hostname);"
+			+ "var ad=yt&&document.querySelector('.ad-showing,.ad-interrupting');"
+			+ "document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button').forEach(function(b){b.click();});"
+			// the main video: the one picked before, else the biggest one anywhere (shadow DOM and readable iframes included)
+			+ "function deep(sel,root,out){root.querySelectorAll(sel).forEach(function(x){out.push(x);});"
+			+ "root.querySelectorAll('*').forEach(function(e){if(e.shadowRoot)deep(sel,e.shadowRoot,out);"
+			+ "if(e.tagName==='IFRAME'){try{if(e.contentDocument)deep(sel,e.contentDocument,out);}catch(x){}}});return out;}"
+			+ "function size(x){return (x.videoWidth*x.videoHeight)||(x.clientWidth*x.clientHeight);}"
+			+ "var v=window.__jollyV;if(!v||!v.isConnected){v=null;var best=-1;"
+			+ "deep('video',document,[]).forEach(function(x){if(size(x)>best){best=size(x);v=x;}});window.__jollyV=v;}"
+			// no reachable video: open the biggest player iframe on its own
+			+ "if(!v){if(!window.__jollyNav){var f=null,fa=-1;"
+			+ "deep('iframe[src]',document,[]).forEach(function(x){var a=x.clientWidth*x.clientHeight;if(/^https?:/.test(x.src)&&a>fa){fa=a;f=x;}});"
+			+ "if(f){window.__jollyNav=1;location.href=f.src;}}return;}"
+			// formats this Chromium can't decode (often H.264/MP4) get a message instead of a grey screen
+			+ "window.__jollyWait=v.readyState>0?0:(window.__jollyWait||0)+1;"
+			+ "if(!yt&&(v.error||window.__jollyWait>20)){document.documentElement.innerHTML='<body style=\"margin:0;background:#000;color:#fff;font:6vh sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center\">This video format can\\'t be played here.<br>Try a YouTube or WebM link.</body>';window.__jollyV=null;return;}"
+			+ "if(ad){v.muted=true;if(isFinite(v.duration)&&v.duration>0)v.currentTime=v.duration;v.playbackRate=16;return;}"
+			+ "if(v.playbackRate!==1)v.playbackRate=1;"
+			+ "if(!yt&&!v.dataset.jollySeek&&isFinite(v.duration)&&v.duration>0){v.dataset.jollySeek=1;v.currentTime=" + elapsed + "%v.duration;}"
 			// YouTube's layout traps a fixed-position video inside its player box, so lift the video out of the page
 			+ "if(v.parentNode!==document.body)document.body.appendChild(v);"
 			+ "for(var c of document.body.children)if(c!==v&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')c.style.setProperty('visibility','hidden','important');"
@@ -127,7 +169,7 @@ public final class TvVideos {
 			+ "video{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;"
 			+ "z-index:2147483647!important;object-fit:contain!important;background:#000!important}';"
 			+ "document.head.appendChild(s);}"
-			+ "v.muted=false;v.volume=" + String.format(java.util.Locale.ROOT, "%.3f", volume) + ";if(v.paused&&!v.ended)v.play();"
+			+ "v.loop=!yt;v.muted=false;v.volume=" + String.format(java.util.Locale.ROOT, "%.3f", volume) + ";if(v.paused&&!v.ended)v.play();"
 			+ "})();";
 	}
 

@@ -166,6 +166,18 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(400); // Chromium start + page load
 		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		ctx.takeScreenshot("jolly_10_tv");
+		// a plain video file from another site (checked by the server first)
+		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv play https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm");
+		ctx.waitTicks(200);
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.takeScreenshot("jolly_10b_tv_webm");
+		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv play https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4");
+		ctx.waitTicks(200);
+		ctx.takeScreenshot("jolly_10d_tv_mp4");
+		// a web page with an embedded video
+		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv play https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video");
+		ctx.waitTicks(300);
+		ctx.takeScreenshot("jolly_10c_tv_page");
 		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv stop");
 
 		// gore: a cow and a zombie killed with a sword

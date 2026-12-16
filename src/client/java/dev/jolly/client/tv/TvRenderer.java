@@ -37,7 +37,7 @@ public class TvRenderer implements BlockEntityRenderer<TvBlockEntity, TvRenderer
 		BlockEntityRenderer.super.extractRenderState(tv, state, partialTicks, camera, breakProgress);
 		state.facing = tv.getBlockState().getValue(TvBlock.FACING);
 		boolean near = Vec3.atCenterOf(tv.getBlockPos()).closerThan(camera, 48);
-		state.frame = near && !tv.videoId.isEmpty() ? TvVideos.frame(tv.getBlockPos(), tv.videoId, tv.startedAt) : null;
+		state.frame = near && !tv.video.isEmpty() ? TvVideos.frame(tv.getBlockPos(), tv.video, tv.startedAt) : null;
 	}
 
 	@Override
