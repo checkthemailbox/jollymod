@@ -110,6 +110,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("jolly_09_photos");
 			ctx.setScreen(() -> null);
 
+			antiXray(ctx, sp);
+			tvAndGore(ctx, sp);
+
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
 				ctx.runOnClient(mc -> MapArtClient.start(1, 1, false, TEST_IMAGE));
@@ -119,5 +122,78 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				ctx.takeScreenshot("jolly_07_map_art");
 			}
 		}
+	}
+
+	/** Enclosed ores reach the client as stone; once a side is opened the real ore is sent. */
+	private static void antiXray(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		net.minecraft.core.BlockPos ore = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			for (var pos : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-24, -60, -24), p.blockPosition().offset(24, -8, 24))) {
+				var state = level.getBlockState(pos);
+				if (!dev.jolly.feature.AntiXray.hidden(state)) continue;
+				boolean enclosed = true;
+				for (var d : net.minecraft.core.Direction.values()) enclosed &= level.getBlockState(pos.relative(d)).isSolidRender();
+				if (enclosed) return pos.immutable();
+			}
+			return null;
+		});
+		if (ore == null) throw new AssertionError("no enclosed ore found near spawn");
+		boolean hidden = ctx.computeOnClient(mc -> !dev.jolly.feature.AntiXray.hidden(mc.level.getBlockState(ore)));
+		if (!hidden) throw new AssertionError("anti-xray: enclosed ore at " + ore + " was sent to the client");
+		sp.getServer().runCommand("setblock " + ore.getX() + " " + (ore.getY() + 1) + " " + ore.getZ() + " air");
+		ctx.waitTicks(5);
+		boolean shown = ctx.computeOnClient(mc -> dev.jolly.feature.AntiXray.hidden(mc.level.getBlockState(ore)));
+		if (!shown) throw new AssertionError("anti-xray: ore at " + ore + " stayed hidden after it was uncovered");
+	}
+
+	private static void tvAndGore(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		// a TV three blocks north of the player, screen towards them, playing a video
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.teleportTo(p.getX(), p.getY() + 3, p.getZ());
+			var tv = p.blockPosition().north(3);
+			p.level().setBlockAndUpdate(tv, dev.jolly.JollyRegistry.TV.defaultBlockState()
+				.setValue(dev.jolly.block.TvBlock.FACING, net.minecraft.core.Direction.SOUTH));
+			p.level().setBlockAndUpdate(tv.below(), net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState());
+		});
+		ctx.runOnClient(mc -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(5);
+		});
+		ctx.waitTicks(5);
+		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv play https://www.youtube.com/watch?v=jNQXAC9IVRw");
+		ctx.waitTicks(400); // Chromium start + page load
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.takeScreenshot("jolly_10_tv");
+		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv stop");
+
+		// gore: a cow and a zombie killed with a sword
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+			var level = p.level();
+			int i = 0;
+			for (var type : java.util.List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.ZOMBIE)) {
+				var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				mob.snapTo(p.getX() - 1.5 + 3 * i++, p.getY(), p.getZ() - 4, 0, 0);
+				((net.minecraft.world.entity.Mob) mob).setNoAi(true);
+				level.addFreshEntity(mob);
+			}
+		});
+		ctx.waitTicks(10);
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			for (var e : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(8)))
+				e.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+		});
+		ctx.waitTicks(4);
+		ctx.runOnClient(mc -> mc.player.setXRot(30));
+		ctx.takeScreenshot("jolly_11_gore_hit");
+		ctx.waitTicks(30);
+		long pieces = ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+			.filter(e -> e.getId() < -999_000).count());
+		if (pieces != 4) throw new AssertionError("gore: expected 4 body pieces, got " + pieces);
+		ctx.takeScreenshot("jolly_12_gore_pieces");
 	}
 }

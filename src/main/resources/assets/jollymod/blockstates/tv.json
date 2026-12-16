@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "jollymod:block/tv"
+    },
+    "facing=east": {
+      "model": "jollymod:block/tv",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "jollymod:block/tv",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jollymod:block/tv",
+      "y": 270
+    }
+  }
+}

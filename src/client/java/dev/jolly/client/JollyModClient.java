@@ -63,6 +63,7 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(SantaSleighRenderer.LAYER, SantaSleighRenderer.MODEL::createLayer);
 		ModelLayerRegistry.registerModelLayer(PHONE_LAYER, JollyPlayerLayer.PHONE::createLayer);
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(JollyRegistry.TV_BLOCK_ENTITY, ctx -> new dev.jolly.client.tv.TvRenderer());
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			SantaSleighRenderer.MODEL.registerTexture();
 			JollyPlayerLayer.PHONE.registerTexture();
@@ -85,6 +86,7 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.santaX = p.santaX();
 			PhoneState.santaZ = p.santaZ();
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Net.GoreS2C.TYPE, (p, c) -> dev.jolly.client.gore.Gibs.onGore(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.TpaPromptS2C.TYPE, (p, c) -> {
 			PhoneState.pendingTpaFrom = p.from();
@@ -95,6 +97,8 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> {
 			PhoneState.reset();
 			MapArtClient.reset();
+			dev.jolly.client.gore.Gibs.clear();
+			if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.clear();
 			BrowserApp.shutdown();
 		}));
 
@@ -122,6 +126,8 @@ public class JollyModClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		boolean open = mc.gui.screen() instanceof PhoneScreen;
 		BrowserApp.clientTick(open);
+		if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.tick();
+		dev.jolly.client.gore.Gibs.tick();
 		if (!open) PhoneState.tick(false, false);
 		if (mc.player == null) return;
 		while (PHONE_KEY.consumeClick()) {

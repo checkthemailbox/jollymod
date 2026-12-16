@@ -15,6 +15,8 @@ public class JollyConfig {
 	public boolean antiVanish = true;
 	/** Tell everyone when something tried to snoop or hide. */
 	public boolean announceSnoopAttempts = true;
+	/** Send enclosed ores to clients as stone, so x-ray packs and mods can't see them. */
+	public boolean antiXray = true;
 	/** Make every overworld biome snowy. Needs a restart; existing chunks get snow over time. */
 	public boolean snowyWorld = true;
 	/** Max snow layers that pile up (vanilla gamerule max_snow_accumulation_height). */

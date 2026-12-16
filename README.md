@@ -50,12 +50,28 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
   - If you sleep through his visit, you find presents next to you in the morning.
 - Admin commands: `/jolly santa` (call Santa now) and `/jolly decorate <radius>`.
 
+### TV
+- Craft it from vanilla items:
+  ```
+  iron ingot | glass pane     | iron ingot
+  iron ingot | redstone lamp  | iron ingot
+             | smooth stone slab |
+  ```
+- Look at a TV and run `/tv play <YouTube link>`. Everyone nearby watches the same video, in sync. `/tv stop` turns it off.
+- Sound gets quieter with distance and follows your Jukebox/Note Blocks volume. Up to 4 TVs play at once on each client.
+
+### Gore
+- Kill a mob or animal with a sword or axe and it either loses its head or is cut in half, with blood.
+- The pieces fly, tumble and lie on the ground for 30 seconds. They are client-side only, so they cost the server nothing.
+- Players and bosses are never cut.
+
 ### Anti-snoop (server side)
 - **Anti-invsee:** a server mod or plugin cannot open another player's inventory or ender chest. Attempts are blocked and announced.
 - **Anti-vanish:**
   - Every online player always stays in the tab list and in the server-list player count.
   - Every online player stays visible to other players.
   - Plugins that hide players are overridden, and the People app flags anyone who was caught hiding.
+- **Anti-xray:** ores that touch no air, water or other see-through block are sent to clients as stone (deepslate, netherrack or end stone where that fits). They show up as soon as a side is opened. This is done while a chunk packet is built, only for sections that contain ores, so there is no extra server tick work.
 
 ## Configuration
 - `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, and map-art limits.
@@ -65,13 +81,13 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.0.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.1.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-This boots the game and creates a world. It then calls Santa, opens the phone apps and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
+This boots the game and creates a world. It then calls Santa, opens the phone apps, checks anti-xray, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
-The phone and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.
+The phone, the TV and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

@@ -119,6 +119,14 @@ public final class Net {
 		@Override public Type<NotifyS2C> type() { return TYPE; }
 	}
 
+	/** A mob was killed by a blade: the client swaps it for flying body pieces. kind: 0 = head off, 1 = cut in half. */
+	public record GoreS2C(int entityId, byte kind, float yaw) implements CustomPacketPayload {
+		public static final Type<GoreS2C> TYPE = t("gore");
+		public static final StreamCodec<ByteBuf, GoreS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, GoreS2C::entityId, ByteBufCodecs.BYTE, GoreS2C::kind, ByteBufCodecs.FLOAT, GoreS2C::yaw, GoreS2C::new);
+		@Override public Type<GoreS2C> type() { return TYPE; }
+	}
+
 	public static void register() {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
@@ -133,5 +141,6 @@ public final class Net {
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
 		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);
 		s2c.register(NotifyS2C.TYPE, NotifyS2C.CODEC);
+		s2c.register(GoreS2C.TYPE, GoreS2C.CODEC);
 	}
 }

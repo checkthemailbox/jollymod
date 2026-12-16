@@ -1,0 +1,415 @@
+{
+  "textures": {
+    "particle": "minecraft:block/black_concrete",
+    "gray_concrete": "minecraft:block/gray_concrete",
+    "light_gray_concrete": "minecraft:block/light_gray_concrete",
+    "iron_block": "minecraft:block/iron_block",
+    "black_concrete": "minecraft:block/black_concrete",
+    "redstone_block": "minecraft:block/redstone_block"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [
+        2.0,
+        0.0,
+        6.1
+      ],
+      "to": [
+        14.0,
+        0.8,
+        11.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gray_concrete"
+        },
+        "south": {
+          "texture": "#gray_concrete"
+        },
+        "east": {
+          "texture": "#gray_concrete"
+        },
+        "west": {
+          "texture": "#gray_concrete"
+        },
+        "up": {
+          "texture": "#gray_concrete"
+        },
+        "down": {
+          "texture": "#gray_concrete"
+        }
+      }
+    },
+    {
+      "name": "base_trim",
+      "from": [
+        1.9,
+        0.75,
+        6.0
+      ],
+      "to": [
+        14.1,
+        0.95,
+        11.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#light_gray_concrete"
+        },
+        "south": {
+          "texture": "#light_gray_concrete"
+        },
+        "east": {
+          "texture": "#light_gray_concrete"
+        },
+        "west": {
+          "texture": "#light_gray_concrete"
+        },
+        "up": {
+          "texture": "#light_gray_concrete"
+        },
+        "down": {
+          "texture": "#light_gray_concrete"
+        }
+      }
+    },
+    {
+      "name": "chin",
+      "from": [
+        -6.01,
+        4.6,
+        7.99
+      ],
+      "to": [
+        22.01,
+        5.3,
+        9.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron_block"
+        },
+        "south": {
+          "texture": "#iron_block"
+        },
+        "east": {
+          "texture": "#iron_block"
+        },
+        "west": {
+          "texture": "#iron_block"
+        },
+        "up": {
+          "texture": "#iron_block"
+        },
+        "down": {
+          "texture": "#iron_block"
+        }
+      }
+    },
+    {
+      "name": "frame.001",
+      "from": [
+        -6.0,
+        4.6,
+        8.0
+      ],
+      "to": [
+        22.0,
+        21.0,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#black_concrete"
+        },
+        "south": {
+          "texture": "#black_concrete"
+        },
+        "east": {
+          "texture": "#black_concrete"
+        },
+        "west": {
+          "texture": "#black_concrete"
+        },
+        "up": {
+          "texture": "#black_concrete"
+        },
+        "down": {
+          "texture": "#black_concrete"
+        }
+      }
+    },
+    {
+      "name": "housing",
+      "from": [
+        -3.0,
+        6.8,
+        8.8
+      ],
+      "to": [
+        19.0,
+        18.8,
+        10.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#black_concrete"
+        },
+        "south": {
+          "texture": "#black_concrete"
+        },
+        "east": {
+          "texture": "#black_concrete"
+        },
+        "west": {
+          "texture": "#black_concrete"
+        },
+        "up": {
+          "texture": "#black_concrete"
+        },
+        "down": {
+          "texture": "#black_concrete"
+        }
+      }
+    },
+    {
+      "name": "led",
+      "from": [
+        19.9,
+        4.775,
+        7.87
+      ],
+      "to": [
+        20.5,
+        5.125,
+        8.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#redstone_block"
+        },
+        "south": {
+          "texture": "#redstone_block"
+        },
+        "east": {
+          "texture": "#redstone_block"
+        },
+        "west": {
+          "texture": "#redstone_block"
+        },
+        "up": {
+          "texture": "#redstone_block"
+        },
+        "down": {
+          "texture": "#redstone_block"
+        }
+      },
+      "light_emission": 15
+    },
+    {
+      "name": "neck",
+      "from": [
+        6.8,
+        0.8,
+        8.5
+      ],
+      "to": [
+        9.2,
+        5.0,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gray_concrete"
+        },
+        "south": {
+          "texture": "#gray_concrete"
+        },
+        "east": {
+          "texture": "#gray_concrete"
+        },
+        "west": {
+          "texture": "#gray_concrete"
+        },
+        "up": {
+          "texture": "#gray_concrete"
+        },
+        "down": {
+          "texture": "#gray_concrete"
+        }
+      }
+    },
+    {
+      "name": "screen.001",
+      "from": [
+        -5.5,
+        5.5,
+        7.91
+      ],
+      "to": [
+        21.5,
+        20.5,
+        8.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#black_concrete"
+        },
+        "south": {
+          "texture": "#black_concrete"
+        },
+        "east": {
+          "texture": "#black_concrete"
+        },
+        "west": {
+          "texture": "#black_concrete"
+        },
+        "up": {
+          "texture": "#black_concrete"
+        },
+        "down": {
+          "texture": "#black_concrete"
+        }
+      }
+    },
+    {
+      "name": "vent_l",
+      "from": [
+        0.0,
+        15.3,
+        10.15
+      ],
+      "to": [
+        6.0,
+        15.7,
+        10.35
+      ],
+      "faces": {
+        "north": {
+          "texture": "#black_concrete"
+        },
+        "south": {
+          "texture": "#black_concrete"
+        },
+        "east": {
+          "texture": "#black_concrete"
+        },
+        "west": {
+          "texture": "#black_concrete"
+        },
+        "up": {
+          "texture": "#black_concrete"
+        },
+        "down": {
+          "texture": "#black_concrete"
+        }
+      }
+    },
+    {
+      "name": "vent_r",
+      "from": [
+        10.0,
+        15.3,
+        10.15
+      ],
+      "to": [
+        16.0,
+        15.7,
+        10.35
+      ],
+      "faces": {
+        "north": {
+          "texture": "#black_concrete"
+        },
+        "south": {
+          "texture": "#black_concrete"
+        },
+        "east": {
+          "texture": "#black_concrete"
+        },
+        "west": {
+          "texture": "#black_concrete"
+        },
+        "up": {
+          "texture": "#black_concrete"
+        },
+        "down": {
+          "texture": "#black_concrete"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        200,
+        0
+      ],
+      "translation": [
+        0,
+        -1.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    }
+  }
+}

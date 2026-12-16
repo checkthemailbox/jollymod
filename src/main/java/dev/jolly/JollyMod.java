@@ -6,6 +6,8 @@ import dev.jolly.feature.MapArt;
 import dev.jolly.feature.PhoneServer;
 import dev.jolly.feature.Pockets;
 import dev.jolly.feature.Tpa;
+import dev.jolly.feature.Tv;
+import dev.jolly.feature.Gore;
 import dev.jolly.net.Net;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -36,6 +38,8 @@ public class JollyMod implements ModInitializer {
 		MapArt.init();
 		AntiSnoop.init();
 		Christmas.init();
+		Tv.init();
+		Gore.init();
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
 		ServerLifecycleEvents.SERVER_STOPPED.register(s -> server = null);
 		LOG.info("Jolly Mod loaded - Merry Christmas!");

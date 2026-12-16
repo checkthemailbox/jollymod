@@ -8,5 +8,6 @@
   "key.category.jollymod.jolly": "Jolly Mod",
   "key.jollymod.phone": "Open JollyPhone",
   "key.jollymod.left_pocket": "Swap Left Pocket",
-  "key.jollymod.right_pocket": "Swap Right Pocket"
+  "key.jollymod.right_pocket": "Swap Right Pocket",
+  "block.jollymod.tv": "TV"
 }

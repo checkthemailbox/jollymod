@@ -2,6 +2,9 @@ package dev.jolly;
 
 import dev.jolly.block.ChristmasLightsBlock;
 import dev.jolly.block.PresentBlock;
+import dev.jolly.block.TvBlock;
+import dev.jolly.block.TvBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.jolly.entity.SantaSleigh;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -30,6 +33,9 @@ public final class JollyRegistry {
 	public static Block RED_PRESENT, GREEN_PRESENT, BLUE_PRESENT;
 	public static Item CHRISTMAS_LIGHTS_ITEM, RED_PRESENT_ITEM, GREEN_PRESENT_ITEM, BLUE_PRESENT_ITEM;
 	public static EntityType<SantaSleigh> SANTA_SLEIGH;
+	public static Block TV;
+	public static Item TV_ITEM;
+	public static BlockEntityType<TvBlockEntity> TV_BLOCK_ENTITY;
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, JollyMod.id(name));
@@ -55,6 +61,11 @@ public final class JollyRegistry {
 		RED_PRESENT = present("red_present");
 		GREEN_PRESENT = present("green_present");
 		BLUE_PRESENT = present("blue_present");
+		TV = block("tv", TvBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(SoundType.METAL).noOcclusion());
+		TV_ITEM = blockItem("tv", TV);
+		TV_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, JollyMod.id("tv"),
+			new BlockEntityType<>(TvBlockEntity::new, java.util.Set.of(TV)));
 		CHRISTMAS_LIGHTS_ITEM = blockItem("christmas_lights", CHRISTMAS_LIGHTS);
 		RED_PRESENT_ITEM = blockItem("red_present", RED_PRESENT);
 		GREEN_PRESENT_ITEM = blockItem("green_present", GREEN_PRESENT);
@@ -70,6 +81,7 @@ public final class JollyRegistry {
 			.title(Component.translatable("itemGroup.jollymod.jolly"))
 			.icon(() -> new ItemStack(RED_PRESENT_ITEM))
 			.displayItems((params, out) -> {
+				out.accept(TV_ITEM);
 				out.accept(CHRISTMAS_LIGHTS_ITEM);
 				out.accept(RED_PRESENT_ITEM);
 				out.accept(GREEN_PRESENT_ITEM);
