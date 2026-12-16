@@ -1,0 +1,123 @@
+package dev.jolly.test;
+
+import dev.jolly.client.MapArtClient;
+import dev.jolly.client.phone.PhoneScreen;
+import dev.jolly.client.phone.PhoneState;
+import dev.jolly.client.phone.apps.CameraApp;
+import dev.jolly.client.phone.apps.MessagesApp;
+import dev.jolly.client.phone.apps.PhotosApp;
+import dev.jolly.client.phone.apps.SantaApp;
+import dev.jolly.client.phone.apps.SettingsApp;
+import dev.jolly.client.phone.apps.WeatherApp;
+import dev.jolly.entity.SantaSleigh;
+import dev.jolly.feature.Pockets;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Walks through every feature in a real client and saves a screenshot of each (run/screenshots). */
+public class JollyClientGameTest implements FabricClientGameTest {
+	private static final String TEST_IMAGE = java.util.Objects.requireNonNullElse(System.getenv("JOLLY_TEST_IMAGE"), "");
+
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		PhoneState.settings.lockScreen = false;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			sp.getConnection().waitForChunksRender();
+			sp.getServer().runCommand("gamerule advance_time false");
+			sp.getServer().runCommand("time set 1000");
+			sp.getServer().runCommand("jolly decorate 8");
+			ctx.waitTicks(100);
+			sp.getConnection().waitForChunksRender();
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("jolly_01_snowy_day");
+
+			sp.getServer().runCommand("time set 14000");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("jolly_02_lights_night");
+
+			// Santa flies in from ~110 blocks away; wait until he is close, then look at him
+			sp.getServer().runCommand("jolly santa");
+			ctx.waitFor(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.anyMatch(e -> e instanceof SantaSleigh && e.distanceTo(mc.player) < 28), 400);
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
+				if (e instanceof SantaSleigh) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position());
+			}));
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("jolly_03_santa");
+			sp.getServer().runCommand("kill @e[type=jollymod:santa_sleigh]");
+
+			// pockets + phone in hand, seen from the front
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setAttached(Pockets.POCKETS, new Pockets.Contents(new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.TORCH)));
+				p.setAttached(Pockets.PHONE_OUT, true);
+				p.getAbilities().flying = true;
+				p.onUpdateAbilities();
+				p.teleportTo(p.getX(), p.getY() + 4, p.getZ());
+			});
+			sp.getServer().runCommand("time set 1000");
+			ctx.runOnClient(mc -> {
+				mc.player.setXRot(25);
+				PhoneState.banners.clear();
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("jolly_04_pockets_phone");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+
+			// the phone itself, held in first person
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+				mc.player.setXRot(10);
+			});
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080)); // phone shots at a real resolution
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("jolly_05_phone_home");
+			for (Class<? extends dev.jolly.client.phone.PhoneApp> app : java.util.List.of(MessagesApp.class, SettingsApp.class, SantaApp.class, WeatherApp.class)) {
+				ctx.runOnClient(mc -> {
+					PhoneScreen s = (PhoneScreen) mc.gui.screen();
+					s.launch(s.find(app));
+				});
+				ctx.waitTicks(15);
+				ctx.takeScreenshot("jolly_06_phone_" + app.getSimpleName());
+			}
+			// camera: live viewfinder, then a photo, then the Photos app shows it
+			ctx.runOnClient(mc -> {
+				PhoneScreen s = (PhoneScreen) mc.gui.screen();
+				s.launch(s.find(CameraApp.class));
+			});
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("jolly_08_camera");
+			ctx.runOnClient(mc -> ((PhoneScreen) mc.gui.screen()).find(CameraApp.class).click(PhoneScreen.W / 2.0, PhoneScreen.H - 46, 0));
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> {
+				PhoneScreen s = (PhoneScreen) mc.gui.screen();
+				s.launch(s.find(PhotosApp.class));
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("jolly_09_photos");
+			ctx.setScreen(() -> null);
+
+			// png2map with a fixed file instead of the picker
+			if (!TEST_IMAGE.isEmpty()) {
+				ctx.runOnClient(mc -> MapArtClient.start(1, 1, false, TEST_IMAGE));
+				ctx.waitTicks(80);
+				ctx.runOnClient(mc -> mc.player.setXRot(40));
+				ctx.waitTicks(40);
+				ctx.takeScreenshot("jolly_07_map_art");
+			}
+		}
+	}
+}

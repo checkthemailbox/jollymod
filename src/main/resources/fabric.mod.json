@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "jollymod",
+	"version": "${version}",
+	"name": "Jolly Mod",
+	"description": "Christmas friend-server mod: JollyPhone, pockets, /tpa, /png2map HD map art, anti-invsee, anti-vanish, snowy world, Christmas lights and Santa.",
+	"authors": ["You & Claude"],
+	"license": "MIT",
+	"icon": "assets/jollymod/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.jolly.JollyMod"],
+		"client": ["dev.jolly.client.JollyModClient"]
+	},
+	"mixins": [
+		"jollymod.mixins.json",
+		{"config": "jollymod.client.mixins.json", "environment": "client"}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,96 @@
+{
+  "variants": {
+    "facing=south,style=0": {
+      "model": "jollymod:block/christmas_lights_0"
+    },
+    "facing=south,style=1": {
+      "model": "jollymod:block/christmas_lights_1"
+    },
+    "facing=south,style=2": {
+      "model": "jollymod:block/christmas_lights_2"
+    },
+    "facing=south,style=3": {
+      "model": "jollymod:block/christmas_lights_3"
+    },
+    "facing=west,style=0": {
+      "model": "jollymod:block/christmas_lights_0",
+      "y": 90
+    },
+    "facing=west,style=1": {
+      "model": "jollymod:block/christmas_lights_1",
+      "y": 90
+    },
+    "facing=west,style=2": {
+      "model": "jollymod:block/christmas_lights_2",
+      "y": 90
+    },
+    "facing=west,style=3": {
+      "model": "jollymod:block/christmas_lights_3",
+      "y": 90
+    },
+    "facing=north,style=0": {
+      "model": "jollymod:block/christmas_lights_0",
+      "y": 180
+    },
+    "facing=north,style=1": {
+      "model": "jollymod:block/christmas_lights_1",
+      "y": 180
+    },
+    "facing=north,style=2": {
+      "model": "jollymod:block/christmas_lights_2",
+      "y": 180
+    },
+    "facing=north,style=3": {
+      "model": "jollymod:block/christmas_lights_3",
+      "y": 180
+    },
+    "facing=east,style=0": {
+      "model": "jollymod:block/christmas_lights_0",
+      "y": 270
+    },
+    "facing=east,style=1": {
+      "model": "jollymod:block/christmas_lights_1",
+      "y": 270
+    },
+    "facing=east,style=2": {
+      "model": "jollymod:block/christmas_lights_2",
+      "y": 270
+    },
+    "facing=east,style=3": {
+      "model": "jollymod:block/christmas_lights_3",
+      "y": 270
+    },
+    "facing=up,style=0": {
+      "model": "jollymod:block/christmas_lights_0",
+      "x": 90
+    },
+    "facing=up,style=1": {
+      "model": "jollymod:block/christmas_lights_1",
+      "x": 90
+    },
+    "facing=up,style=2": {
+      "model": "jollymod:block/christmas_lights_2",
+      "x": 90
+    },
+    "facing=up,style=3": {
+      "model": "jollymod:block/christmas_lights_3",
+      "x": 90
+    },
+    "facing=down,style=0": {
+      "model": "jollymod:block/christmas_lights_0",
+      "x": 270
+    },
+    "facing=down,style=1": {
+      "model": "jollymod:block/christmas_lights_1",
+      "x": 270
+    },
+    "facing=down,style=2": {
+      "model": "jollymod:block/christmas_lights_2",
+      "x": 270
+    },
+    "facing=down,style=3": {
+      "model": "jollymod:block/christmas_lights_3",
+      "x": 270
+    }
+  }
+}

@@ -1,0 +1,137 @@
+package dev.jolly.net;
+
+import dev.jolly.JollyMod;
+import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Every custom packet the mod sends. C2S = client to server, S2C = server to client. */
+public final class Net {
+	private Net() {}
+
+	public static final int MAP_PART_BYTES = 1 << 20; // 1 MiB per upload part
+	public static final int MAX_HD_PNG = 3 << 20;
+
+	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> t(String path) {
+		return new CustomPacketPayload.Type<>(JollyMod.id(path));
+	}
+
+	// ---------- client -> server ----------
+
+	/** to = "" means the Everyone group chat, otherwise a player name. */
+	public record PhoneMsgC2S(String to, String text) implements CustomPacketPayload {
+		public static final Type<PhoneMsgC2S> TYPE = t("phone_msg_c2s");
+		public static final StreamCodec<ByteBuf, PhoneMsgC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), PhoneMsgC2S::to, ByteBufCodecs.stringUtf8(512), PhoneMsgC2S::text, PhoneMsgC2S::new);
+		@Override public Type<PhoneMsgC2S> type() { return TYPE; }
+	}
+
+	public record PhoneStateC2S(boolean open) implements CustomPacketPayload {
+		public static final Type<PhoneStateC2S> TYPE = t("phone_state");
+		public static final StreamCodec<ByteBuf, PhoneStateC2S> CODEC = ByteBufCodecs.BOOL.map(PhoneStateC2S::new, PhoneStateC2S::open);
+		@Override public Type<PhoneStateC2S> type() { return TYPE; }
+	}
+
+	/** pocket 0 = left, 1 = right. Swaps the main-hand stack with the pocket. */
+	public record PocketSwapC2S(int pocket) implements CustomPacketPayload {
+		public static final Type<PocketSwapC2S> TYPE = t("pocket_swap");
+		public static final StreamCodec<ByteBuf, PocketSwapC2S> CODEC = ByteBufCodecs.VAR_INT.map(PocketSwapC2S::new, PocketSwapC2S::pocket);
+		@Override public Type<PocketSwapC2S> type() { return TYPE; }
+	}
+
+	public static final int TPA = 0, TPA_HERE = 1, TPA_ACCEPT = 2, TPA_DENY = 3, TPA_CANCEL = 4;
+
+	public record TpaC2S(int action, String target) implements CustomPacketPayload {
+		public static final Type<TpaC2S> TYPE = t("tpa");
+		public static final StreamCodec<ByteBuf, TpaC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, TpaC2S::action, ByteBufCodecs.stringUtf8(32), TpaC2S::target, TpaC2S::new);
+		@Override public Type<TpaC2S> type() { return TYPE; }
+	}
+
+	/** One part of a /png2map upload blob (see MapArt for the blob layout). */
+	public record MapUploadC2S(int uploadId, int part, int parts, byte[] data) implements CustomPacketPayload {
+		public static final Type<MapUploadC2S> TYPE = t("map_upload");
+		public static final StreamCodec<ByteBuf, MapUploadC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, MapUploadC2S::uploadId, ByteBufCodecs.VAR_INT, MapUploadC2S::part,
+			ByteBufCodecs.VAR_INT, MapUploadC2S::parts, ByteBufCodecs.byteArray(MAP_PART_BYTES), MapUploadC2S::data, MapUploadC2S::new);
+		@Override public Type<MapUploadC2S> type() { return TYPE; }
+	}
+
+	public record HdMapRequestC2S(int mapId) implements CustomPacketPayload {
+		public static final Type<HdMapRequestC2S> TYPE = t("hd_map_request");
+		public static final StreamCodec<ByteBuf, HdMapRequestC2S> CODEC = ByteBufCodecs.VAR_INT.map(HdMapRequestC2S::new, HdMapRequestC2S::mapId);
+		@Override public Type<HdMapRequestC2S> type() { return TYPE; }
+	}
+
+	// ---------- server -> client ----------
+
+	public record PhoneMsgS2C(String from, String to, String text, long time) implements CustomPacketPayload {
+		public static final Type<PhoneMsgS2C> TYPE = t("phone_msg_s2c");
+		public static final StreamCodec<ByteBuf, PhoneMsgS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), PhoneMsgS2C::from, ByteBufCodecs.stringUtf8(32), PhoneMsgS2C::to,
+			ByteBufCodecs.stringUtf8(512), PhoneMsgS2C::text, ByteBufCodecs.VAR_LONG, PhoneMsgS2C::time, PhoneMsgS2C::new);
+		@Override public Type<PhoneMsgS2C> type() { return TYPE; }
+	}
+
+	public record RosterEntry(UUID id, String name, String dimension, int ping, boolean hiddenFromTab) {
+		public static final StreamCodec<ByteBuf, RosterEntry> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, RosterEntry::id, ByteBufCodecs.stringUtf8(32), RosterEntry::name,
+			ByteBufCodecs.stringUtf8(64), RosterEntry::dimension, ByteBufCodecs.VAR_INT, RosterEntry::ping,
+			ByteBufCodecs.BOOL, RosterEntry::hiddenFromTab, RosterEntry::new);
+	}
+
+	/** Server-truth list of everyone online (vanish cannot hide from this) plus the Santa tracker. */
+	public record RosterS2C(List<RosterEntry> players, int santaState, int santaX, int santaZ) implements CustomPacketPayload {
+		public static final Type<RosterS2C> TYPE = t("roster");
+		public static final StreamCodec<ByteBuf, RosterS2C> CODEC = StreamCodec.composite(
+			RosterEntry.CODEC.apply(ByteBufCodecs.list(512)), RosterS2C::players, ByteBufCodecs.VAR_INT, RosterS2C::santaState,
+			ByteBufCodecs.VAR_INT, RosterS2C::santaX, ByteBufCodecs.VAR_INT, RosterS2C::santaZ, RosterS2C::new);
+		@Override public Type<RosterS2C> type() { return TYPE; }
+	}
+
+	public record HdMapS2C(int mapId, byte[] png) implements CustomPacketPayload {
+		public static final Type<HdMapS2C> TYPE = t("hd_map");
+		public static final StreamCodec<ByteBuf, HdMapS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, HdMapS2C::mapId, ByteBufCodecs.byteArray(MAX_HD_PNG), HdMapS2C::png, HdMapS2C::new);
+		@Override public Type<HdMapS2C> type() { return TYPE; }
+	}
+
+	public record TpaPromptS2C(String from, boolean here) implements CustomPacketPayload {
+		public static final Type<TpaPromptS2C> TYPE = t("tpa_prompt");
+		public static final StreamCodec<ByteBuf, TpaPromptS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), TpaPromptS2C::from, ByteBufCodecs.BOOL, TpaPromptS2C::here, TpaPromptS2C::new);
+		@Override public Type<TpaPromptS2C> type() { return TYPE; }
+	}
+
+	/** iOS-style banner on the HUD. */
+	public record NotifyS2C(String app, String title, String body) implements CustomPacketPayload {
+		public static final Type<NotifyS2C> TYPE = t("notify");
+		public static final StreamCodec<ByteBuf, NotifyS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), NotifyS2C::app, ByteBufCodecs.stringUtf8(128), NotifyS2C::title,
+			ByteBufCodecs.stringUtf8(512), NotifyS2C::body, NotifyS2C::new);
+		@Override public Type<NotifyS2C> type() { return TYPE; }
+	}
+
+	public static void register() {
+		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
+		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
+		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
+		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);
+		c2s.register(PocketSwapC2S.TYPE, PocketSwapC2S.CODEC);
+		c2s.register(TpaC2S.TYPE, TpaC2S.CODEC);
+		c2s.registerLarge(MapUploadC2S.TYPE, MapUploadC2S.CODEC, MAP_PART_BYTES + 64);
+		c2s.register(HdMapRequestC2S.TYPE, HdMapRequestC2S.CODEC);
+		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
+		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
+		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
+		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);
+		s2c.register(NotifyS2C.TYPE, NotifyS2C.CODEC);
+	}
+}

@@ -1,0 +1,43 @@
+package dev.jolly;
+
+import dev.jolly.feature.AntiSnoop;
+import dev.jolly.feature.Christmas;
+import dev.jolly.feature.MapArt;
+import dev.jolly.feature.PhoneServer;
+import dev.jolly.feature.Pockets;
+import dev.jolly.feature.Tpa;
+import dev.jolly.net.Net;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class JollyMod implements ModInitializer {
+	public static final String MOD_ID = "jollymod";
+	public static final Logger LOG = LoggerFactory.getLogger("JollyMod");
+	public static @Nullable MinecraftServer server;
+	public static JollyConfig config = new JollyConfig();
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	@Override
+	public void onInitialize() {
+		config = JollyConfig.load();
+		Net.register();
+		JollyRegistry.register();
+		Pockets.init();
+		PhoneServer.init();
+		Tpa.init();
+		MapArt.init();
+		AntiSnoop.init();
+		Christmas.init();
+		ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
+		ServerLifecycleEvents.SERVER_STOPPED.register(s -> server = null);
+		LOG.info("Jolly Mod loaded - Merry Christmas!");
+	}
+}

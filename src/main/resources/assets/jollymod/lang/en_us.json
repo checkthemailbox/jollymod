@@ -1,0 +1,12 @@
+{
+  "block.jollymod.christmas_lights": "Christmas Lights",
+  "block.jollymod.red_present": "Red Present",
+  "block.jollymod.green_present": "Green Present",
+  "block.jollymod.blue_present": "Blue Present",
+  "entity.jollymod.santa_sleigh": "Santa's Sleigh",
+  "itemGroup.jollymod.jolly": "Jolly Mod",
+  "key.category.jollymod.jolly": "Jolly Mod",
+  "key.jollymod.phone": "Open JollyPhone",
+  "key.jollymod.left_pocket": "Swap Left Pocket",
+  "key.jollymod.right_pocket": "Swap Right Pocket"
+}

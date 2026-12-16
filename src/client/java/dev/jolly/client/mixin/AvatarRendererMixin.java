@@ -1,0 +1,41 @@
+package dev.jolly.client.mixin;
+
+import dev.jolly.client.render.JollyAvatarData;
+import dev.jolly.feature.Pockets;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Copies pockets and phone state into the player's render state so the render layer can draw them. */
+@Mixin(AvatarRenderer.class)
+public class AvatarRendererMixin {
+	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
+	private void jolly$extract(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
+		JollyAvatarData data = state.getData(JollyAvatarData.KEY);
+		if (data == null) {
+			data = new JollyAvatarData();
+			state.setData(JollyAvatarData.KEY, data);
+		}
+		data.left.clear();
+		data.right.clear();
+		data.phoneOut = false;
+		if (!(entity instanceof Player player)) return;
+		Pockets.Contents pockets = Pockets.get(player);
+		ItemModelResolver resolver = Minecraft.getInstance().getItemModelResolver();
+		resolver.updateForLiving(data.left, pockets.left(), ItemDisplayContext.GROUND, player);
+		resolver.updateForLiving(data.right, pockets.right(), ItemDisplayContext.GROUND, player);
+		data.phoneOut = Boolean.TRUE.equals(player.getAttached(Pockets.PHONE_OUT));
+		data.time = player.tickCount + partialTicks;
+		if (data.phoneOut) {
+			state.rightHandItemState.clear(); // the phone replaces whatever is in the main hand
+		}
+	}
+}

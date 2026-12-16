@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.jolly.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["AvatarRendererMixin", "MapRendererMixin", "GameRendererMixin", "FirstPersonHandsMixin"],
+	"injectors": {"defaultRequire": 1}
+}

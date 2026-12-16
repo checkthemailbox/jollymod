@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "jollymod:blocks/red_present",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jollymod:red_present"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

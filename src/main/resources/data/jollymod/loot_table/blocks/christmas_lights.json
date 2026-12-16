@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "jollymod:blocks/christmas_lights",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jollymod:christmas_lights"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

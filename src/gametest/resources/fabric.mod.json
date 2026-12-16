@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "jollymod-test",
+	"version": "1.0.0",
+	"name": "Jolly Mod client tests",
+	"environment": "*",
+	"entrypoints": {"fabric-client-gametest": ["dev.jolly.test.JollyClientGameTest"]},
+	"depends": {"jollymod": "*", "fabric-client-gametest-api-v1": "*"}
+}
