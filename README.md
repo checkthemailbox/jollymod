@@ -75,17 +75,28 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
   - Every online player always stays in the tab list and in the server-list player count.
   - Every online player stays visible to other players.
   - Plugins that hide players are overridden, and the People app flags anyone who was caught hiding.
-- **Anti-xray:** ores that touch no air, water or other see-through block are sent to clients as stone (deepslate, netherrack or end stone where that fits). They show up as soon as a side is opened. This is done while a chunk packet is built, only for sections that contain ores, so there is no extra server tick work.
+- **Anti-xray:**
+  - Any stone, deepslate, netherrack or ore block that touches no air, water or other see-through block is hidden: real ores are sent as plain stone, and about 15% of all hidden blocks are sent as fake ores. An x-ray pack or mod sees ores everywhere inside the rock and can't tell which ones are real.
+  - Everything a player can actually see is real. The moment a block is opened up, its true state is sent.
+  - Built to cost the server almost nothing: each chunk section is disguised once and the result is reused for every player until a block in it changes. Sections with nothing to hide are skipped without reading a block, and neighbouring chunks are never loaded for it.
+  - `antiXrayFakeOreChance` in the server config sets the share of fake ores (0 = only hide real ores).
+
+## Auto-update (dedicated servers)
+- Every time the server starts, before Minecraft loads, the mod checks this repository's latest GitHub release.
+- If it is newer, it downloads the jar, checks that it really is Jolly Mod of that version, puts it in place of the old jar and restarts the server into it. It runs in the same console window with the same exit code, so `start.bat` and restart loops keep working.
+- During that launch, everyone who joins sees what was added, taken from the release notes. The console shows them too.
+- Turn it off with `"autoUpdate": false` in `config/jollymod-server.json`. `updateRepo` picks the GitHub repository.
+- Players still need the same version on their own game, so send them the new jar.
 
 ## Configuration
-- `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, and map-art limits.
+- `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, map-art limits, the share of anti-xray fake ores, and auto-update.
 - `config/jollymod-phone.json` (client): the phone's settings. They are saved automatically.
 
 ## Building
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.2.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.3.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash

@@ -10,7 +10,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": ["dev.jolly.JollyMod"],
-		"client": ["dev.jolly.client.JollyModClient"]
+		"client": ["dev.jolly.client.JollyModClient"],
+		"preLaunch": ["dev.jolly.JollyUpdater"]
 	},
 	"mixins": [
 		"jollymod.mixins.json",

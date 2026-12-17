@@ -24,7 +24,7 @@ public class ChunkPacketDataMixin {
 
 	@WrapOperation(method = "calculateChunkSize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;getSerializedSize()I"))
 	private static int jolly$size(LevelChunkSection section, Operation<Integer> original, @Local(argsOnly = true) LevelChunk chunk) {
-		LevelChunkSection disguised = AntiXray.obfuscate(chunk, section);
+		LevelChunkSection disguised = AntiXray.disguise(chunk, section);
 		if (disguised == null) return original.call(section);
 		JOLLY_DISGUISED.get().put(section, disguised);
 		return original.call(disguised);

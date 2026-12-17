@@ -10,7 +10,8 @@
 		"ServerCommonPacketListenerMixin",
 		"ServerStatusPacketListenerMixin",
 		"ChunkPacketDataMixin",
-		"ServerLevelMixin"
+		"ServerLevelMixin",
+		"LevelChunkSectionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
