@@ -65,6 +65,9 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
+		dev.jolly.client.render.GpuItemRenderer.MODEL = JollyModel.load("gpu");
+		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.GpuItemRenderer.LAYER, dev.jolly.client.render.GpuItemRenderer.MODEL::createLayer);
+		dev.jolly.client.render.GpuItemRenderer.register();
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.DuckRenderer.LAYER, () -> dev.jolly.client.render.DuckRenderer.MODEL.createLayer(true));
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.ElfRenderer.LAYER, () -> dev.jolly.client.render.ElfRenderer.MODEL.createLayer(true));
 		EntityRendererRegistry.register(JollyRegistry.DUCK, dev.jolly.client.render.DuckRenderer::new);
@@ -75,6 +78,7 @@ public class JollyModClient implements ClientModInitializer {
 			JollyPlayerLayer.PHONE.registerTexture();
 			dev.jolly.client.render.DuckRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
+			dev.jolly.client.render.GpuItemRenderer.MODEL.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
 			if (BrowserApp.AVAILABLE) dev.jolly.client.phone.web.McefWebView.status();
 		});
@@ -88,6 +92,7 @@ public class JollyModClient implements ClientModInitializer {
 		});
 
 		ClientPlayNetworking.registerGlobalReceiver(Net.PhoneMsgS2C.TYPE, (p, c) -> PhoneState.onMessage(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.PhoneImageS2C.TYPE, (p, c) -> PhoneState.onImage(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.RosterS2C.TYPE, (p, c) -> {
 			PhoneState.roster = p.players();
 			PhoneState.santaState = p.santaState();

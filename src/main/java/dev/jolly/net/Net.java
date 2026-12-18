@@ -18,6 +18,8 @@ public final class Net {
 
 	public static final int MAP_PART_BYTES = 1 << 20; // 1 MiB per upload part
 	public static final int MAX_HD_PNG = 3 << 20;
+	/** Photos sent in phone Messages: JPEG, at most 512 px on the long side, and at most this many bytes. */
+	public static final int MAX_PHONE_IMAGE = 256 << 10;
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> t(String path) {
 		return new CustomPacketPayload.Type<>(JollyMod.id(path));
@@ -56,6 +58,13 @@ public final class Net {
 	}
 
 	/** One part of a /png2map upload blob (see MapArt for the blob layout). */
+	public record PhoneImageC2S(String to, byte[] jpeg) implements CustomPacketPayload {
+		public static final Type<PhoneImageC2S> TYPE = t("phone_image_c2s");
+		public static final StreamCodec<ByteBuf, PhoneImageC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), PhoneImageC2S::to, ByteBufCodecs.byteArray(MAX_PHONE_IMAGE), PhoneImageC2S::jpeg, PhoneImageC2S::new);
+		@Override public Type<PhoneImageC2S> type() { return TYPE; }
+	}
+
 	public record MapUploadC2S(int uploadId, int part, int parts, byte[] data) implements CustomPacketPayload {
 		public static final Type<MapUploadC2S> TYPE = t("map_upload");
 		public static final StreamCodec<ByteBuf, MapUploadC2S> CODEC = StreamCodec.composite(
@@ -94,6 +103,14 @@ public final class Net {
 			RosterEntry.CODEC.apply(ByteBufCodecs.list(512)), RosterS2C::players, ByteBufCodecs.VAR_INT, RosterS2C::santaState,
 			ByteBufCodecs.VAR_INT, RosterS2C::santaX, ByteBufCodecs.VAR_INT, RosterS2C::santaZ, RosterS2C::new);
 		@Override public Type<RosterS2C> type() { return TYPE; }
+	}
+
+	public record PhoneImageS2C(String from, String to, byte[] jpeg, long time) implements CustomPacketPayload {
+		public static final Type<PhoneImageS2C> TYPE = t("phone_image_s2c");
+		public static final StreamCodec<ByteBuf, PhoneImageS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(32), PhoneImageS2C::from, ByteBufCodecs.stringUtf8(32), PhoneImageS2C::to,
+			ByteBufCodecs.byteArray(MAX_PHONE_IMAGE), PhoneImageS2C::jpeg, ByteBufCodecs.VAR_LONG, PhoneImageS2C::time, PhoneImageS2C::new);
+		@Override public Type<PhoneImageS2C> type() { return TYPE; }
 	}
 
 	public record HdMapS2C(int mapId, byte[] png) implements CustomPacketPayload {
@@ -136,11 +153,13 @@ public final class Net {
 		c2s.register(TpaC2S.TYPE, TpaC2S.CODEC);
 		c2s.registerLarge(MapUploadC2S.TYPE, MapUploadC2S.CODEC, MAP_PART_BYTES + 64);
 		c2s.register(HdMapRequestC2S.TYPE, HdMapRequestC2S.CODEC);
+		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
 		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);
 		s2c.register(NotifyS2C.TYPE, NotifyS2C.CODEC);
 		s2c.register(GoreS2C.TYPE, GoreS2C.CODEC);
+		s2c.registerLarge(PhoneImageS2C.TYPE, PhoneImageS2C.CODEC, MAX_PHONE_IMAGE + 128);
 	}
 }

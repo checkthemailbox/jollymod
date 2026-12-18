@@ -112,6 +112,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 			tvAndGore(ctx, sp);
 			duckAndElf(ctx, sp);
+			gpuEggsAndPhotos(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -245,5 +246,85 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if (problem != null) throw new AssertionError(problem);
 		ctx.waitTicks(5);
 		ctx.takeScreenshot("jolly_14_duck_without_card");
+	}
+
+	/** The 3D graphics card in hand and in the inventory, duck eggs and ducklings, and a photo sent in Messages. */
+	private static void gpuEggsAndPhotos(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			level.getEntitiesOfClass(dev.jolly.entity.Duck.class, p.getBoundingBox().inflate(16)).forEach(d -> d.discard());
+			p.getInventory().clearContent();
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.GPU));
+			p.getInventory().setItem(1, new ItemStack(dev.jolly.JollyRegistry.GPU, 3));
+			var duck = dev.jolly.JollyRegistry.DUCK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			duck.snapTo(p.getX() + 0.6, p.getY(), p.getZ() - 1.6, 200, 0);
+			duck.setNoAi(true);
+			level.addFreshEntity(duck);
+			if (!duck.isFood(new ItemStack(Items.WHEAT_SEEDS))) return "ducks don't eat seeds";
+			var baby = (dev.jolly.entity.Duck) duck.getBreedOffspring(level, duck);
+			if (baby == null || baby.hasCard()) return "duckling missing or born with a card";
+			baby.setBaby(true);
+			baby.snapTo(p.getX() - 0.7, p.getY(), p.getZ() - 1.4, 160, 0);
+			baby.setNoAi(true);
+			level.addFreshEntity(baby);
+			duck.eggTime = 1;
+			return null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.runOnClient(mc -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(40);
+			mc.player.getInventory().setSelectedSlot(0);
+		});
+		ctx.waitTicks(10);
+		int eggs = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			return p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(4),
+				i -> i.getItem().is(Items.EGG)).size();
+		});
+		if (eggs == 0) throw new AssertionError("the duck laid no egg");
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.takeScreenshot("jolly_15_gpu_in_hand_duck_egg");
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("jolly_16_gpu_inventory");
+		ctx.setScreen(() -> null);
+
+		// send the newest camera photo to everyone, then look at it in Messages
+		ctx.runOnClient(mc -> {
+			java.io.File[] f = dev.jolly.client.phone.CameraFeed.photoDir().listFiles((d, n) -> n.endsWith(".png"));
+			if (f == null || f.length == 0) throw new AssertionError("no camera photo to send");
+			java.util.Arrays.sort(f, java.util.Comparator.comparingLong(java.io.File::lastModified).reversed());
+			try {
+				byte[] jpeg = dev.jolly.client.phone.PhoneImages.encode(f[0]);
+				if (jpeg == null || jpeg.length > dev.jolly.net.Net.MAX_PHONE_IMAGE) throw new AssertionError("photo did not encode");
+				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new dev.jolly.net.Net.PhoneImageC2S("", jpeg));
+			} catch (Exception e) {
+				throw new AssertionError(e);
+			}
+		});
+		ctx.waitTicks(20);
+		boolean got = ctx.computeOnClient(mc -> {
+			var msgs = PhoneState.conversations.get(PhoneState.EVERYONE);
+			return msgs != null && !msgs.isEmpty() && msgs.getLast().image() != null;
+		});
+		if (!got) throw new AssertionError("the photo did not come back through the server");
+		if (dev.jolly.client.phone.PhoneImages.decode(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 1, 2}) != null)
+			throw new AssertionError("a broken photo decoded");
+		ctx.setScreen(PhoneScreen::open);
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> {
+			PhoneScreen s = (PhoneScreen) mc.gui.screen();
+			MessagesApp app = s.find(MessagesApp.class);
+			s.launch(app);
+			app.openChat(PhoneState.EVERYONE);
+		});
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("jolly_17_phone_photo");
+		ctx.runOnClient(mc -> ((PhoneScreen) mc.gui.screen()).find(MessagesApp.class).click(21, PhoneScreen.H - 25, 0));
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("jolly_18_phone_photo_picker");
+		ctx.setScreen(() -> null);
 	}
 }

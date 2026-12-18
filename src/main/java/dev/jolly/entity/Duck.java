@@ -37,9 +37,12 @@ import org.jetbrains.annotations.Nullable;
 public class Duck extends Animal {
 	private static final EntityDataAccessor<Boolean> HAS_CARD = SynchedEntityData.defineId(Duck.class, EntityDataSerializers.BOOLEAN);
 	private int cardRegrow;
+	/** Ticks until the next egg, like a chicken. */
+	public int eggTime;
 
 	public Duck(EntityType<? extends Duck> type, Level level) {
 		super(type, level);
+		eggTime = random.nextInt(6000) + 6000;
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -82,7 +85,14 @@ public class Duck extends Animal {
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (!level().isClientSide() && !hasCard() && --cardRegrow <= 0) entityData.set(HAS_CARD, true);
+		if (!(level() instanceof ServerLevel level)) return;
+		if (!hasCard() && --cardRegrow <= 0) entityData.set(HAS_CARD, true);
+		if (isAlive() && !isBaby() && --eggTime <= 0) {
+			spawnAtLocation(level, new ItemStack(net.minecraft.world.item.Items.EGG));
+			playSound(SoundEvents.CHICKEN_EGG, 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+			gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_PLACE);
+			eggTime = random.nextInt(6000) + 6000;
+		}
 	}
 
 	@Override
@@ -96,6 +106,7 @@ public class Duck extends Animal {
 		super.addAdditionalSaveData(out);
 		out.putBoolean("has_card", hasCard());
 		out.putInt("card_regrow", cardRegrow);
+		out.putInt("egg_lay_time", eggTime);
 	}
 
 	@Override
@@ -103,6 +114,7 @@ public class Duck extends Animal {
 		super.readAdditionalSaveData(in);
 		entityData.set(HAS_CARD, in.getBooleanOr("has_card", true));
 		cardRegrow = in.getIntOr("card_regrow", 0);
+		in.getInt("egg_lay_time").ifPresent(t -> eggTime = t);
 	}
 
 	@Override
@@ -112,7 +124,12 @@ public class Duck extends Animal {
 
 	@Override
 	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-		return JollyRegistry.DUCK.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+		Duck baby = JollyRegistry.DUCK.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+		if (baby != null) { // ducklings are born without a card and grow one later
+			baby.entityData.set(HAS_CARD, false);
+			baby.cardRegrow = 24000;
+		}
+		return baby;
 	}
 
 	// no quack in vanilla: a lowered parrot voice is the closest

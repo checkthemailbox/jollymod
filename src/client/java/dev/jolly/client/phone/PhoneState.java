@@ -19,7 +19,8 @@ public final class PhoneState {
 	public static final String EVERYONE = "";
 	public static PhoneSettings settings = PhoneSettings.load();
 
-	public record Message(String from, String text, long time, boolean mine) {}
+	/** image is null for text messages; for photos text is "📷 Photo" (used in previews and notifications). */
+	public record Message(String from, String text, long time, boolean mine, java.awt.image.@org.jetbrains.annotations.Nullable BufferedImage image) {}
 	public record Notification(String app, String title, String body, long shownAt) {}
 
 	/** conversation key ("" = Everyone, otherwise the other player's name) -> messages, oldest first. */
@@ -56,13 +57,22 @@ public final class PhoneState {
 	}
 
 	public static void onMessage(Net.PhoneMsgS2C m) {
+		add(m.from(), m.to(), m.text(), m.time(), null);
+	}
+
+	public static void onImage(Net.PhoneImageS2C m) {
+		java.awt.image.BufferedImage img = PhoneImages.decode(m.jpeg());
+		if (img != null) add(m.from(), m.to(), "📷 Photo", m.time(), img);
+	}
+
+	private static void add(String from, String to, String text, long time, java.awt.image.BufferedImage image) {
 		if (settings.airplaneMode) return;
-		boolean mine = m.from().equals(myName());
-		String key = m.to().isEmpty() ? EVERYONE : mine ? m.to() : m.from();
-		conversations.computeIfAbsent(key, k -> new ArrayList<>()).add(new Message(m.from(), m.text(), m.time(), mine));
+		boolean mine = from.equals(myName());
+		String key = to.isEmpty() ? EVERYONE : mine ? to : from;
+		conversations.computeIfAbsent(key, k -> new ArrayList<>()).add(new Message(from, text, time, mine, image));
 		if (!mine && !key.equals(openConversation)) {
 			unread.merge(key, 1, Integer::sum);
-			notify("Messages", key.isEmpty() ? m.from() + " (Everyone)" : m.from(), m.text());
+			notify("Messages", key.isEmpty() ? from + " (Everyone)" : from, text);
 		}
 	}
 

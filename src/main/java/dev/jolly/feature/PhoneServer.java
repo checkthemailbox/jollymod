@@ -21,16 +21,18 @@ import java.util.UUID;
 public final class PhoneServer {
 	private PhoneServer() {}
 
-	private static final Map<UUID, Long> lastMessage = new HashMap<>();
+	private static final Map<UUID, Long> lastMessage = new HashMap<>(), lastImage = new HashMap<>();
 
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneMsgC2S.TYPE, (pkt, ctx) -> onMessage(ctx.server(), ctx.player(), pkt.to(), pkt.text()));
+		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneImageC2S.TYPE, (pkt, ctx) -> onImage(ctx.server(), ctx.player(), pkt.to(), pkt.jpeg()));
 		ServerTickEvents.END_SERVER_TICK.register(s -> {
 			if (s.getTickCount() % 40 == 0) broadcastRoster(s);
 		});
 		ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> s.execute(() -> broadcastRoster(s)));
 		ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
 			lastMessage.remove(h.player.getUUID());
+			lastImage.remove(h.player.getUUID());
 			s.execute(() -> broadcastRoster(s));
 		});
 	}
@@ -57,6 +59,44 @@ public final class PhoneServer {
 			JollyMod.LOG.info("[Phone] {} -> {}: {}", fromName, to, text);
 			deliver(target, msg, false);
 			if (target != from) deliver(from, msg, false);
+		}
+	}
+
+	/** Photos are only relayed, never decoded here; phones check the size before they decode one. */
+	private static void onImage(MinecraftServer server, ServerPlayer from, String to, byte[] jpeg) {
+		boolean isJpeg = jpeg.length > 3 && (jpeg[0] & 0xFF) == 0xFF && (jpeg[1] & 0xFF) == 0xD8 && (jpeg[2] & 0xFF) == 0xFF;
+		if (!isJpeg || jpeg.length > Net.MAX_PHONE_IMAGE) return;
+		long now = System.currentTimeMillis();
+		Long last = lastImage.get(from.getUUID());
+		if (last != null && now - last < 3000) {
+			Christmas.notifyPhone(from, "Messages", "Not delivered", "Wait a few seconds between photos.");
+			return;
+		}
+		lastImage.put(from.getUUID(), now);
+
+		String fromName = from.getGameProfile().name();
+		Net.PhoneImageS2C msg = new Net.PhoneImageS2C(fromName, to, jpeg, now);
+		if (to.isEmpty()) {
+			JollyMod.LOG.info("[Phone] {} -> everyone: photo ({} KB)", fromName, jpeg.length / 1024);
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) deliverImage(p, msg, true);
+		} else {
+			ServerPlayer target = server.getPlayerList().getPlayerByName(to);
+			if (target == null) {
+				Christmas.notifyPhone(from, "Messages", "Not delivered", to + " is offline.");
+				return;
+			}
+			JollyMod.LOG.info("[Phone] {} -> {}: photo ({} KB)", fromName, to, jpeg.length / 1024);
+			deliverImage(target, msg, false);
+			if (target != from) deliverImage(from, msg, false);
+		}
+	}
+
+	private static void deliverImage(ServerPlayer p, Net.PhoneImageS2C msg, boolean group) {
+		if (ServerPlayNetworking.canSend(p, Net.PhoneImageS2C.TYPE)) {
+			ServerPlayNetworking.send(p, msg);
+		} else {
+			p.sendSystemMessage(Component.literal("📱 " + msg.from() + (group ? " (Everyone)" : " → you") + ": ")
+				.withStyle(ChatFormatting.AQUA).append(Component.literal("sent a photo (get Jolly Mod to see it)").withStyle(ChatFormatting.GRAY)));
 		}
 	}
 

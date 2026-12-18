@@ -87,7 +87,7 @@ public final class MapArtClient {
 		}
 		Thread t = new Thread(() -> {
 			try {
-				String file = path != null ? path : pickFile();
+				String file = path != null ? path : pickFile("Pick an image for your map");
 				if (file == null) {
 					say("No image picked.", ChatFormatting.GRAY);
 					return;
@@ -131,28 +131,29 @@ public final class MapArtClient {
 
 	// ------------------------------------------------------------ file picker (Windows / macOS / Linux)
 
-	private static @Nullable String pickFile() throws IOException, InterruptedException {
+	/** Opens the system file picker for an image; null if cancelled. Blocks, so call it off the render thread. */
+	public static @Nullable String pickFile(String title) throws IOException, InterruptedException {
 		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
 		if (os.contains("win")) {
 			String ps = "Add-Type -AssemblyName System.Windows.Forms;"
 				+ "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false};"
 				+ "$d=New-Object System.Windows.Forms.OpenFileDialog;"
-				+ "$d.Title='Pick an image for your map';"
+				+ "$d.Title='" + title.replace("'", "") + "';"
 				+ "$d.Filter='Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp|All files|*.*';"
 				+ "if($d.ShowDialog($f) -eq 'OK'){[Console]::Out.Write($d.FileName)}";
 			return run(List.of("powershell", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-Command", ps));
 		}
 		if (os.contains("mac")) {
 			return run(List.of("osascript", "-e",
-				"POSIX path of (choose file with prompt \"Pick an image for your map\" of type {\"public.image\"})"));
+				"POSIX path of (choose file with prompt \"" + title.replace("\"", "") + "\" of type {\"public.image\"})"));
 		}
 		String home = System.getProperty("user.home") + "/";
 		List<List<String>> pickers = List.of(
-			List.of("zenity", "--file-selection", "--title=Pick an image for your map", "--filename=" + home,
+			List.of("zenity", "--file-selection", "--title=" + title, "--filename=" + home,
 				"--file-filter=Images | *.png *.PNG *.jpg *.JPG *.jpeg *.gif *.bmp", "--file-filter=All files | *"),
-			List.of("kdialog", "--title", "Pick an image for your map", "--getopenfilename", home, "image/png image/jpeg image/gif image/bmp"),
-			List.of("yad", "--file", "--title=Pick an image for your map"),
-			List.of("qarma", "--file-selection", "--title=Pick an image for your map"));
+			List.of("kdialog", "--title", title, "--getopenfilename", home, "image/png image/jpeg image/gif image/bmp"),
+			List.of("yad", "--file", "--title=" + title),
+			List.of("qarma", "--file-selection", "--title=" + title));
 		for (List<String> cmd : pickers) {
 			try {
 				return run(cmd);

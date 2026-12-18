@@ -1,1 +1,9 @@
-{"model":{"type":"minecraft:model","model":"jollymod:item/radeon_rx_9070_xt"}}
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "jollymod:item/radeon_rx_9070_xt",
+    "model": {
+      "type": "jollymod:gpu"
+    }
+  }
+}

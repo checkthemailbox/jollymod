@@ -24,6 +24,10 @@ public class MessagesApp extends PhoneApp {
 	private String chat; // null = conversation list
 	private final TextField input = new TextField("iMessage", 240);
 	private double scroll, listScroll;
+	/** The photo picker sheet is open; photos = the phone's own photos, newest first. */
+	private boolean picking;
+	private java.io.File[] photos = new java.io.File[0];
+	private static final int PICK_COLS = 3, PICK_MAX = 12;
 
 	public MessagesApp() {
 		super("Messages", "messages", Ui.GREEN);
@@ -44,6 +48,7 @@ public class MessagesApp extends PhoneApp {
 
 	@Override
 	public void close() {
+		picking = false;
 		PhoneState.openConversation = null;
 		input.focused = false;
 	}
@@ -55,6 +60,10 @@ public class MessagesApp extends PhoneApp {
 
 	@Override
 	public boolean back() {
+		if (picking) {
+			picking = false;
+			return true;
+		}
 		if (chat == null) return false;
 		chat = null;
 		PhoneState.openConversation = null;
@@ -148,6 +157,22 @@ public class MessagesApp extends PhoneApp {
 		int y = areaBottom + (int) scroll;
 		for (int i = msgs.size() - 1; i >= 0; i--) {
 			PhoneState.Message m = msgs.get(i);
+			if (m.image() != null) {
+				float k = Math.min(maxBubble / (float) m.image().getWidth(), 150F / m.image().getHeight());
+				float iw = m.image().getWidth() * k, ih = m.image().getHeight() * k;
+				y -= (int) ih + 4;
+				float ix = m.mine() ? w - 8 - iw : 8;
+				var clip = g.g2.getClip();
+				g.g2.clip(new java.awt.geom.RoundRectangle2D.Float(ix, y, iw, ih, 18, 18));
+				g.image(m.image(), ix, y, iw, ih);
+				g.g2.setClip(clip);
+				if (chat.isEmpty() && !m.mine() && (i == 0 || !msgs.get(i - 1).from().equals(m.from()))) {
+					y -= 9;
+					Ui.text(g, m.from(), ix + 6, y + 1, Ui.sub(), 0.6F);
+				}
+				if (y < areaTop - 400) break;
+				continue;
+			}
 			List<String> lines = Ui.wrap(m.text(), maxBubble - 14, 0.85F);
 			int bw = 0;
 			for (String l : lines) bw = Math.max(bw, Ui.width(l, 0.85F));
@@ -174,11 +199,94 @@ public class MessagesApp extends PhoneApp {
 
 		// input bar
 		g.fill(0, inputY - 4, w, h, Ui.alpha(Ui.card(), 0.96F));
-		input.draw(g, 10, inputY, w - 46, 22, Ui.dark() ? 0xFF1C1C1E : 0xFFFFFFFF, Ui.text());
-		if (!Ui.dark()) Ui.round(g, 10, inputY, w - 46, 22, 11, 0x00000000);
+		Ui.circle(g, 21, inputY + 11, 10, Ui.dark() ? 0xFF3A3A3C : 0xFFE5E5EA);
+		Ui.centered(g, "+", 21.5F, inputY + 4, Ui.sub(), 1.4F);
+		input.draw(g, 36, inputY, w - 72, 22, Ui.dark() ? 0xFF1C1C1E : 0xFFFFFFFF, Ui.text());
+		if (!Ui.dark()) Ui.round(g, 36, inputY, w - 72, 22, 11, 0x00000000);
 		boolean can = !input.text.isBlank();
 		Ui.circle(g, w - 22, inputY + 11, 10, can ? Ui.BLUE : Ui.GRAY);
 		Ui.centered(g, "↑", w - 21.5F, inputY + 6, 0xFFFFFFFF, 1.1F);
+		if (picking) drawPicker(g, w, h);
+	}
+
+	private int pickerTop(int h) {
+		return h - 70 - ((Math.min(photos.length, PICK_MAX) + PICK_COLS - 1) / PICK_COLS) * (pickCell() + 2) - 24;
+	}
+
+	private static int pickCell() {
+		return (PhoneScreen.W - 16 - (PICK_COLS - 1) * 2) / PICK_COLS;
+	}
+
+	/** Bottom sheet: the phone's photos, plus the computer's file picker. */
+	private void drawPicker(Canvas g, int w, int h) {
+		g.fill(0, 0, w, h, 0x66000000);
+		int top = pickerTop(h);
+		Ui.round(g, 0, top, w, h - top + 20, 14, Ui.card());
+		Ui.centered(g, "Send a photo", w / 2F, top + 8, Ui.text(), 0.85F);
+		int cell = pickCell();
+		for (int i = 0; i < Math.min(photos.length, PICK_MAX); i++) {
+			float x = 8 + (i % PICK_COLS) * (cell + 2), y = top + 24 + (i / PICK_COLS) * (cell + 2);
+			PhotosApp.drawThumb(g, photos[i], x, y, cell);
+		}
+		if (photos.length == 0) Ui.centered(g, "No photos yet. Take one with the Camera!", w / 2F, top + 28, Ui.sub(), 0.7F);
+		Ui.round(g, 8, h - 66, w - 16, 26, 9, Ui.BLUE);
+		Ui.centered(g, "Choose from computer…", w / 2F, h - 58, 0xFFFFFFFF, 0.85F);
+		Ui.centered(g, "Cancel", w / 2F, h - 30, Ui.BLUE, 0.85F);
+	}
+
+	private void openPicker() {
+		java.io.File[] f = dev.jolly.client.phone.CameraFeed.photoDir().listFiles((d, n) -> n.toLowerCase().endsWith(".png"));
+		photos = f == null ? new java.io.File[0] : f;
+		java.util.Arrays.sort(photos, java.util.Comparator.comparingLong(java.io.File::lastModified).reversed());
+		picking = true;
+		input.focused = false;
+	}
+
+	private boolean clickPicker(double mx, double my) {
+		int w = PhoneScreen.W, h = PhoneScreen.H, top = pickerTop(h), cell = pickCell();
+		picking = false;
+		if (my < top) return true;
+		if (Ui.in(mx, my, 8, h - 66, w - 16, 26)) {
+			String to = chat;
+			Thread t = new Thread(() -> {
+				try {
+					String file = dev.jolly.client.MapArtClient.pickFile("Send a photo");
+					if (file != null) sendImage(to, new java.io.File(file));
+				} catch (Exception e) {
+					net.minecraft.client.Minecraft.getInstance().execute(() -> PhoneState.notify("Messages", "Not sent", "Couldn't open the file picker."));
+				}
+			}, "JollyPhone photo picker");
+			t.setDaemon(true);
+			t.start();
+			return true;
+		}
+		int col = (int) ((mx - 8) / (cell + 2)), row = (int) ((my - top - 24) / (cell + 2));
+		int idx = row * PICK_COLS + col;
+		if (my >= top + 24 && col >= 0 && col < PICK_COLS && idx >= 0 && idx < Math.min(photos.length, PICK_MAX)) {
+			java.io.File f = photos[idx];
+			String to = chat;
+			Thread t = new Thread(() -> sendImage(to, f), "JollyPhone photo send");
+			t.setDaemon(true);
+			t.start();
+			PhoneState.click();
+		}
+		return true;
+	}
+
+	/** Runs off the render thread: shrinks the picture to a small JPEG, then sends it. */
+	private static void sendImage(String to, java.io.File file) {
+		byte[] jpeg;
+		try {
+			jpeg = dev.jolly.client.phone.PhoneImages.encode(file);
+		} catch (Exception e) {
+			jpeg = null;
+		}
+		byte[] data = jpeg;
+		net.minecraft.client.Minecraft.getInstance().execute(() -> {
+			if (data == null) PhoneState.notify("Messages", "Not sent", "That file isn't a picture the phone can read.");
+			else if (!ClientPlayNetworking.canSend(Net.PhoneImageC2S.TYPE)) PhoneState.notify("Messages", "Not delivered", "This server doesn't have Jolly Mod.");
+			else ClientPlayNetworking.send(new Net.PhoneImageC2S(to, data));
+		});
 	}
 
 	private void send() {
@@ -208,10 +316,12 @@ public class MessagesApp extends PhoneApp {
 			}
 			return true;
 		}
+		if (picking) return clickPicker(mx, my);
 		if (my < PhoneScreen.STATUS_H + 46 && mx < 40) return back();
 		int inputY = h - 36;
 		if (Ui.in(mx, my, w - 34, inputY, 26, 24)) { send(); return true; }
-		input.focused = Ui.in(mx, my, 10, inputY, w - 46, 22) || input.focused && my > inputY - 4;
+		if (Ui.in(mx, my, 9, inputY, 24, 22)) { openPicker(); PhoneState.click(); return true; }
+		input.focused = Ui.in(mx, my, 36, inputY, w - 72, 22) || input.focused && my > inputY - 4;
 		return true;
 	}
 

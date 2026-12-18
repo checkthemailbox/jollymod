@@ -20,13 +20,20 @@ public class DuckRenderer extends MobRenderer<Duck, DuckRenderer.State, JollyMob
 	public DuckRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new JollyMobModel<>(ctx.bakeLayer(LAYER), MODEL, 0.8F) {
 			private final ModelPart gpu = MODEL.find(root(), "gpu");
+			private final ModelPart[] fans = {MODEL.find(root(), "gpu_fan0"), MODEL.find(root(), "gpu_fan1"), MODEL.find(root(), "gpu_fan2")};
 
 			@Override
 			public void setupAnim(State state) {
 				super.setupAnim(state);
 				gpu.visible = state.hasCard;
+				for (int i = 0; i < fans.length; i++) fans[i].yRot = state.ageInTicks * 0.9F + i; // the fans spin
 			}
 		}, 0.3F);
+	}
+
+	@Override
+	protected void scale(State state, com.mojang.blaze3d.vertex.PoseStack pose) {
+		if (state.isBaby) pose.scale(0.5F, 0.5F, 0.5F);
 	}
 
 	@Override

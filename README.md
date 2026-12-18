@@ -18,6 +18,7 @@ A Christmas mod for a friends' server. Install the same jar on the server and on
 ### JollyPhone
 An iPhone-style phone that opens from a keybind. It is not an inventory item. Other players see it in your hand while it is out.
 - **Messages:** private chats with anyone online, plus an "Everyone" group. Players without the mod receive messages in chat.
+  - Tap **+** to send a photo: one from the phone's camera roll, or any picture from your computer. Photos are shrunk to a small JPEG (512 px, 256 KB max) before sending.
 - **Holding it:** the phone comes up in both hands in first person, and the hotbar and health bars hide while it is out. The UI is drawn with smooth, anti-aliased shapes and your system font at full screen resolution.
 - **Browser:** a real Chromium browser (Google by default) drawn inside the game, with a URL bar, back/forward, bookmarks and reload. It never opens an external browser. Powered by the bundled MCEF.
 - **Settings:** works like iOS. Airplane mode, notifications, Do Not Disturb, sounds and haptics, dark mode, brightness, phone size, 6 wallpapers, 6 frame colours, lock screen with Face ID, battery percentage, 24-hour clock, homepage, and device name.
@@ -68,7 +69,9 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Ducks replace chickens: they spawn wherever chickens would, and also by rivers and in swamps. Chickens already in a world stay, and thrown eggs still hatch chickens. Each one carries an AMD Radeon RX 9070 XT strapped to its back.
 - Right-click a duck with an empty hand to take its card. It gets a new one 5 to 10 minutes later. Killing a duck also drops the card.
 - In an anvil the card repairs any tool, weapon or armour piece by 25%, like any other repair material.
-- Seeds tempt ducks and make them breed.
+- The card is a 3D model with spinning fans, in your hand, in the inventory and on the duck's back.
+- Seeds tempt ducks and make them breed. Ducklings hatch without a card and grow one later.
+- Ducks lay eggs every 5 to 10 minutes, like chickens.
 
 ### Elves
 - Up to 3 elves move into any village a player is in. They stay near the villager they arrived next to.
@@ -103,7 +106,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.5.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash
@@ -112,4 +115,4 @@ JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
-The phone, the TV, the duck, the elf and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.
+The phone, the TV, the duck, the elf, the graphics card and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.
