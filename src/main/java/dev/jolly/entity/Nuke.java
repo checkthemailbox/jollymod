@@ -29,7 +29,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A harmless joke: a huge bomb drifts down out of the sky, then a big flash, boom and mushroom cloud.
- * Nothing is broken and nobody is hurt; it is only particles, sounds and a title. One at a time per server.
+ * Nobody is hurt. The plain version breaks nothing; the crater version blows a hole that {@link Crater}
+ * copies first and puts back exactly a few seconds later. One at a time per server.
  */
 public class Nuke extends Entity {
 	/** -1 while falling, else the age (ticks) when it landed. */
@@ -38,6 +39,7 @@ public class Nuke extends Entity {
 	private static final int CLOUD_TICKS = 260;
 	private static @Nullable Nuke active;
 	private int groundY;
+	private boolean crater;
 
 	public Nuke(EntityType<? extends Nuke> type, Level level) {
 		super(type, level);
@@ -45,18 +47,25 @@ public class Nuke extends Entity {
 	}
 
 	public static void init() {
-		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> d.register(Commands.literal("nukeworld").executes(c -> {
-			ServerPlayer p = c.getSource().getPlayerOrException();
-			if (active != null && !active.isRemoved()) {
-				c.getSource().sendFailure(Component.literal("☢ A nuke is already on its way. Wait for it to land."));
+		Crater.init();
+		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> {
+			d.register(Commands.literal("nukeworld").executes(c -> launch(c.getSource().getPlayerOrException(), false)));
+			// the big one: blows a real crater that puts itself back after a few seconds
+			d.register(Commands.literal("nukeworldxtroll").executes(c -> launch(c.getSource().getPlayerOrException(), true)));
+		});
+	}
+
+	private static int launch(ServerPlayer p, boolean crater) {
+		{
+			if ((active != null && !active.isRemoved()) || Crater.busy()) {
+				p.sendSystemMessage(Component.literal("☢ A nuke is already on its way. Wait for it to land."));
 				return 0;
 			}
 			ServerLevel level = p.level();
-			// 40 blocks in front of whoever called it, so they get to watch it come down
-			Vec3 look = p.getLookAngle().multiply(1, 0, 1);
-			Vec3 at = p.position().add((look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize()).scale(40));
+			Vec3 at = p.position(); // straight above whoever called it
 			Nuke nuke = JollyRegistry.NUKE.create(level, EntitySpawnReason.COMMAND);
 			if (nuke == null) return 0;
+			nuke.crater = crater;
 			nuke.groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
 			nuke.snapTo(at.x, Math.min(level.getMaxY() - 2, nuke.groundY + START_HEIGHT), at.z, p.getYRot(), 0);
 			level.addFreshEntity(nuke);
@@ -65,7 +74,7 @@ public class Nuke extends Entity {
 				+ " launched a nuke! Look up!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
 			level.playSound(null, nuke.getX(), nuke.getY(), nuke.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.WEATHER, 30F, 0.6F);
 			return 1;
-		})));
+		}
 	}
 
 	public boolean landed() {
@@ -104,6 +113,7 @@ public class Nuke extends Entity {
 
 	private void boom(ServerLevel level) {
 		double x = getX(), y = getY(), z = getZ();
+		boolean hole = crater && Crater.blast(level, blockPosition());
 		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, true, true, x, y + 2, z, 30, 8, 4, 8, 0);
 		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, true, true, x, y + 2, z, 60, 18, 3, 18, 0);
 		level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.WEATHER, 40F, 0.5F);
@@ -112,7 +122,7 @@ public class Nuke extends Entity {
 		for (ServerPlayer p : level.players()) {
 			if (p.distanceToSqr(x, y, z) > 400 * 400) continue;
 			p.connection.send(new ClientboundSetTitlesAnimationPacket(0, 50, 20));
-			p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("(relax, nothing was destroyed)").withStyle(ChatFormatting.GRAY)));
+			p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(hole ? "(relax, it all comes back in 5 seconds)" : "(relax, nothing was destroyed)").withStyle(ChatFormatting.GRAY)));
 			p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("☢ BOOM ☢").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
 		}
 	}

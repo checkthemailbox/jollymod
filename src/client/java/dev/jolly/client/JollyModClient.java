@@ -65,6 +65,8 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
 		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
 		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
+		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
+		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
 		dev.jolly.client.render.GpuItemRenderer.MODEL = JollyModel.load("gpu");

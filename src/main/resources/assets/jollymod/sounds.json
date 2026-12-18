@@ -70,5 +70,13 @@
         "name": "jollymod:elf/gift"
       }
     ]
+  },
+  "krampus.music": {
+    "subtitle": "subtitles.jollymod.krampus.music",
+    "sounds": [{"name": "jollymod:krampus/music", "stream": true}]
+  },
+  "krampus.voice": {
+    "subtitle": "subtitles.jollymod.krampus.voice",
+    "sounds": [{"name": "jollymod:krampus/voice"}]
   }
 }

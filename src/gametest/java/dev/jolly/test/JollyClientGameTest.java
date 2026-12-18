@@ -114,6 +114,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			duckAndElf(ctx, sp);
 			gpuEggsAndPhotos(ctx, sp);
 			tvMenuAndBomb(ctx, sp);
+			craterComesBack(ctx, sp);
+			krampusScare(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -364,7 +366,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		// the bomb: only one at a time, and the world is untouched where it lands
 		ctx.runOnClient(mc -> {
 			mc.player.setYRot(180);
-			mc.player.setXRot(-70);
+			mc.player.setXRot(-89);
 		});
 		ctx.waitTicks(2);
 		sp.getServer().runCommand("execute as @p at @p rotated 180 0 run nukeworld");
@@ -404,5 +406,139 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			return n.landed() && p.isAlive() && p.getHealth() == p.getMaxHealth();
 		});
 		if (!untouched) throw new AssertionError("the bomb did not land, or it hurt the player");
+	}
+
+	/** The big bomb blows a real crater, and everything, chest contents included, comes back exactly. */
+	private static void craterComesBack(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level()
+			.getEntitiesOfClass(dev.jolly.entity.Nuke.class, server.getPlayerList().getPlayers().getFirst().getBoundingBox().inflate(200, 400, 200)).forEach(net.minecraft.world.entity.Entity::discard));
+		ctx.waitTicks(2);
+		sp.getServer().runCommand("execute as @p at @p rotated 180 0 run nukeworldxtroll");
+		ctx.waitTicks(3);
+		net.minecraft.core.BlockPos[] at = new net.minecraft.core.BlockPos[2];
+		net.minecraft.world.level.block.state.BlockState[] ground = new net.minecraft.world.level.block.state.BlockState[1];
+		int[] items = new int[1];
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			var n = level.getEntitiesOfClass(dev.jolly.entity.Nuke.class, p.getBoundingBox().inflate(200, 400, 200)).getFirst();
+			int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, n.getBlockX(), n.getBlockZ());
+			at[0] = new net.minecraft.core.BlockPos(n.getBlockX() + 3, gy, n.getBlockZ() + 3);
+			at[1] = new net.minecraft.core.BlockPos(n.getBlockX(), gy - 6, n.getBlockZ());
+			ground[0] = level.getBlockState(at[1]);
+			level.setBlockAndUpdate(at[0], net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+			var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at[0]);
+			chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 64));
+			chest.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_SWORD));
+			items[0] = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at[0]).inflate(60)).size();
+			n.setPos(n.getX(), gy + 2, n.getZ());
+		});
+		ctx.waitTicks(60);
+		ctx.runOnClient(mc -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(35);
+		});
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("jolly_23_crater");
+		System.out.println("[crater] average tick during the blast: " + sp.getServer().computeOnServer(server -> server.getAverageTickTimeNanos() / 1_000_000) + " ms");
+		String hole = sp.getServer().computeOnServer(server -> {
+			var level = server.getPlayerList().getPlayers().getFirst().level();
+			if (!level.getBlockState(at[0]).isAir() || !level.getBlockState(at[1]).isAir()) return "no crater";
+			if (!java.nio.file.Files.exists(dev.jolly.entity.Crater.dir(server).resolve("part_0000.dat"))) return "no copy on disk";
+			int drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at[0]).inflate(60)).size();
+			return drops == items[0] ? null : (drops - items[0]) + " items dropped";
+		});
+		if (hole != null) throw new AssertionError(hole);
+		while (sp.getServer().computeOnServer(server -> dev.jolly.entity.Crater.busy())) ctx.waitTicks(5);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("jolly_24_crater_restored");
+		String back = sp.getServer().computeOnServer(server -> {
+			var level = server.getPlayerList().getPlayers().getFirst().level();
+			if (!(level.getBlockEntity(at[0]) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return "chest not back";
+			if (chest.getItem(0).getCount() != 64 || !chest.getItem(0).is(net.minecraft.world.item.Items.DIAMOND)) return "diamonds lost: " + chest.getItem(0);
+			if (!chest.getItem(5).is(net.minecraft.world.item.Items.NETHERITE_SWORD)) return "sword lost";
+			if (level.getBlockState(at[1]) != ground[0]) return "ground not back: " + level.getBlockState(at[1]);
+			if (java.nio.file.Files.exists(dev.jolly.entity.Crater.dir(server))) return "copy not deleted";
+			return null;
+		});
+		if (back != null) throw new AssertionError(back);
+	}
+
+	/** Krampus stares, charges when looked in the eyes, lifts the player to his face, hands over a gift and vanishes. */
+	private static void krampusScare(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runCommand("gamemode survival @a");
+		sp.getServer().runCommand("time set midnight");
+		// a dark stone hall high above the trees, so the chase does not depend on the terrain
+		sp.getServer().runCommand("fill ~-12 200 ~-12 ~12 200 ~20 stone");
+		sp.getServer().runCommand("fill ~-12 201 ~-12 ~12 206 ~20 air");
+		sp.getServer().runCommand("tp @a ~ 201 ~ 0 0");
+		ctx.waitTicks(10);
+		int[] id = new int[1];
+		int[] before = new int[1];
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			p.setYRot(0);
+			p.setXRot(0);
+			var k = dev.jolly.JollyRegistry.KRAMPUS.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			k.snapTo(p.getX(), p.getY(), p.getZ() + 9, 180, 0);
+			level.addFreshEntity(k);
+			id[0] = k.getId();
+			before[0] = gifts(p);
+		});
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			var k = mc.level.getEntity(id[0]);
+			mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, k.getEyePosition());
+		});
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("jolly_25_krampus_eyes");
+		int state = sp.getServer().computeOnServer(server -> ((dev.jolly.entity.Krampus) server.overworld().getEntity(id[0])).state());
+		if (state == dev.jolly.entity.Krampus.LURKING) throw new AssertionError("Krampus did not notice being looked at");
+		java.util.function.Supplier<Integer> state2 = () -> sp.getServer().computeOnServer(server -> {
+			var k = server.overworld().getEntity(id[0]);
+			return k instanceof dev.jolly.entity.Krampus kr ? kr.state() : -1;
+		});
+		for (int i = 0; i < 200 && state2.get() != dev.jolly.entity.Krampus.GRABBING; i++) ctx.waitTicks(1);
+		if (state2.get() != dev.jolly.entity.Krampus.GRABBING) throw new AssertionError("Krampus never grabbed the player");
+		double floor = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getY());
+		ctx.waitTicks(20);
+		if (sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getY()) < floor + 0.3) throw new AssertionError("not lifted");
+		// he must face the player he holds, on the server and as drawn on the client
+		String facing = sp.getServer().computeOnServer(server -> {
+			var k = server.overworld().getEntity(id[0]);
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var to = p.position().subtract(k.position()).normalize();
+			var eye = k.position().add(0, 2.1, 0).subtract(p.getEyePosition());
+			return "server player yRot=" + p.getYRot() + " xRot=" + p.getXRot() + " wantYaw=" + Math.toDegrees(Math.atan2(-eye.x, eye.z)) + " k=" + k.position() + " p=" + p.position() + " yRot=" + k.getYRot() + " dot=" + net.minecraft.world.phys.Vec3.directionFromRotation(0, k.getYRot()).dot(to);
+		});
+		String clientFacing = ctx.computeOnClient(mc -> {
+			var k = (net.minecraft.world.entity.LivingEntity) mc.level.getEntity(id[0]);
+			var to = mc.player.position().subtract(k.position()).normalize();
+			return "client player yRot=" + mc.player.getYRot() + " xRot=" + mc.player.getXRot() + " k=" + k.position() + " p=" + mc.player.position() + " yRot=" + k.getYRot() + " body=" + k.yBodyRot + " dot=" + net.minecraft.world.phys.Vec3.directionFromRotation(0, k.getYRot()).dot(to)
+				+ " look=" + mc.player.getViewVector(1).dot(k.getEyePosition().subtract(mc.player.getEyePosition()).normalize());
+		});
+		System.out.println("KRAMPUS FACING " + facing + " | " + clientFacing);
+		if (!clientFacing.contains("look=0.9")) throw new AssertionError("the player is not looking Krampus in the face: " + clientFacing);
+		ctx.takeScreenshot("jolly_26_krampus_grab");
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("jolly_27_krampus_voice");
+		ctx.waitTicks(dev.jolly.entity.Krampus.SCARE_TICKS);
+		String result = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			if (server.overworld().getEntity(id[0]) != null) return "Krampus did not vanish";
+			if (gifts(p) <= before[0]) return "no gift";
+			if (p.getHealth() < p.getMaxHealth()) return "Krampus hurt the player";
+			return null;
+		});
+		if (result != null) throw new AssertionError(result);
+		sp.getServer().runCommand("gamemode creative @a");
+	}
+
+	private static int gifts(ServerPlayer p) {
+		int n = 0;
+		for (var item : new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.IRON_INGOT,
+			net.minecraft.world.item.Items.GOLD_INGOT, net.minecraft.world.item.Items.DIAMOND}) n += p.getInventory().countItem(item);
+		return n;
 	}
 }

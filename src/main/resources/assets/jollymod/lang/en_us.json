@@ -18,6 +18,9 @@
   "subtitles.jollymod.elf.death": "Elf dies",
   "subtitles.jollymod.elf.laugh": "Elf giggles",
   "subtitles.jollymod.elf.gift": "Elf hands over a gift",
+  "subtitles.jollymod.krampus.music": "A warped Christmas tune plays",
+  "subtitles.jollymod.krampus.voice": "Krampus: ho ho ho",
+  "entity.jollymod.krampus": "Krampus",
   "jollymod.elf.gift": "🎁 The elf gives you a present!",
   "jollymod.elf.no_gift": "The elf already gave you a present today."
 }

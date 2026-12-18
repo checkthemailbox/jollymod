@@ -53,6 +53,8 @@ public final class JollyRegistry {
 	public static EntityType<Duck> DUCK;
 	public static EntityType<Elf> ELF;
 	public static EntityType<dev.jolly.entity.Nuke> NUKE;
+	public static EntityType<dev.jolly.entity.Krampus> KRAMPUS;
+	public static SoundEvent KRAMPUS_MUSIC, KRAMPUS_VOICE;
 	/** Carried by ducks. Repairs any damageable item in an anvil (see ItemStackRepairMixin). */
 	public static Item GPU;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
@@ -119,6 +121,13 @@ public final class JollyRegistry {
 		ELF = mob("elf", Elf::new, 0.5F, 1.35F);
 		FabricDefaultAttributeRegistry.register(DUCK, Duck.createAttributes());
 		FabricDefaultAttributeRegistry.register(ELF, Elf.createAttributes());
+		ResourceKey<EntityType<?>> krampusKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("krampus"));
+		KRAMPUS = Registry.register(BuiltInRegistries.ENTITY_TYPE, krampusKey, EntityType.Builder.of(dev.jolly.entity.Krampus::new, MobCategory.MONSTER)
+			.sized(0.9F, 2.7F).clientTrackingRange(10).build(krampusKey));
+		FabricDefaultAttributeRegistry.register(KRAMPUS, dev.jolly.entity.Krampus.createAttributes());
+		KRAMPUS_MUSIC = sound("krampus.music");
+		KRAMPUS_VOICE = sound("krampus.voice");
+		dev.jolly.entity.Krampus.init();
 		SpawnPlacements.register(DUCK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
 		// ducks take the place of chickens in every biome that has them, and also live by rivers and in swamps
 		BiomeModifications.create(JollyMod.id("ducks_replace_chickens")).add(ModificationPhase.REPLACEMENTS,
