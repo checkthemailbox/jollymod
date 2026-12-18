@@ -351,6 +351,15 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		String video = sp.getServer().computeOnServer(server -> ((dev.jolly.block.TvBlockEntity) server.getPlayerList().getPlayers().getFirst()
 			.level().getBlockEntity(tvPos)).video);
 		if (!"jNQXAC9IVRw".equals(video)) throw new AssertionError("Play on TV did not reach the TV: " + video);
+		// breaking the TV must stop its video and sound straight away
+		ctx.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(tvPos)));
+		ctx.waitTicks(60);
+		int playingBefore = ctx.computeOnClient(mc -> dev.jolly.client.tv.TvVideos.playing());
+		if (playingBefore == 0) throw new AssertionError("the TV video never started");
+		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().destroyBlock(tvPos, false));
+		ctx.waitTicks(5);
+		int after = ctx.computeOnClient(mc -> dev.jolly.client.tv.TvVideos.playing());
+		if (after != 0) throw new AssertionError("a broken TV kept playing");
 
 		// the bomb: only one at a time, and the world is untouched where it lands
 		ctx.runOnClient(mc -> {

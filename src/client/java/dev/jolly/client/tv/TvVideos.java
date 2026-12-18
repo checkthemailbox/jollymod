@@ -120,7 +120,9 @@ public final class TvVideos {
 		for (Iterator<Map.Entry<BlockPos, Video>> it = VIDEOS.entrySet().iterator(); it.hasNext(); ) {
 			Map.Entry<BlockPos, Video> e = it.next();
 			Video v = e.getValue();
-			if (now - v.lastSeen > 1500 || mc.player == null) {
+			// a broken or switched-off TV stops at once; one out of sight stops after a moment
+			boolean gone = mc.level == null || !(mc.level.getBlockEntity(e.getKey()) instanceof dev.jolly.block.TvBlockEntity tv) || !tv.video.equals(v.id);
+			if (gone || now - v.lastSeen > 1500 || mc.player == null) {
 				close(v);
 				it.remove();
 				continue;
@@ -186,7 +188,14 @@ public final class TvVideos {
 
 	private static void close(Video v) {
 		Minecraft.getInstance().getTextureManager().release(v.texture);
+		// silence first: closing the Chromium tab is asynchronous and the sound can run on until it finishes
+		v.browser.getCefBrowser().executeJavaScript("document.querySelectorAll('video,audio').forEach(function(m){m.muted=true;m.pause();});", "", 0);
 		v.browser.close();
+	}
+
+	/** How many TV videos this client is playing right now. */
+	public static int playing() {
+		return VIDEOS.size();
 	}
 
 	public static void clear() {
