@@ -112,6 +112,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 			antiXray(ctx, sp);
 			tvAndGore(ctx, sp);
+			duckAndElf(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -208,5 +209,66 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			.filter(e -> e.getId() < -999_000).count());
 		if (pieces != 4) throw new AssertionError("gore: expected 4 body pieces, got " + pieces);
 		ctx.takeScreenshot("jolly_12_gore_pieces");
+	}
+
+	/** A duck hands over its graphics card (which repairs a sword), and an elf gives one present per day. */
+	private static void duckAndElf(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			var duck = dev.jolly.JollyRegistry.DUCK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			duck.snapTo(p.getX() - 1, p.getY(), p.getZ() - 2.5, 20, 0);
+			duck.setNoAi(true);
+			level.addFreshEntity(duck);
+			var duck2 = dev.jolly.JollyRegistry.DUCK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			duck2.snapTo(p.getX() - 2.2, p.getY(), p.getZ() - 3.5, -70, 0);
+			duck2.setNoAi(true);
+			level.addFreshEntity(duck2);
+			var elf = dev.jolly.JollyRegistry.ELF.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			elf.snapTo(p.getX() + 1.2, p.getY(), p.getZ() - 2.5, 160, 0);
+			elf.setNoAi(true);
+			level.addFreshEntity(elf);
+		});
+		ctx.runOnClient(mc -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(35);
+		});
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.takeScreenshot("jolly_13_duck_elf");
+
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var area = p.getBoundingBox().inflate(6);
+			var duck = p.level().getEntitiesOfClass(dev.jolly.entity.Duck.class, area).getFirst();
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			duck.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+			if (duck.hasCard() || !p.getMainHandItem().is(dev.jolly.JollyRegistry.GPU)) return "duck did not hand over its card";
+			ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+			sword.setDamageValue(500);
+			if (!sword.isValidRepairItem(p.getMainHandItem())) return "the card does not repair a sword";
+			if (new ItemStack(Items.DIRT).isValidRepairItem(p.getMainHandItem())) return "the card repairs dirt";
+
+			var elf = p.level().getEntitiesOfClass(dev.jolly.entity.Elf.class, area).getFirst();
+			p.getInventory().clearContent();
+			elf.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, p.position());
+			elf.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, p.position());
+			int presents = p.getInventory().countItem(dev.jolly.JollyRegistry.RED_PRESENT_ITEM)
+				+ p.getInventory().countItem(dev.jolly.JollyRegistry.GREEN_PRESENT_ITEM)
+				+ p.getInventory().countItem(dev.jolly.JollyRegistry.BLUE_PRESENT_ITEM);
+			if (presents != 1) return "elf gave " + presents + " presents instead of 1";
+
+			// the duck still carrying its card: dies, drops raw chicken (like a chicken) and the card
+			var carrier = p.level().getEntitiesOfClass(dev.jolly.entity.Duck.class, area, dev.jolly.entity.Duck::hasCard).getFirst();
+			var at = carrier.getBoundingBox().inflate(2);
+			carrier.kill(p.level());
+			var drops = p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at);
+			if (drops.stream().noneMatch(i -> i.getItem().is(Items.CHICKEN) || i.getItem().is(Items.COOKED_CHICKEN))) return "duck dropped no chicken";
+			if (drops.stream().noneMatch(i -> i.getItem().is(dev.jolly.JollyRegistry.GPU))) return "duck did not drop its card";
+			return null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("jolly_14_duck_without_card");
 	}
 }

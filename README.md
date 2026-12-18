@@ -51,7 +51,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Admin commands: `/jolly santa` (call Santa now) and `/jolly decorate <radius>`.
 
 ### TV
-- Craft it from vanilla items:
+- A 3 by 2 block flat screen with a 1080p picture. Craft it from vanilla items:
   ```
   iron ingot | glass pane     | iron ingot
   iron ingot | redstone lamp  | iron ingot
@@ -63,6 +63,17 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - YouTube ads are skipped automatically.
 - The built-in Chromium can't decode H.264, so most `.mp4` files show "This video format can't be played here". YouTube and WebM always work.
 - Sound gets quieter with distance and follows your Jukebox/Note Blocks volume. Up to 4 TVs play at once on each client.
+
+### Mallard ducks
+- Ducks spawn in rivers, swamps, plains and forests. Each one carries an AMD Radeon RX 9070 XT strapped to its back.
+- Right-click a duck with an empty hand to take its card. It gets a new one 5 to 10 minutes later. Killing a duck also drops the card.
+- In an anvil the card repairs any tool, weapon or armour piece by 25%, like any other repair material.
+- Seeds tempt ducks and make them breed.
+
+### Elves
+- Up to 3 elves move into any village a player is in. They stay near the villager they arrived next to.
+- Right-click an elf for a wrapped present, once per player per in-game day.
+- Elf sounds are CC0 recordings from Freesound, credited in [CREDITS.md](CREDITS.md).
 
 ### Gore
 - Kill a mob or animal with a sword or axe and it either loses its head or is cut in half, with blood.
@@ -96,7 +107,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.3.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.4.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash
@@ -105,4 +116,4 @@ JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 This boots the game and creates a world. It then calls Santa, opens the phone apps, checks anti-xray, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
-The phone, the TV and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.
+The phone, the TV, the duck, the elf and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

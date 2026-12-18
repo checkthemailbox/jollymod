@@ -19,8 +19,8 @@ import org.joml.Vector3f;
 
 /** Draws the playing video on the TV screen. The TV body is a normal block model. */
 public class TvRenderer implements BlockEntityRenderer<TvBlockEntity, TvRenderer.State> {
-	// screen rectangle (16:9) in block pixels for a north-facing TV, just in front of the black screen box
-	private static final float X0 = (8 - 13.3F) / 16, X1 = (8 + 13.3F) / 16, Y0 = (13 - 7.48F) / 16, Y1 = (13 + 7.48F) / 16, Z = 7.88F / 16;
+	// screen rectangle (16:9, 44 x 24.75 px, 3 blocks wide) for a north-facing TV, just in front of the black screen box
+	private static final float X0 = (8 - 22F) / 16, X1 = (8 + 22F) / 16, Y0 = (18.5F - 12.375F) / 16, Y1 = (18.5F + 12.375F) / 16, Z = 7.68F / 16;
 
 	public static class State extends BlockEntityRenderState {
 		@Nullable Identifier frame;

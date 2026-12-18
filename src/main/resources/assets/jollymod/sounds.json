@@ -1,0 +1,74 @@
+{
+  "elf.ambient": {
+    "subtitle": "subtitles.jollymod.elf.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:elf/say1"
+      },
+      {
+        "name": "jollymod:elf/say2"
+      },
+      {
+        "name": "jollymod:elf/say3"
+      },
+      {
+        "name": "jollymod:elf/say4"
+      },
+      {
+        "name": "jollymod:elf/merry_christmas"
+      }
+    ]
+  },
+  "elf.sing": {
+    "subtitle": "subtitles.jollymod.elf.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:elf/sing"
+      }
+    ]
+  },
+  "elf.hurt": {
+    "subtitle": "subtitles.jollymod.elf.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:elf/hurt1"
+      },
+      {
+        "name": "jollymod:elf/hurt2"
+      },
+      {
+        "name": "jollymod:elf/hurt3"
+      }
+    ]
+  },
+  "elf.death": {
+    "subtitle": "subtitles.jollymod.elf.death",
+    "sounds": [
+      {
+        "name": "jollymod:elf/death"
+      }
+    ]
+  },
+  "elf.laugh": {
+    "subtitle": "subtitles.jollymod.elf.laugh",
+    "sounds": [
+      {
+        "name": "jollymod:elf/laugh1"
+      },
+      {
+        "name": "jollymod:elf/laugh2"
+      },
+      {
+        "name": "jollymod:elf/laugh3"
+      }
+    ]
+  },
+  "elf.gift": {
+    "subtitle": "subtitles.jollymod.elf.gift",
+    "sounds": [
+      {
+        "name": "jollymod:elf/gift"
+      }
+    ]
+  }
+}

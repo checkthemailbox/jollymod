@@ -63,10 +63,18 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(SantaSleighRenderer.LAYER, SantaSleighRenderer.MODEL::createLayer);
 		ModelLayerRegistry.registerModelLayer(PHONE_LAYER, JollyPlayerLayer.PHONE::createLayer);
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
+		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
+		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
+		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.DuckRenderer.LAYER, () -> dev.jolly.client.render.DuckRenderer.MODEL.createLayer(true));
+		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.ElfRenderer.LAYER, () -> dev.jolly.client.render.ElfRenderer.MODEL.createLayer(true));
+		EntityRendererRegistry.register(JollyRegistry.DUCK, dev.jolly.client.render.DuckRenderer::new);
+		EntityRendererRegistry.register(JollyRegistry.ELF, dev.jolly.client.render.ElfRenderer::new);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(JollyRegistry.TV_BLOCK_ENTITY, ctx -> new dev.jolly.client.tv.TvRenderer());
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			SantaSleighRenderer.MODEL.registerTexture();
 			JollyPlayerLayer.PHONE.registerTexture();
+			dev.jolly.client.render.DuckRenderer.MODEL.registerTexture();
+			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
 			if (BrowserApp.AVAILABLE) dev.jolly.client.phone.web.McefWebView.status();
 		});

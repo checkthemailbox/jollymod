@@ -9,5 +9,15 @@
   "key.jollymod.phone": "Open JollyPhone",
   "key.jollymod.left_pocket": "Swap Left Pocket",
   "key.jollymod.right_pocket": "Swap Right Pocket",
-  "block.jollymod.tv": "TV"
+  "block.jollymod.tv": "TV",
+  "entity.jollymod.elf": "Elf",
+  "entity.jollymod.duck": "Mallard Duck",
+  "item.jollymod.radeon_rx_9070_xt": "AMD Radeon RX 9070 XT",
+  "subtitles.jollymod.elf.ambient": "Elf chatters",
+  "subtitles.jollymod.elf.hurt": "Elf hurts",
+  "subtitles.jollymod.elf.death": "Elf dies",
+  "subtitles.jollymod.elf.laugh": "Elf giggles",
+  "subtitles.jollymod.elf.gift": "Elf hands over a gift",
+  "jollymod.elf.gift": "🎁 The elf gives you a present!",
+  "jollymod.elf.no_gift": "The elf already gave you a present today."
 }

@@ -177,7 +177,7 @@ public final class Tv {
 		double bestDot = 0.9;
 		for (BlockPos pos : BlockPos.betweenClosed(p.blockPosition().offset(-8, -4, -8), p.blockPosition().offset(8, 5, 8))) {
 			if (!(p.level().getBlockEntity(pos) instanceof TvBlockEntity tv)) continue;
-			Vec3 to = Vec3.atCenterOf(pos).add(0, 0.3, 0).subtract(eye);
+			Vec3 to = Vec3.atCenterOf(pos).add(0, 0.65, 0) /* middle of the 2-block-tall screen */.subtract(eye);
 			if (to.length() > 8) continue;
 			double dot = to.normalize().dot(look);
 			if (dot > bestDot) {

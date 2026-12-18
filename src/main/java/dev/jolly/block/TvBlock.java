@@ -17,9 +17,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** A flat-screen TV (model made in Blender). Plays YouTube videos set with /tv play <link>. */
 public class TvBlock extends HorizontalDirectionalBlock implements EntityBlock {
-	// the stand and panel; the screen itself is wider than one block
-	private static final VoxelShape NORTH = Block.box(0, 0, 6, 16, 16, 11.5), SOUTH = Block.box(0, 0, 4.5, 16, 16, 10);
-	private static final VoxelShape EAST = Block.box(4.5, 0, 0, 10, 16, 16), WEST = Block.box(6, 0, 0, 11.5, 16, 16);
+	// the 3 x 2 block panel and its stand; the shape reaches into the neighbouring blocks
+	private static final java.util.Map<Direction, VoxelShape> SHAPES = net.minecraft.world.phys.shapes.Shapes.rotateHorizontal(
+		net.minecraft.world.phys.shapes.Shapes.or(Block.box(-14.6, 5.5, 7.4, 30.6, 31.5, 9.6), Block.box(-1, 0, 5.8, 17, 5.5, 11.8)));
 
 	public TvBlock(BlockBehaviour.Properties properties) {
 		super(properties);
@@ -38,12 +38,7 @@ public class TvBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return switch (state.getValue(FACING)) {
-			case SOUTH -> SOUTH;
-			case EAST -> EAST;
-			case WEST -> WEST;
-			default -> NORTH;
-		};
+		return SHAPES.get(state.getValue(FACING));
 	}
 
 	@Override

@@ -110,10 +110,21 @@ public final class JollyModel {
 	}
 
 	public LayerDefinition createLayer() {
+		return createLayer(false);
+	}
+
+	/**
+	 * living: for LivingEntityRenderer, which draws models upside down with feet at y = 24. The Blender model is
+	 * Y-up with feet at 0, so it hangs under a part turned 180 degrees about Z and moved down to the feet.
+	 */
+	public LayerDefinition createLayer(boolean living) {
 		MeshDefinition mesh = new MeshDefinition();
 		Map<String, PartDefinition> defs = new HashMap<>();
+		PartDefinition top = living
+			? mesh.getRoot().addOrReplaceChild("upright", CubeListBuilder.create(), PartPose.offsetAndRotation(0, 24, 0, 0, 0, (float) Math.PI))
+			: mesh.getRoot();
 		for (Part p : parts) {
-			PartDefinition parent = p.parent == null ? mesh.getRoot() : defs.get(p.parent);
+			PartDefinition parent = p.parent == null ? top : defs.get(p.parent);
 			CubeListBuilder cubes = CubeListBuilder.create();
 			if (p.size != null) {
 				cubes.texOffs(p.u, p.v).addBox(-p.size[0] / 2F, -p.size[1] / 2F, -p.size[2] / 2F, p.size[0], p.size[1], p.size[2]);
@@ -181,6 +192,7 @@ public final class JollyModel {
 	}
 
 	private void index(ModelPart part, Map<String, ModelPart> out) {
+		if (part.hasChild("upright")) index(part.getChild("upright"), out);
 		for (Part p : parts) {
 			if (part.hasChild(p.name)) {
 				ModelPart child = part.getChild(p.name);

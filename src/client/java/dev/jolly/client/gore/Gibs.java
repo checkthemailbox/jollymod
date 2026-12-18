@@ -128,7 +128,7 @@ public final class Gibs {
 	/** Parts to hide for a piece; the model is restored with {@link #restore} right after it is drawn. */
 	public static List<ModelPart> hide(ModelPart root, Piece piece) {
 		List<ModelPart> changed = new ArrayList<>();
-		ModelPart head = root.hasChild("head") ? root.getChild("head") : null;
+		ModelPart head = root.createPartLookup().apply("head"); // anywhere in the tree (Blender mobs nest it)
 		switch (piece) {
 			case NO_HEAD -> {
 				if (head != null) hideOne(head, changed);
@@ -166,7 +166,8 @@ public final class Gibs {
 		for (ModelPart p : all) if (p != root) for (ModelPart sub : p.getAllParts()) if (sub != p) nested.put(sub, true);
 		List<ModelPart> out = new ArrayList<>();
 		for (ModelPart p : all) if (p != root && !nested.containsKey(p)) out.add(p);
-		return out;
+		// a lone wrapper part (vanilla "root", or the Blender mobs' upright/body root) holds the real parts
+		return out.size() == 1 && !out.getFirst().getAllParts().isEmpty() && out.getFirst().getAllParts().size() > 1 ? rootChildren(out.getFirst()) : out;
 	}
 
 	private static void hideOne(ModelPart p, List<ModelPart> changed) {
