@@ -187,11 +187,14 @@ public final class AntiSnoop {
 			ServerLevel level = (ServerLevel) target.level();
 			Object tracked = ((ChunkMapAccessor) level.getChunkSource().chunkMap).jolly$entityMap().get(target.getId());
 			if (!(tracked instanceof TrackedEntityAccessor te)) continue;
-			int range = level.getServer().getPlayerList().getViewDistance() * 16;
+			ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
 			for (ServerPlayer viewer : level.players()) {
 				if (viewer == target || !vanillaVisible(target, viewer)) continue;
+				// the same range vanilla uses: the viewer's own render distance counts, not only the server's,
+				// or players with a low render distance make everyone far away look like they are vanishing
+				double range = Math.min(te.jolly$getEffectiveRange(), chunkMap.jolly$getPlayerViewDistance(viewer) * 16);
 				double dx = viewer.getX() - target.getX(), dz = viewer.getZ() - target.getZ();
-				if (dx * dx + dz * dz > Math.min(range, 128) * Math.min(range, 128)) continue;
+				if (dx * dx + dz * dz > range * range) continue;
 				if (!level.getChunkSource().chunkMap.isChunkTracked(viewer, target.chunkPosition().x(), target.chunkPosition().z())) continue;
 				Set<ServerPlayerConnection> seenBy = te.jolly$seenBy();
 				if (!seenBy.contains(viewer.connection)) {

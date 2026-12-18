@@ -9,9 +9,7 @@
 		"ServerPlayerMixin",
 		"ServerCommonPacketListenerMixin",
 		"ServerStatusPacketListenerMixin",
-		"ChunkPacketDataMixin",
-		"ServerLevelMixin", "ItemStackRepairMixin",
-		"LevelChunkSectionMixin"
+		"ItemStackRepairMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

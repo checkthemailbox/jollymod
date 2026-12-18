@@ -4,6 +4,7 @@ import dev.jolly.entity.Duck;
 import dev.jolly.entity.Elf;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -118,8 +119,13 @@ public final class JollyRegistry {
 		FabricDefaultAttributeRegistry.register(DUCK, Duck.createAttributes());
 		FabricDefaultAttributeRegistry.register(ELF, Elf.createAttributes());
 		SpawnPlacements.register(DUCK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
-		BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_RIVER).or(BiomeSelectors.includeByKey(
-			Biomes.SWAMP, Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.FOREST, Biomes.BIRCH_FOREST, Biomes.SNOWY_PLAINS)),
+		// ducks take the place of chickens in every biome that has them, and also live by rivers and in swamps
+		BiomeModifications.create(JollyMod.id("ducks_replace_chickens")).add(ModificationPhase.REPLACEMENTS,
+			BiomeSelectors.spawnsOneOf(net.minecraft.world.entity.EntityTypes.CHICKEN), ctx -> {
+				ctx.getMobSpawnSettings().removeSpawnsOfEntityType(net.minecraft.world.entity.EntityTypes.CHICKEN);
+				ctx.getMobSpawnSettings().addSpawn(DUCK, 10, 2, 4);
+			});
+		BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_RIVER).or(BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP)),
 			MobCategory.CREATURE, DUCK, 8, 2, 4);
 		Elf.init();
 

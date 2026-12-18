@@ -110,7 +110,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("jolly_09_photos");
 			ctx.setScreen(() -> null);
 
-			antiXray(ctx, sp);
 			tvAndGore(ctx, sp);
 			duckAndElf(ctx, sp);
 
@@ -123,30 +122,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				ctx.takeScreenshot("jolly_07_map_art");
 			}
 		}
-	}
-
-	/** Enclosed ores reach the client as stone; once a side is opened the real ore is sent. */
-	private static void antiXray(ClientGameTestContext ctx, TestSingleplayerContext sp) {
-		net.minecraft.core.BlockPos ore = sp.getServer().computeOnServer(server -> {
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			var level = p.level();
-			for (var pos : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-24, -60, -24), p.blockPosition().offset(24, -8, 24))) {
-				var state = level.getBlockState(pos);
-				if (!dev.jolly.feature.AntiXray.isOre(state)) continue;
-				boolean enclosed = true;
-				for (var d : net.minecraft.core.Direction.values()) enclosed &= level.getBlockState(pos.relative(d)).isSolidRender();
-				if (enclosed) return pos.immutable();
-			}
-			return null;
-		});
-		if (ore == null) throw new AssertionError("no enclosed ore found near spawn");
-		var real = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getBlockState(ore));
-		boolean hidden = ctx.computeOnClient(mc -> mc.level.getBlockState(ore) != real);
-		if (!hidden) throw new AssertionError("anti-xray: enclosed ore at " + ore + " was sent to the client");
-		sp.getServer().runCommand("setblock " + ore.getX() + " " + (ore.getY() + 1) + " " + ore.getZ() + " air");
-		ctx.waitTicks(5);
-		boolean shown = ctx.computeOnClient(mc -> mc.level.getBlockState(ore) == real);
-		if (!shown) throw new AssertionError("anti-xray: ore at " + ore + " stayed hidden after it was uncovered");
 	}
 
 	private static void tvAndGore(ClientGameTestContext ctx, TestSingleplayerContext sp) {

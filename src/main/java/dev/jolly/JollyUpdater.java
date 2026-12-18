@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.Version;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,20 +61,27 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 	}
 
 	private static void update(FabricLoader fl) throws Exception {
+		Release release = newerRelease(fl);
+		if (release != null) installAndRelaunch(fl, release);
+	}
+
+	/** A GitHub release newer than the running jar. */
+	public record Release(Version version, String tag, String name, String body, String jarUrl) {}
+
+	/**
+	 * The latest GitHub release if it is newer than this jar, else null (also when auto-update is off or the mod is
+	 * not running from a jar). Only asks GitHub, downloads nothing. Safe to call from any thread.
+	 */
+	public static Release newerRelease(FabricLoader fl) throws Exception {
 		JsonObject cfg = readConfig(fl.getConfigDir().resolve("jollymod-server.json"));
-		if (cfg.has("autoUpdate") && !cfg.get("autoUpdate").getAsBoolean()) return;
+		if (cfg.has("autoUpdate") && !cfg.get("autoUpdate").getAsBoolean()) return null;
 		String repo = cfg.has("updateRepo") ? cfg.get("updateRepo").getAsString().trim() : DEFAULT_REPO;
 		if (!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) throw new IllegalArgumentException("bad updateRepo " + repo);
+		if (modJar(fl) == null) return null;
+		Version current = fl.getModContainer(JollyMod.MOD_ID).orElseThrow().getMetadata().getVersion();
 
-		ModContainer mod = fl.getModContainer(JollyMod.MOD_ID).orElseThrow();
-		Version current = mod.getMetadata().getVersion();
-		List<Path> origin = mod.getOrigin().getPaths();
-		if (origin.size() != 1 || !Files.isRegularFile(origin.getFirst()) || !origin.getFirst().toString().endsWith(".jar")) return;
-		Path jar = origin.getFirst().toAbsolutePath();
-
-		HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(5)).build();
 		String api = System.getProperty("jollymod.updateApi", "https://api.github.com");
-		HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(api + "/repos/" + repo + "/releases/latest"))
+		HttpResponse<String> res = http().send(HttpRequest.newBuilder(URI.create(api + "/repos/" + repo + "/releases/latest"))
 			.header("Accept", "application/vnd.github+json").header("User-Agent", "JollyMod-Updater")
 			.timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
 		if (res.statusCode() != 200) throw new IllegalStateException("GitHub answered " + res.statusCode());
@@ -84,7 +90,7 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 		Version latest = Version.parse(tag.replaceFirst("^[vV]", ""));
 		if (latest.compareTo(current) <= 0) {
 			LOG.info("Jolly Mod {} is up to date", current.getFriendlyString());
-			return;
+			return null;
 		}
 
 		String url = null;
@@ -96,29 +102,52 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 			}
 		}
 		if (url == null) throw new IllegalStateException("release " + tag + " has no jar");
-		LOG.info("Updating Jolly Mod {} -> {} ...", current.getFriendlyString(), latest.getFriendlyString());
+		return new Release(latest, tag,
+			release.has("name") && !release.get("name").isJsonNull() ? release.get("name").getAsString() : tag,
+			release.has("body") && !release.get("body").isJsonNull() ? release.get("body").getAsString() : "", url);
+	}
+
+	/**
+	 * Download the release, put it in place of this jar and run the server again with the same command line.
+	 * Never returns if it worked. Call it before Minecraft loads, or after the server has fully stopped.
+	 */
+	public static void installAndRelaunch(FabricLoader fl, Release release) throws Exception {
+		Path jar = modJar(fl);
+		if (jar == null) return;
+		Version current = fl.getModContainer(JollyMod.MOD_ID).orElseThrow().getMetadata().getVersion();
+		LOG.info("Updating Jolly Mod {} -> {} ...", current.getFriendlyString(), release.version().getFriendlyString());
 
 		Path tmp = fl.getGameDir().resolve("jollymod-update.jar.tmp");
-		HttpResponse<Path> dl = http.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "JollyMod-Updater")
+		HttpResponse<Path> dl = http().send(HttpRequest.newBuilder(URI.create(release.jarUrl())).header("User-Agent", "JollyMod-Updater")
 			.timeout(Duration.ofSeconds(180)).build(), HttpResponse.BodyHandlers.ofFile(tmp));
 		try {
 			if (dl.statusCode() != 200) throw new IllegalStateException("download answered " + dl.statusCode());
 			if (Files.size(tmp) > MAX_JAR) throw new IllegalStateException("download too large");
-			checkJar(tmp, latest);
+			checkJar(tmp, release.version());
 
 			// notes for the relaunched server to show in chat
 			JsonObject notes = new JsonObject();
 			notes.addProperty("from", current.getFriendlyString());
-			notes.addProperty("to", latest.getFriendlyString());
-			notes.addProperty("name", release.has("name") && !release.get("name").isJsonNull() ? release.get("name").getAsString() : tag);
-			notes.addProperty("body", release.has("body") && !release.get("body").isJsonNull() ? release.get("body").getAsString() : "");
+			notes.addProperty("to", release.version().getFriendlyString());
+			notes.addProperty("name", release.name());
+			notes.addProperty("body", release.body());
 			Files.writeString(fl.getConfigDir().resolve(NOTES_FILE), notes.toString());
 
 			List<String> command = relaunchCommand();
-			install(tmp, jar, "jollymod-" + latest.getFriendlyString() + ".jar", command);
+			install(tmp, jar, "jollymod-" + release.version().getFriendlyString() + ".jar", command);
 		} finally {
 			Files.deleteIfExists(tmp);
 		}
+	}
+
+	private static Path modJar(FabricLoader fl) {
+		List<Path> origin = fl.getModContainer(JollyMod.MOD_ID).orElseThrow().getOrigin().getPaths();
+		if (origin.size() != 1 || !Files.isRegularFile(origin.getFirst()) || !origin.getFirst().toString().endsWith(".jar")) return null;
+		return origin.getFirst().toAbsolutePath();
+	}
+
+	private static HttpClient http() {
+		return HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(5)).build();
 	}
 
 	private static JsonObject readConfig(Path file) {
@@ -227,6 +256,7 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 			Signal.handle(new Signal("INT"), SignalHandler.SIG_IGN); // Ctrl+C reaches the child too: let it stop properly
 		} catch (Throwable ignored) {
 		}
+		System.gc(); // after a live update this JVM still holds the old server's heap while it waits; let it shrink
 		try {
 			child[0] = pb.start();
 		} catch (Throwable t) {

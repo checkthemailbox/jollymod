@@ -65,7 +65,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Sound gets quieter with distance and follows your Jukebox/Note Blocks volume. Up to 4 TVs play at once on each client.
 
 ### Mallard ducks
-- Ducks spawn in rivers, swamps, plains and forests. Each one carries an AMD Radeon RX 9070 XT strapped to its back.
+- Ducks replace chickens: they spawn wherever chickens would, and also by rivers and in swamps. Chickens already in a world stay, and thrown eggs still hatch chickens. Each one carries an AMD Radeon RX 9070 XT strapped to its back.
 - Right-click a duck with an empty hand to take its card. It gets a new one 5 to 10 minutes later. Killing a duck also drops the card.
 - In an anvil the card repairs any tool, weapon or armour piece by 25%, like any other repair material.
 - Seeds tempt ducks and make them breed.
@@ -86,34 +86,30 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
   - Every online player always stays in the tab list and in the server-list player count.
   - Every online player stays visible to other players.
   - Plugins that hide players are overridden, and the People app flags anyone who was caught hiding.
-- **Anti-xray:**
-  - Any stone, deepslate, netherrack or ore block that touches no air, water or other see-through block is hidden: real ores are sent as plain stone, and about 15% of all hidden blocks are sent as fake ores. An x-ray pack or mod sees ores everywhere inside the rock and can't tell which ones are real.
-  - Everything a player can actually see is real. The moment a block is opened up, its true state is sent.
-  - Built to cost the server almost nothing: each chunk section is disguised once and the result is reused for every player until a block in it changes. Sections with nothing to hide are skipped without reading a block, and neighbouring chunks are never loaded for it.
-  - `antiXrayFakeOreChance` in the server config sets the share of fake ores (0 = only hide real ores).
 
 ## Auto-update (dedicated servers)
 - Every time the server starts, before Minecraft loads, the mod checks this repository's latest GitHub release.
 - If it is newer, it downloads the jar, checks that it really is Jolly Mod of that version, puts it in place of the old jar and restarts the server into it. It runs in the same console window with the same exit code, so `start.bat` and restart loops keep working.
+- While the server runs, it checks again every hour. If a new version is out and nobody is online, it saves and restarts into it straight away. If players are online, operators get a message with a button (or `/jollyupdate`) to restart now; otherwise it installs once the last player leaves.
 - During that launch, everyone who joins sees what was added, taken from the release notes. The console shows them too.
 - Turn it off with `"autoUpdate": false` in `config/jollymod-server.json`. `updateRepo` picks the GitHub repository.
 - Players still need the same version on their own game, so send them the new jar.
 
 ## Configuration
-- `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, map-art limits, the share of anti-xray fake ores, and auto-update.
+- `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, map-art limits and auto-update.
 - `config/jollymod-phone.json` (client): the phone's settings. They are saved automatically.
 
 ## Building
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-1.4.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-1.5.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-This boots the game and creates a world. It then calls Santa, opens the phone apps, checks anti-xray, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
+This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
 The phone, the TV, the duck, the elf and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

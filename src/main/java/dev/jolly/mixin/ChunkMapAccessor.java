@@ -10,4 +10,8 @@ public interface ChunkMapAccessor {
 	/** Values are ChunkMap.TrackedEntity (private), cast them to TrackedEntityAccessor. */
 	@Accessor("entityMap")
 	Int2ObjectMap<Object> jolly$entityMap();
+
+	/** The viewer's own render distance (in chunks), capped by the server's. */
+	@org.spongepowered.asm.mixin.gen.Invoker("getPlayerViewDistance")
+	int jolly$getPlayerViewDistance(net.minecraft.server.level.ServerPlayer player);
 }

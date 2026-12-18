@@ -17,6 +17,9 @@ public interface TrackedEntityAccessor {
 	@Accessor("serverEntity")
 	ServerEntity jolly$serverEntity();
 
+	@Invoker("getEffectiveRange")
+	int jolly$getEffectiveRange();
+
 	@Invoker("updatePlayer")
 	void jolly$updatePlayer(ServerPlayer player);
 }

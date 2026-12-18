@@ -38,11 +38,11 @@ public class JollyMod implements ModInitializer {
 		Tpa.init();
 		MapArt.init();
 		AntiSnoop.init();
-		dev.jolly.feature.AntiXray.init();
 		Christmas.init();
 		Tv.init();
 		Gore.init();
 		UpdateNotes.init();
+		dev.jolly.feature.AutoUpdate.init();
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
 		ServerLifecycleEvents.SERVER_STOPPED.register(s -> server = null);
 		LOG.info("Jolly Mod loaded - Merry Christmas!");
