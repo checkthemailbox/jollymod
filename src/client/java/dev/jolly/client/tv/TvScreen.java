@@ -58,6 +58,8 @@ public class TvScreen extends Screen {
 
 	@Override
 	protected void init() {
+		// 26.3 input runs on SDL: typed characters only arrive while text input is started
+		Minecraft.getInstance().textInputManager().startTextInput(this);
 		address = new EditBox(font, 64, 4, width - 64 - 104, BAR - 8, Component.literal("Address"));
 		address.setMaxLength(512);
 		address.visible = web != null;
@@ -172,6 +174,7 @@ public class TvScreen extends Screen {
 
 	@Override
 	public void removed() {
+		Minecraft.getInstance().textInputManager().stopTextInput(this);
 		if (web != null) web.close();
 		web = null;
 	}
