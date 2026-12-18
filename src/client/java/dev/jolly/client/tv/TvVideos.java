@@ -137,6 +137,17 @@ public final class TvVideos {
 	 * video (or opens the player iframe if the video is inside one), makes it fill the tab, and keeps it playing
 	 * at your volume. Videos on other sites are seeked once to where the TV is, so viewers stay in sync.
 	 */
+	/** YouTube ad blocking for a browser people click around in: declines cookie prompts, skips or fast-forwards ads. */
+	public static final String AD_SKIP = "(function(){"
+		+ "var r=document.querySelector('form[action*=\"consent\"] button, button[aria-label^=\"Reject\"]');if(r)r.click();"
+		+ "if(!/(^|\\.)youtube\\.com$/.test(location.hostname))return;"
+		+ "document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button').forEach(function(b){b.click();});"
+		+ "document.querySelectorAll('ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,#masthead-ad,ytd-promoted-sparkles-web-renderer')"
+		+ ".forEach(function(e){e.style.setProperty('display','none','important');});"
+		+ "var v=document.querySelector('.ad-showing video');"
+		+ "if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0)v.currentTime=v.duration;v.playbackRate=16;}"
+		+ "})();";
+
 	private static String script(float volume, long elapsed) {
 		return "(function(){"
 			+ "var r=document.querySelector('form[action*=\"consent\"] button, button[aria-label^=\"Reject\"]');if(r){r.click();return;}"

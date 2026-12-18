@@ -52,6 +52,7 @@ public final class JollyRegistry {
 	public static BlockEntityType<TvBlockEntity> TV_BLOCK_ENTITY;
 	public static EntityType<Duck> DUCK;
 	public static EntityType<Elf> ELF;
+	public static EntityType<dev.jolly.entity.Nuke> NUKE;
 	/** Carried by ducks. Repairs any damageable item in an anvil (see ItemStackRepairMixin). */
 	public static Item GPU;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
@@ -128,6 +129,10 @@ public final class JollyRegistry {
 		BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_RIVER).or(BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP)),
 			MobCategory.CREATURE, DUCK, 8, 2, 4);
 		Elf.init();
+		ResourceKey<EntityType<?>> nukeKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("nuke"));
+		NUKE = Registry.register(BuiltInRegistries.ENTITY_TYPE, nukeKey, EntityType.Builder.<dev.jolly.entity.Nuke>of(dev.jolly.entity.Nuke::new, MobCategory.MISC)
+			.sized(4F, 20F).noSave().fireImmune().clientTrackingRange(32).updateInterval(1).build(nukeKey));
+		dev.jolly.entity.Nuke.init();
 
 		ResourceKey<CreativeModeTab> tabKey = ResourceKey.create(Registries.CREATIVE_MODE_TAB, JollyMod.id("jolly"));
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tabKey, FabricCreativeModeTab.builder()

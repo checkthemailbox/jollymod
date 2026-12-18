@@ -63,6 +63,8 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(SantaSleighRenderer.LAYER, SantaSleighRenderer.MODEL::createLayer);
 		ModelLayerRegistry.registerModelLayer(PHONE_LAYER, JollyPlayerLayer.PHONE::createLayer);
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
+		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
+		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
 		dev.jolly.client.render.GpuItemRenderer.MODEL = JollyModel.load("gpu");

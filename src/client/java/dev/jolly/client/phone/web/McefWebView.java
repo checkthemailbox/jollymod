@@ -68,5 +68,6 @@ public final class McefWebView implements WebView {
 	@Override public boolean canGoBack() { return browser.getCefBrowser().canGoBack(); }
 	@Override public boolean canGoForward() { return browser.getCefBrowser().canGoForward(); }
 	@Override public void reload() { browser.getCefBrowser().reload(); }
+	@Override public void run(String js) { browser.getCefBrowser().executeJavaScript(js, "", 0); }
 	@Override public void close() { browser.close(); }
 }

@@ -24,5 +24,7 @@ public interface WebView {
 	boolean canGoBack();
 	boolean canGoForward();
 	void reload();
+	/** Runs a script in the page. */
+	void run(String js);
 	void close();
 }

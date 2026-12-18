@@ -58,6 +58,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
   iron ingot | redstone lamp  | iron ingot
              | smooth stone slab |
   ```
+- Right-click a TV to open its menu. Scroll through the apps (YouTube, Twitch, Vimeo, Browser, Turn off), browse in the TV's own browser (YouTube ads are blocked), and press **▶ Play on TV** to show the page's video on that TV.
 - Look at a TV and run `/tv play <link>`. Everyone nearby watches the same video, in sync. `/tv stop` turns it off.
 - Links can be YouTube, a video file (`.webm`, `.mp4`, …) or any web page with a video on it, such as an attachment or an embedded player.
   The server opens the link first and refuses it if there is no video (pictures, audio, plain pages) or if it points to a private network address.

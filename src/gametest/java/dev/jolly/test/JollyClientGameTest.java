@@ -113,6 +113,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			tvAndGore(ctx, sp);
 			duckAndElf(ctx, sp);
 			gpuEggsAndPhotos(ctx, sp);
+			tvMenuAndBomb(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -326,5 +327,73 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("jolly_18_phone_photo_picker");
 		ctx.setScreen(() -> null);
+	}
+
+	/** The TV's own menu and browser, casting a video from it, and the joke bomb (one at a time, breaks nothing). */
+	private static void tvMenuAndBomb(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		net.minecraft.core.BlockPos tvPos = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			for (var pos : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-8, -4, -8), p.blockPosition().offset(8, 4, 8)))
+				if (p.level().getBlockEntity(pos) instanceof dev.jolly.block.TvBlockEntity) return pos.immutable();
+			return null;
+		});
+		if (tvPos == null) throw new AssertionError("no TV near the player");
+		ctx.runOnClient(mc -> dev.jolly.client.tv.TvScreen.open(tvPos));
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("jolly_19_tv_menu");
+		ctx.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(40, 0, 0)));
+		ctx.waitTicks(200);
+		ctx.takeScreenshot("jolly_20_tv_browser");
+		ctx.setScreen(() -> null);
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+			new dev.jolly.net.Net.TvRemoteC2S(tvPos, "https://www.youtube.com/watch?v=jNQXAC9IVRw")));
+		ctx.waitTicks(10);
+		String video = sp.getServer().computeOnServer(server -> ((dev.jolly.block.TvBlockEntity) server.getPlayerList().getPlayers().getFirst()
+			.level().getBlockEntity(tvPos)).video);
+		if (!"jNQXAC9IVRw".equals(video)) throw new AssertionError("Play on TV did not reach the TV: " + video);
+
+		// the bomb: only one at a time, and the world is untouched where it lands
+		ctx.runOnClient(mc -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(-70);
+		});
+		ctx.waitTicks(2);
+		sp.getServer().runCommand("execute as @p at @p rotated 180 0 run nukeworld");
+		ctx.waitTicks(5);
+		int[] before = new int[1];
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var nukes = p.level().getEntitiesOfClass(dev.jolly.entity.Nuke.class, p.getBoundingBox().inflate(80, 300, 80));
+			if (nukes.size() != 1) return "expected 1 bomb, found " + nukes.size();
+			int ok;
+			try {
+				ok = server.getCommands().getDispatcher().execute("nukeworld", p.createCommandSourceStack().withSuppressedOutput());
+			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+				return e.getMessage();
+			}
+			if (ok != 0) return "a second bomb was allowed";
+			var n = nukes.getFirst();
+			before[0] = p.level().getBlockState(n.blockPosition().below()).hashCode();
+			return null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.waitTicks(60);
+		ctx.takeScreenshot("jolly_21_bomb_falling");
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var n = p.level().getEntitiesOfClass(dev.jolly.entity.Nuke.class, p.getBoundingBox().inflate(80, 300, 80)).getFirst();
+			n.setPos(n.getX(), p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, n.getBlockX(), n.getBlockZ()) + 8, n.getZ());
+		});
+		ctx.runOnClient(mc -> mc.player.setXRot(-15));
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("jolly_21b_bomb_low");
+		ctx.waitTicks(60);
+		ctx.takeScreenshot("jolly_22_bomb_cloud");
+		boolean untouched = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var n = p.level().getEntitiesOfClass(dev.jolly.entity.Nuke.class, p.getBoundingBox().inflate(80, 300, 80)).getFirst();
+			return n.landed() && p.isAlive() && p.getHealth() == p.getMaxHealth();
+		});
+		if (!untouched) throw new AssertionError("the bomb did not land, or it hurt the player");
 	}
 }

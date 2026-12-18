@@ -88,23 +88,15 @@ public final class Tv {
 		assert noVideo("text/html; charset=utf-8", "<meta property=\"og:video\" content=x>") == null;
 		assert noVideo("text/html", "<p>hello</p>") != null;
 		assert noVideo("image/png", "") != null;
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.jolly.net.Net.TvRemoteC2S.TYPE,
+			(pkt, ctx) -> remote(ctx.player(), pkt.pos(), pkt.link().trim()));
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> lastRemote.remove(h.player.getUUID()));
 		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> d.register(literal("tv")
 			.then(literal("play").then(argument("link", StringArgumentType.greedyString()).executes(c -> {
 				CommandSourceStack src = c.getSource();
 				TvBlockEntity tv = lookedAt(src.getPlayerOrException());
 				if (tv == null) return fail(src, "Look at a TV (within 8 blocks) first.");
-				String link = StringArgumentType.getString(c, "link").trim();
-				String id = youtubeId(link);
-				if (id != null) return play(src, tv, id);
-				URI uri = parse(link);
-				if (uri == null) return fail(src, "That isn't a video link (use an http or https link).");
-				src.sendSystemMessage(Component.literal("📺 Checking the link for a video…").withStyle(ChatFormatting.GRAY));
-				CompletableFuture.supplyAsync(() -> check(uri)).thenAcceptAsync(r -> {
-					if (tv.isRemoved()) return;
-					if (r.problem() != null) fail(src, r.problem());
-					else play(src, tv, (r.media() ? MEDIA : "") + r.uri());
-				}, src.getServer());
-				return 1;
+				return request(src, tv, StringArgumentType.getString(c, "link").trim());
 			})))
 			.then(literal("stop").executes(c -> {
 				TvBlockEntity tv = lookedAt(c.getSource().getPlayerOrException());
@@ -113,6 +105,39 @@ public final class Tv {
 				c.getSource().sendSuccess(() -> Component.literal("📺 TV turned off."), false);
 				return 1;
 			}))));
+	}
+
+	/** Plays a link on the TV for everyone: YouTube straight away, other links once a video is found on them. */
+	private static int request(CommandSourceStack src, TvBlockEntity tv, String link) {
+		String id = youtubeId(link);
+		if (id != null) return play(src, tv, id);
+		URI uri = parse(link);
+		if (uri == null) return fail(src, "That isn't a video link (use an http or https link).");
+		src.sendSystemMessage(Component.literal("📺 Checking the link for a video…").withStyle(ChatFormatting.GRAY));
+		CompletableFuture.supplyAsync(() -> check(uri)).thenAcceptAsync(r -> {
+			if (tv.isRemoved()) return;
+			if (r.problem() != null) fail(src, r.problem());
+			else play(src, tv, (r.media() ? MEDIA : "") + r.uri());
+		}, src.getServer());
+		return 1;
+	}
+
+	private static final java.util.Map<java.util.UUID, Long> lastRemote = new java.util.HashMap<>();
+
+	/** "Play on TV" / "Turn off" from the TV's own menu. The player must stand near that TV. */
+	private static void remote(ServerPlayer p, BlockPos pos, String link) {
+		if (link.length() > MAX_LINK || p.distanceToSqr(Vec3.atCenterOf(pos)) > 10 * 10) return;
+		if (!(p.level().getBlockEntity(pos) instanceof TvBlockEntity tv)) return;
+		long now = System.currentTimeMillis();
+		Long last = lastRemote.put(p.getUUID(), now);
+		if (last != null && now - last < 1000) return;
+		CommandSourceStack src = p.createCommandSourceStack();
+		if (link.isEmpty()) {
+			tv.play("");
+			src.sendSuccess(() -> Component.literal("📺 TV turned off."), false);
+		} else {
+			request(src, tv, link);
+		}
 	}
 
 	private static int play(CommandSourceStack src, TvBlockEntity tv, String video) {

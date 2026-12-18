@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** A flat-screen TV (model made in Blender). Plays YouTube videos set with /tv play <link>. */
+/** A flat-screen TV (model made in Blender). Right-click it for its menu, or use /tv play <link>. */
 public class TvBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	// the 3 x 2 block panel and its stand; the shape reaches into the neighbouring blocks
 	private static final java.util.Map<Direction, VoxelShape> SHAPES = net.minecraft.world.phys.shapes.Shapes.rotateHorizontal(
@@ -39,6 +39,16 @@ public class TvBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPES.get(state.getValue(FACING));
+	}
+
+	/** Set by the client: opens the TV's menu for the TV at this position. */
+	public static java.util.function.Consumer<BlockPos> openMenu = pos -> {};
+
+	@Override
+	protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+		net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+		if (level.isClientSide()) openMenu.accept(pos);
+		return net.minecraft.world.InteractionResult.SUCCESS;
 	}
 
 	@Override

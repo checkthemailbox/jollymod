@@ -65,6 +65,14 @@ public final class Net {
 		@Override public Type<PhoneImageC2S> type() { return TYPE; }
 	}
 
+	/** From the TV's menu: play this link on the TV at pos for everyone ("" turns it off). */
+	public record TvRemoteC2S(net.minecraft.core.BlockPos pos, String link) implements CustomPacketPayload {
+		public static final Type<TvRemoteC2S> TYPE = t("tv_remote");
+		public static final StreamCodec<ByteBuf, TvRemoteC2S> CODEC = StreamCodec.composite(
+			net.minecraft.core.BlockPos.STREAM_CODEC, TvRemoteC2S::pos, ByteBufCodecs.stringUtf8(512), TvRemoteC2S::link, TvRemoteC2S::new);
+		@Override public Type<TvRemoteC2S> type() { return TYPE; }
+	}
+
 	public record MapUploadC2S(int uploadId, int part, int parts, byte[] data) implements CustomPacketPayload {
 		public static final Type<MapUploadC2S> TYPE = t("map_upload");
 		public static final StreamCodec<ByteBuf, MapUploadC2S> CODEC = StreamCodec.composite(
@@ -153,6 +161,7 @@ public final class Net {
 		c2s.register(TpaC2S.TYPE, TpaC2S.CODEC);
 		c2s.registerLarge(MapUploadC2S.TYPE, MapUploadC2S.CODEC, MAP_PART_BYTES + 64);
 		c2s.register(HdMapRequestC2S.TYPE, HdMapRequestC2S.CODEC);
+		c2s.register(TvRemoteC2S.TYPE, TvRemoteC2S.CODEC);
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
