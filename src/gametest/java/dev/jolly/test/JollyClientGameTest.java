@@ -29,6 +29,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaJobs(ctx);
+			return;
+		}
 		if ("goggles".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaGoggles(ctx);
 			return;
@@ -44,7 +48,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		jabbaTracked(ctx);
 		jabbaJobs(ctx);
-		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 			s.setSeed("jolly");
@@ -974,6 +977,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				return wrong ? "a Jabba who was called and got stuck was not teleported in time" : null;
 			});
 			if (late != null) throw new AssertionError(late);
+			ctx.waitTicks(5);
+			if (sp.getServer().computeOnServer(server -> !workers(server).getFirst().isOrderedToSit())) throw new AssertionError("Jabba came home twice and got up again");
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				((dev.jolly.entity.Jabba) put(p, "jabba", 2, 4, true)).tame(p);
@@ -1023,7 +1028,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				var worn = new ItemStack(Items.DIAMOND_PICKAXE);
 				for (int i = 0; i < 1600; i++) worn.hurtAndBreak(1, j, net.minecraft.world.entity.EquipmentSlot.OFFHAND);
 				System.out.println("WORN " + worn.getDamageValue() + " after 1600 uses");
-				if (Math.abs(worn.getDamageValue() - 1000) > 120) throw new AssertionError("worn " + worn.getDamageValue());
+				if (worn.getDamageValue() != 0) throw new AssertionError("worn " + worn.getDamageValue());
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.JABBA_GOGGLES));
 				if (knowsGoggles(p)) throw new AssertionError("the recipe is known before meeting a Jabba");
 				return j.getId();
@@ -1366,7 +1371,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				}
 				if (!seen && sp.getServer().computeOnServer(server -> { // a look at him at work
 					for (var j : workers(server)) {
-						if (j.job.kind() != dev.jolly.entity.JabbaJob.Kind.MINE || j.job.phase() != dev.jolly.entity.JabbaJob.Phase.WORK || j.getOffhandItem().getDamageValue() < j.getOffhandItem().getMaxDamage() - 90) continue;
+						if (j.job.kind() != dev.jolly.entity.JabbaJob.Kind.MINE || j.job.phase() != dev.jolly.entity.JabbaJob.Phase.WORK) continue;
 						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 						p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
 						p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2000));
@@ -1396,7 +1401,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					double away = Math.hypot(j.getX() - 40, j.getZ() - 40);
 					System.out.println("JABBA is " + away + " from where his owner went");
 					if (away > 30) return "he did not come back to his owner";
-					if (!j.getOffhandItem().isEmpty()) return "the tool is not used up";
 					for (int i = 0; i < kinds.length; i++) {
 						var only = brings.get(i);
 						if (!j.storage.isEmpty() && !j.storage.hasAnyMatching(s -> !s.isEmpty() && !only.contains(s.getItem()))) back[i] = true;

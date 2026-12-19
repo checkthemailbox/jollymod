@@ -47,7 +47,7 @@ import java.util.stream.Stream;
 
 /**
  * A tame Jabba's job: he crawls far out into land nobody lives in, breaks real blocks there with the tools he was given
- * (which wear out), and carries what they drop back to his owner. {@link JabbaTrips} keeps the land around him loaded.
+ * and carries what they drop back to his owner. {@link JabbaTrips} keeps the land around him loaded.
  */
 public class JabbaJob extends Goal {
 	public enum Kind {
@@ -107,8 +107,8 @@ public class JabbaJob extends Goal {
 	private static final int SHIFT = 12000;
 	/** Players were near this chunk for longer than this many ticks in all: it may be somebody's base. */
 	private static final long LIVED_IN = 3600;
-	private static final double SPEED = 0.3;
-	private static final int REACH = 3, SITE = JabbaTrips.RADIUS * 16 - 8, LANE = 5;
+	private static final double SPEED = 0.6;
+	private static final int REACH = 3, ORE_REACH = 6, SITE = JabbaTrips.RADIUS * 16 - 8, LANE = 11;
 
 	private static final Codec<List<Block>> PICKS = BuiltInRegistries.BLOCK.byNameCodec().listOf();
 
@@ -119,8 +119,8 @@ public class JabbaJob extends Goal {
 	private int worked, moves;
 	/** Bits of the {@link #CHOICES} his owner picked. None of a kind: whatever he finds. */
 	private long picked;
-	/** Which pick he is after now, the blocks he broke, and how many his tools were good for when he left. */
-	private int turn, broken, budget;
+	/** Which pick he is after now, the blocks he broke. */
+	private int turn, broken;
 	/** Ticks he still has to come home by himself; then he is teleported to his owner. */
 	private int patience;
 	/** What he was asked to get, how many, and how many he has. */
@@ -216,7 +216,6 @@ public class JabbaJob extends Goal {
 		site = goal;
 		phase = Phase.OUT;
 		worked = moves = lane = stuck = aside = turn = broken = 0;
-		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> job.tools != null && fits(s, job)).mapToInt(s -> (s.getMaxDamage() - s.getDamageValue()) * 8 / 5).sum();
 		deep = turnRight = false;
 		trail.clear();
 		forget();
@@ -300,6 +299,7 @@ public class JabbaJob extends Goal {
 
 	@Override
 	public void tick() {
+		if (!active()) return; // goals are stopped only every other tick: without this he comes home twice
 		ServerLevel level = (ServerLevel) jabba.level();
 		switch (phase) {
 			case OUT -> {
@@ -385,7 +385,7 @@ public class JabbaJob extends Goal {
 		if (check % 10 == 0 || jabba.getNavigation().isDone()) {
 			double ahead = Math.min(distance, 14);
 			int wx = Mth.floor(jabba.getX() + x * ahead), wz = Mth.floor(jabba.getZ() + z * ahead);
-			if (level.hasChunk(wx >> 4, wz >> 4)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 1.2);
+			if (level.hasChunk(wx >> 4, wz >> 4)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 2);
 		}
 		if (++check >= 40) { // hardly got anywhere in two seconds: a cliff, water or a wall
 			if (lastDistance - distance < 5) climb = 50;
@@ -470,7 +470,7 @@ public class JabbaJob extends Goal {
 			breakOn(level);
 			return;
 		}
-		int picks = picks(kind).size(), now = (int) (Math.max((double) worked / SHIFT, (double) broken / Math.max(1, budget)) * picks);
+		int picks = picks(kind).size(), now = (int) ((double) worked / SHIFT * picks);
 		if (now > turn && now < picks) { // on to the next pick: deeper down, or in another land
 			turn = now;
 			deep = false;
@@ -518,7 +518,7 @@ public class JabbaJob extends Goal {
 		ItemStack tool = tool();
 		BlockPos ore = null;
 		Choice focus = focus();
-		for (BlockPos p : BlockPos.betweenClosed(at.offset(-REACH, -REACH, -REACH), at.offset(REACH, REACH + 1, REACH)))
+		for (BlockPos p : BlockPos.betweenClosed(at.offset(-ORE_REACH, -ORE_REACH, -ORE_REACH), at.offset(ORE_REACH, ORE_REACH, ORE_REACH)))
 			if ((focus != null && focus.is.test(level.getBlockState(p)) || level.getBlockState(p).is(ConventionalBlockTags.ORES) && wanted(level.getBlockState(p))) && tool.isCorrectToolForDrops(level.getBlockState(p)) && safe(level, p)
 				&& (ore == null || p.distSqr(at) < ore.distSqr(at))) ore = p.immutable();
 		if (ore != null) {
@@ -560,7 +560,8 @@ public class JabbaJob extends Goal {
 	/** At the end of a tunnel: a few blocks sideways, then back the other way. */
 	private void turn(boolean end) {
 		if (end && ++stuck > 40) {
-			recall("can't get any further down here.");
+			stuck = 0;
+			goFarther((ServerLevel) jabba.level(), 48);
 			return;
 		}
 		if (end && lane > 0) { // the way aside is blocked as well: the other side then
@@ -641,8 +642,8 @@ public class JabbaJob extends Goal {
 		BlockState state = level.getBlockState(pos);
 		boolean fits = !state.requiresCorrectToolForDrops() || tool().isCorrectToolForDrops(state);
 		breaking = pos;
-		breakTicks = 0; // as long as a player takes
-		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 30 : 100) / tool().getDestroySpeed(state)), 4, 200);
+		breakTicks = 0; // twice as fast as a player
+		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 15 : 50) / tool().getDestroySpeed(state)), 2, 100);
 	}
 
 	private void breakOn(ServerLevel level) {
@@ -721,7 +722,7 @@ public class JabbaJob extends Goal {
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
 		out.store("job_heading", Direction.CODEC, heading);
-		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget, patience, fetchCount, fetched});
+		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, 0, patience, fetchCount, fetched});
 		if (kind == Kind.FETCH) out.store("job_fetch", BuiltInRegistries.ITEM.byNameCodec(), fetch);
 	}
 
@@ -750,7 +751,6 @@ public class JabbaJob extends Goal {
 		aside = n[6];
 		turn = n[7];
 		broken = n[8];
-		budget = n[9];
 		patience = n.length > 10 ? n[10] : 6000;
 		fetch = in.read("job_fetch", BuiltInRegistries.ITEM.byNameCodec()).orElse(null);
 		fetchCount = n.length > 12 ? n[11] : 0;

@@ -19,12 +19,9 @@ abstract class ItemStackRepairMixin {
 		if (repairItem.is(JollyRegistry.GPU) && ((ItemStack) (Object) this).isDamageableItem()) cir.setReturnValue(true);
 	}
 
-	/** What a Jabba wears and works with lasts 1.6 times as long. */
+	/** What a Jabba wears and works with does not wear out. */
 	@ModifyVariable(method = "hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)V", at = @At("HEAD"), argsOnly = true)
 	private int jollymod$jabbaGearLasts(int amount, int same, LivingEntity owner, EquipmentSlot slot) {
-		if (!(owner instanceof Jabba)) return amount;
-		int wear = 0;
-		for (int i = 0; i < amount; i++) if (owner.getRandom().nextFloat() < 1 / 1.6F) wear++;
-		return wear;
+		return owner instanceof Jabba ? 0 : amount;
 	}
 }

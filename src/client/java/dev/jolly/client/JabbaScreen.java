@@ -40,7 +40,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 		for (int i = 0; i < jobs.length; i++) {
 			int id = i, column = (i + jobs.length - 1) % jobs.length; // "come home" goes last
 			String label = i == JabbaMenu.COME_HOME ? "Home" : JabbaJob.Kind.values()[i].label;
-			String trip = i == JabbaMenu.COME_HOME ? "" : " He travels far away first, and brings everything back here. Tools wear out.";
+			String trip = i == JabbaMenu.COME_HOME ? "" : " He travels far away first, and brings everything back here.";
 			jobs[i] = addRenderableWidget(Button.builder(Component.literal(label), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
 				.bounds(leftPos + 7 + column * 41, topPos + 39, 39, 16).tooltip(Tooltip.create(Component.literal(NEEDS[i] + trip))).build());
 		}
