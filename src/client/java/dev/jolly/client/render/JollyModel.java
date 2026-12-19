@@ -40,12 +40,13 @@ public final class JollyModel {
 	public final String name;
 	public final List<Part> parts = new ArrayList<>();
 	public final Map<String, Animation> animations = new HashMap<>();
-	public final Identifier texture;
+	public final Identifier texture, glowTexture;
 	private int texW = 64, texH = 64;
 
 	private JollyModel(String name) {
 		this.name = name;
 		this.texture = JollyMod.id("dynamic/" + name);
+		this.glowTexture = JollyMod.id("dynamic/" + name + "_glow");
 	}
 
 	public static JollyModel load(String name) {
@@ -135,8 +136,15 @@ public final class JollyModel {
 		return LayerDefinition.create(mesh, texW, texH);
 	}
 
-	/** Paints the atlas and registers it under {@link #texture}. Call on the render thread. */
+	/** Paints the atlas and registers it under {@link #texture}, and its glowing boxes alone under {@link #glowTexture}. Call on the render thread. */
 	public void registerTexture() {
+		NativeImage glow = new NativeImage(texW, texH, true);
+		for (Part p : parts) {
+			if (p.size == null || !p.glow) continue;
+			int w = (int) Math.ceil(p.size[0]), h = (int) Math.ceil(p.size[1]), d = (int) Math.ceil(p.size[2]);
+			glow.fillRect(p.u, p.v, 2 * d + 2 * w, d + h, 0xFF000000 | p.color);
+		}
+		Minecraft.getInstance().getTextureManager().register(glowTexture, new DynamicTexture(() -> "jolly_" + name + "_glow", glow));
 		NativeImage img = new NativeImage(texW, texH, true);
 		Random rnd = new Random(name.hashCode());
 		for (Part p : parts) {
@@ -160,8 +168,12 @@ public final class JollyModel {
 		return Math.max(0, Math.min(255, (int) v));
 	}
 
-	/** Applies an animation sample (linear between baked frames) on top of the rest pose. */
 	public void animate(ModelPart root, String anim, float timeTicks) {
+		animate(root, anim, timeTicks, 1);
+	}
+
+	/** Applies an animation sample (linear between baked frames). weight 1 replaces the animated parts' pose, less blends towards it. */
+	public void animate(ModelPart root, String anim, float timeTicks, float weight) {
 		Animation a = animations.get(anim);
 		if (a == null) return;
 		float frame = (timeTicks * a.fps / 20F) % a.frames;
@@ -171,12 +183,12 @@ public final class JollyModel {
 			ModelPart part = find(root, track.getKey());
 			if (part == null) continue;
 			float[] x = track.getValue()[f0], y = track.getValue()[f1];
-			part.x = lerp(x[0], y[0], t);
-			part.y = lerp(x[1], y[1], t);
-			part.z = lerp(x[2], y[2], t);
-			part.xRot = lerpAngle(x[3], y[3], t);
-			part.yRot = lerpAngle(x[4], y[4], t);
-			part.zRot = lerpAngle(x[5], y[5], t);
+			part.x = lerp(part.x, lerp(x[0], y[0], t), weight);
+			part.y = lerp(part.y, lerp(x[1], y[1], t), weight);
+			part.z = lerp(part.z, lerp(x[2], y[2], t), weight);
+			part.xRot = lerpAngle(part.xRot, lerpAngle(x[3], y[3], t), weight);
+			part.yRot = lerpAngle(part.yRot, lerpAngle(x[4], y[4], t), weight);
+			part.zRot = lerpAngle(part.zRot, lerpAngle(x[5], y[5], t), weight);
 		}
 	}
 

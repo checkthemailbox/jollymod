@@ -77,7 +77,7 @@ public class Duck extends Animal {
 			cardRegrow = 6000 + random.nextInt(6000);
 			player.setItemInHand(hand, new ItemStack(JollyRegistry.GPU));
 			level().playSound(null, this, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.8F, 1.0F);
-			level().playSound(null, this, SoundEvents.PARROT_HURT, SoundSource.NEUTRAL, 0.8F, 0.7F);
+			level().playSound(null, this, JollyRegistry.DUCK_HURT, SoundSource.NEUTRAL, 0.8F, 1.0F);
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -132,24 +132,18 @@ public class Duck extends Animal {
 		return baby;
 	}
 
-	// no quack in vanilla: a lowered parrot voice is the closest
 	@Override
 	protected SoundEvent getAmbientSound() {
-		return SoundEvents.PARROT_AMBIENT;
+		return JollyRegistry.DUCK_AMBIENT;
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource source) {
-		return SoundEvents.PARROT_HURT;
+		return JollyRegistry.DUCK_HURT;
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.PARROT_DEATH;
-	}
-
-	@Override
-	public float getVoicePitch() {
-		return super.getVoicePitch() * 0.7F;
+		return JollyRegistry.DUCK_DEATH;
 	}
 }

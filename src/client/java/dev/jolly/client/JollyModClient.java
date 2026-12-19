@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -76,6 +77,17 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.ElfRenderer.LAYER, () -> dev.jolly.client.render.ElfRenderer.MODEL.createLayer(true));
 		EntityRendererRegistry.register(JollyRegistry.DUCK, dev.jolly.client.render.DuckRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.ELF, dev.jolly.client.render.ElfRenderer::new);
+		JollyRegistry.CHRISTMAS_MOBS.forEach((name, type) -> {
+			JollyModel model = JollyModel.load(name);
+			ModelLayerLocation layer = new ModelLayerLocation(JollyMod.id(name), "main");
+			ModelLayerRegistry.registerModelLayer(layer, () -> model.createLayer(true));
+			EntityRendererRegistry.register(type, ctx -> new dev.jolly.client.render.ChristmasMobRenderer(ctx, layer, model, type.getWidth() * 0.6F));
+			ClientLifecycleEvents.CLIENT_STARTED.register(mc -> model.registerTexture());
+		});
+		if (BrowserApp.AVAILABLE) {
+			ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> GreenAppleScreen.onChat(message.getString()));
+			ClientTickEvents.END_CLIENT_TICK.register(GreenAppleScreen::clientTick);
+		}
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(JollyRegistry.TV_BLOCK_ENTITY, ctx -> new dev.jolly.client.tv.TvRenderer());
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			SantaSleighRenderer.MODEL.registerTexture();

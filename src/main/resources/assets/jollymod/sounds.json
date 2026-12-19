@@ -73,10 +73,340 @@
   },
   "krampus.music": {
     "subtitle": "subtitles.jollymod.krampus.music",
-    "sounds": [{"name": "jollymod:krampus/music", "stream": true}]
+    "sounds": [
+      {
+        "name": "jollymod:krampus/music",
+        "stream": true
+      }
+    ]
   },
   "krampus.voice": {
     "subtitle": "subtitles.jollymod.krampus.voice",
-    "sounds": [{"name": "jollymod:krampus/voice"}]
+    "sounds": [
+      {
+        "name": "jollymod:krampus/voice"
+      }
+    ]
+  },
+  "penguin.ambient": {
+    "subtitle": "subtitles.jollymod.penguin.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:penguin/ambient1"
+      },
+      {
+        "name": "jollymod:penguin/ambient2"
+      },
+      {
+        "name": "jollymod:penguin/ambient3"
+      },
+      {
+        "name": "jollymod:penguin/ambient4"
+      }
+    ]
+  },
+  "penguin.hurt": {
+    "subtitle": "subtitles.jollymod.penguin.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:penguin/hurt1"
+      },
+      {
+        "name": "jollymod:penguin/hurt2"
+      }
+    ]
+  },
+  "penguin.death": {
+    "subtitle": "subtitles.jollymod.penguin.death",
+    "sounds": [
+      {
+        "name": "jollymod:penguin/death"
+      }
+    ]
+  },
+  "reindeer.ambient": {
+    "subtitle": "subtitles.jollymod.reindeer.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:reindeer/ambient1"
+      },
+      {
+        "name": "jollymod:reindeer/ambient2"
+      },
+      {
+        "name": "jollymod:reindeer/ambient3"
+      },
+      {
+        "name": "jollymod:reindeer/ambient4"
+      }
+    ]
+  },
+  "reindeer.hurt": {
+    "subtitle": "subtitles.jollymod.reindeer.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:reindeer/hurt1"
+      },
+      {
+        "name": "jollymod:reindeer/hurt2"
+      }
+    ]
+  },
+  "reindeer.death": {
+    "subtitle": "subtitles.jollymod.reindeer.death",
+    "sounds": [
+      {
+        "name": "jollymod:reindeer/death"
+      }
+    ]
+  },
+  "christmas_hedgehog.ambient": {
+    "subtitle": "subtitles.jollymod.christmas_hedgehog.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:christmas_hedgehog/ambient1"
+      },
+      {
+        "name": "jollymod:christmas_hedgehog/ambient2"
+      }
+    ]
+  },
+  "christmas_hedgehog.hurt": {
+    "subtitle": "subtitles.jollymod.christmas_hedgehog.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:christmas_hedgehog/hurt1"
+      },
+      {
+        "name": "jollymod:christmas_hedgehog/hurt2"
+      }
+    ]
+  },
+  "christmas_hedgehog.death": {
+    "subtitle": "subtitles.jollymod.christmas_hedgehog.death",
+    "sounds": [
+      {
+        "name": "jollymod:christmas_hedgehog/death"
+      }
+    ]
+  },
+  "candy_cane_walrus.ambient": {
+    "subtitle": "subtitles.jollymod.candy_cane_walrus.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:candy_cane_walrus/ambient1"
+      },
+      {
+        "name": "jollymod:candy_cane_walrus/ambient2"
+      },
+      {
+        "name": "jollymod:candy_cane_walrus/ambient3"
+      },
+      {
+        "name": "jollymod:candy_cane_walrus/ambient4"
+      }
+    ]
+  },
+  "candy_cane_walrus.hurt": {
+    "subtitle": "subtitles.jollymod.candy_cane_walrus.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:candy_cane_walrus/hurt1"
+      },
+      {
+        "name": "jollymod:candy_cane_walrus/hurt2"
+      }
+    ]
+  },
+  "candy_cane_walrus.death": {
+    "subtitle": "subtitles.jollymod.candy_cane_walrus.death",
+    "sounds": [
+      {
+        "name": "jollymod:candy_cane_walrus/death"
+      }
+    ]
+  },
+  "duck.ambient": {
+    "subtitle": "subtitles.jollymod.duck.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:duck/ambient1"
+      },
+      {
+        "name": "jollymod:duck/ambient2"
+      },
+      {
+        "name": "jollymod:duck/ambient3"
+      },
+      {
+        "name": "jollymod:duck/ambient4"
+      },
+      {
+        "name": "jollymod:duck/ambient5"
+      }
+    ]
+  },
+  "duck.hurt": {
+    "subtitle": "subtitles.jollymod.duck.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:duck/hurt1"
+      },
+      {
+        "name": "jollymod:duck/hurt2"
+      }
+    ]
+  },
+  "duck.death": {
+    "subtitle": "subtitles.jollymod.duck.death",
+    "sounds": [
+      {
+        "name": "jollymod:duck/death"
+      }
+    ]
+  },
+  "gingerbread_man.ambient": {
+    "subtitle": "subtitles.jollymod.gingerbread_man.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:gingerbread_man/ambient1"
+      },
+      {
+        "name": "jollymod:gingerbread_man/ambient2"
+      },
+      {
+        "name": "jollymod:gingerbread_man/ambient3"
+      },
+      {
+        "name": "jollymod:gingerbread_man/ambient4"
+      }
+    ]
+  },
+  "gingerbread_man.hurt": {
+    "subtitle": "subtitles.jollymod.gingerbread_man.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:gingerbread_man/hurt1"
+      },
+      {
+        "name": "jollymod:gingerbread_man/hurt2"
+      }
+    ]
+  },
+  "gingerbread_man.death": {
+    "subtitle": "subtitles.jollymod.gingerbread_man.death",
+    "sounds": [
+      {
+        "name": "jollymod:gingerbread_man/death"
+      }
+    ]
+  },
+  "frostbite_snowman.ambient": {
+    "subtitle": "subtitles.jollymod.frostbite_snowman.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:frostbite_snowman/ambient1"
+      },
+      {
+        "name": "jollymod:frostbite_snowman/ambient2"
+      },
+      {
+        "name": "jollymod:frostbite_snowman/ambient3"
+      },
+      {
+        "name": "jollymod:frostbite_snowman/ambient4"
+      }
+    ]
+  },
+  "frostbite_snowman.hurt": {
+    "subtitle": "subtitles.jollymod.frostbite_snowman.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:frostbite_snowman/hurt1"
+      },
+      {
+        "name": "jollymod:frostbite_snowman/hurt2"
+      }
+    ]
+  },
+  "frostbite_snowman.death": {
+    "subtitle": "subtitles.jollymod.frostbite_snowman.death",
+    "sounds": [
+      {
+        "name": "jollymod:frostbite_snowman/death"
+      }
+    ]
+  },
+  "nutcracker.ambient": {
+    "subtitle": "subtitles.jollymod.nutcracker.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:nutcracker/ambient1"
+      },
+      {
+        "name": "jollymod:nutcracker/ambient2"
+      },
+      {
+        "name": "jollymod:nutcracker/ambient3"
+      },
+      {
+        "name": "jollymod:nutcracker/ambient4"
+      }
+    ]
+  },
+  "nutcracker.hurt": {
+    "subtitle": "subtitles.jollymod.nutcracker.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:nutcracker/hurt1"
+      },
+      {
+        "name": "jollymod:nutcracker/hurt2"
+      }
+    ]
+  },
+  "nutcracker.death": {
+    "subtitle": "subtitles.jollymod.nutcracker.death",
+    "sounds": [
+      {
+        "name": "jollymod:nutcracker/death"
+      }
+    ]
+  },
+  "evergrim.ambient": {
+    "subtitle": "subtitles.jollymod.evergrim.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:evergrim/ambient1"
+      },
+      {
+        "name": "jollymod:evergrim/ambient2"
+      },
+      {
+        "name": "jollymod:evergrim/ambient3"
+      },
+      {
+        "name": "jollymod:evergrim/ambient4"
+      }
+    ]
+  },
+  "evergrim.hurt": {
+    "subtitle": "subtitles.jollymod.evergrim.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:evergrim/hurt1"
+      },
+      {
+        "name": "jollymod:evergrim/hurt2"
+      }
+    ]
+  },
+  "evergrim.death": {
+    "subtitle": "subtitles.jollymod.evergrim.death",
+    "sounds": [
+      {
+        "name": "jollymod:evergrim/death"
+      }
+    ]
   }
 }

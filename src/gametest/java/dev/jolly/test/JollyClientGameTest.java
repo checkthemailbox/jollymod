@@ -39,6 +39,14 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForChunksRender();
 			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 			ctx.takeScreenshot("jolly_01_snowy_day");
+			if (System.getenv("JOLLY_TEST_NEW_ONLY") != null) { // quick run: only the Christmas mobs, green apples and their video
+				ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
+				christmasMobs(ctx, sp);
+				naturalSpawns(ctx, sp);
+				greenApples(ctx, sp);
+				greenAppleVideo(ctx, sp);
+				return;
+			}
 
 			sp.getServer().runCommand("time set 14000");
 			ctx.waitTicks(20);
@@ -116,6 +124,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			tvMenuAndBomb(ctx, sp);
 			craterComesBack(ctx, sp);
 			krampusScare(ctx, sp);
+			christmasMobs(ctx, sp);
+			naturalSpawns(ctx, sp);
+			greenApples(ctx, sp);
+			greenAppleVideo(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -166,6 +178,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
 			var level = p.level();
+			level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard); // wild animals would be counted too
 			int i = 0;
 			for (var type : java.util.List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.ZOMBIE)) {
 				var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
@@ -540,5 +553,291 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		for (var item : new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.IRON_INGOT,
 			net.minecraft.world.item.Items.GOLD_INGOT, net.minecraft.world.item.Items.DIAMOND}) n += p.getInventory().countItem(item);
 		return n;
+	}
+
+	private static net.minecraft.world.entity.Mob put(ServerPlayer p, String mob, double right, double ahead, boolean ai) {
+		var m = dev.jolly.JollyRegistry.CHRISTMAS_MOBS.get(mob).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		m.snapTo(p.getX() - right, p.getY(), p.getZ() + ahead, 180, 0);
+		m.setYBodyRot(180);
+		m.setYHeadRot(180);
+		m.setNoAi(!ai);
+		p.level().addFreshEntity(m);
+		return m;
+	}
+
+	private static void clearMobs(TestSingleplayerContext sp) {
+		sp.getServer().runCommand("kill @e[type=!player]"); // once for the mobs, once for what they dropped
+		sp.getServer().runCommand("kill @e[type=!player]");
+	}
+
+	/** All eight Christmas mobs: looks by day and night, walking, fighting, and what they drop. */
+	private static void christmasMobs(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		var names = java.util.List.copyOf(dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet());
+		var hostile = names.subList(4, 8);
+		sp.getServer().runCommand("fill ~-14 260 ~-14 ~14 260 ~14 snow_block");
+		sp.getServer().runCommand("tp @a ~ 261 ~ 0 8");
+		sp.getServer().runCommand("time set noon");
+		sp.getServer().runCommand("gamerule send_command_feedback false");
+		sp.getServer().runCommand("clear @a");
+		ctx.waitTicks(20);
+		for (int row = 0; row < 2; row++) {
+			int from = row * 4;
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < 4; i++) put(p, names.get(from + i), (i - 1.5) * 2.1, 5, false);
+			});
+			ctx.waitTicks(15);
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot(row == 0 ? "jolly_30_animals" : "jolly_32_hostiles");
+			sp.getServer().runCommand("time set midnight");
+			ctx.waitTicks(15);
+			ctx.takeScreenshot(row == 0 ? "jolly_31_animals_night" : "jolly_33_hostiles_night");
+			sp.getServer().runCommand("time set noon");
+			clearMobs(sp);
+			ctx.waitTicks(25);
+		}
+
+		// walking: every mob walks past, and its model must really move
+		int[] ids = new int[names.size()];
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			for (int i = 0; i < ids.length; i++) {
+				var m = put(p, names.get(i), -6, 3 + i * 1.3, true);
+				ids[i] = m.getId();
+			}
+		});
+		ctx.waitTicks(5); // mobs only take orders once they stand on the ground
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			for (int i = 0; i < ids.length; i++)
+				((net.minecraft.world.entity.Mob) p.level().getEntity(ids[i])).getNavigation().moveTo(p.getX() - 8, p.getY(), p.getZ() + 3 + i * 1.3, 1);
+		});
+		ctx.waitTicks(25);
+		ctx.takeScreenshot("jolly_34_walking");
+		String still = ctx.computeOnClient(mc -> {
+			StringBuilder b = new StringBuilder();
+			for (int i = 0; i < ids.length; i++)
+				if (mc.level.getEntity(ids[i]) instanceof net.minecraft.world.entity.LivingEntity e && e.walkAnimation.position() < 1) b.append(names.get(i)).append(' ');
+			return b.toString();
+		});
+		if (!still.isEmpty()) throw new AssertionError("did not walk: " + still);
+		clearMobs(sp);
+
+		String silent = ctx.computeOnClient(mc -> { // every mob has its own recordings, and the game could load them all
+			StringBuilder b = new StringBuilder();
+			for (String name : java.util.stream.Stream.concat(names.stream(), java.util.stream.Stream.of("duck", "elf")).toList())
+				for (String event : new String[] {".ambient", ".hurt", ".death"}) {
+					var sounds = mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("jollymod", name + event));
+					if (sounds == null || sounds.getWeight() == 0) b.append(name).append(event).append(' ');
+				}
+			return b.toString();
+		});
+		if (!silent.isEmpty()) throw new AssertionError("no sound for: " + silent);
+
+		// fighting: each hostile mob goes for a survival player and hurts them
+		sp.getServer().runCommand("gamemode survival @a");
+		sp.getServer().runCommand("time set midnight");
+		for (String name : hostile) {
+			sp.getServer().runCommand("tp @a ~ 261 ~ 0 5");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setHealth(p.getMaxHealth());
+				p.setTicksFrozen(0);
+				put(p, name, 0, name.equals("frostbite_snowman") ? 7 : 4, true);
+				// a present in the way: they have to walk round it
+				if (!name.equals("frostbite_snowman")) p.level().setBlock(p.blockPosition().offset(0, 0, 2), dev.jolly.JollyRegistry.RED_PRESENT.defaultBlockState(), 3);
+			});
+			boolean hit = false, frozen = false;
+			for (int i = 0; i < 160 && !hit; i++) {
+				ctx.waitTicks(1);
+				hit = sp.getServer().computeOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					return p.getHealth() < p.getMaxHealth();
+				});
+			}
+			if (!hit) throw new AssertionError(name + " never hurt the player: " + sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				return "player " + p.position() + " health " + p.getHealth() + " mobs " + p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(60)).stream()
+					.map(m -> m.getType().toShortString() + m.position() + " target=" + m.getTarget() + " path=" + m.getNavigation().getPath() + " below=" + p.level().getBlockState(m.blockPosition())).toList();
+			}));
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("jolly_35_attack_" + name);
+			frozen = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().isFullyFrozen());
+			if (name.equals("frostbite_snowman") && !frozen) throw new AssertionError("the frostball did not freeze the player");
+			clearMobs(sp);
+			ctx.waitTicks(25);
+		}
+		sp.getServer().runCommand("gamemode creative @a");
+		sp.getServer().runCommand("effect clear @a");
+
+		// drops: ten of each, and only ever their own item
+		for (String name : names) {
+			String drops = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < 10; i++) put(p, name, 0, 3, false).hurtServer(p.level(), p.level().damageSources().playerAttack(p), 1000);
+				var found = new java.util.TreeSet<String>();
+				for (var item : p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(10)))
+					found.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem().getItem()).toString());
+				return found.toString();
+			});
+			System.out.println("DROPS " + name + " " + drops);
+			if (!drops.startsWith("[jollymod:") || drops.contains(",") || drops.contains("present")) throw new AssertionError(name + " dropped " + drops);
+			clearMobs(sp);
+		}
+	}
+
+	/** Runs the game's own spawner around the player and counts which Christmas mobs it made. */
+	private static java.util.Map<String, Integer> spawnNaturally(TestSingleplayerContext sp, net.minecraft.world.entity.MobCategory category) {
+		clearMobs(sp);
+		return sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			for (int i = 0; i < 3000; i++) {
+				double angle = level.getRandom().nextDouble() * Math.PI * 2, r = 30 + level.getRandom().nextDouble() * 35;
+				int x = (int) (p.getX() + Math.cos(angle) * r), z = (int) (p.getZ() + Math.sin(angle) * r);
+				if (!level.hasChunk(x >> 4, z >> 4)) continue;
+				int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				net.minecraft.world.level.NaturalSpawner.spawnCategoryForPosition(category, level, new net.minecraft.core.BlockPos(x, y, z));
+			}
+			var counts = new java.util.TreeMap<String, Integer>();
+			for (var e : level.getAllEntities())
+				if (e instanceof net.minecraft.world.entity.Mob && e.isAlive()) counts.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), 1, Integer::sum);
+			return counts;
+		});
+	}
+
+	/** Animals come by day and by night; the hostile ones only in the dark. */
+	private static void naturalSpawns(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runCommand("fill ~-14 260 ~-14 ~14 260 ~14 air");
+		sp.getServer().runCommand("difficulty normal");
+		for (String biome : new String[] {"", "minecraft:river"}) {
+			if (!biome.isEmpty()) {
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					var at = p.level().findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.RIVER) || b.is(net.minecraft.tags.BiomeTags.IS_BEACH), p.blockPosition(), 3000, 32, 64);
+					if (at == null) throw new AssertionError("no river or beach near the test world's start");
+					p.teleportTo(at.getFirst().getX(), 120, at.getFirst().getZ());
+				});
+				ctx.waitTicks(200);
+				sp.getConnection().waitForChunksRender();
+			}
+			sp.getServer().runOnServer(server -> { // down to the ground: monsters only spawn within 128 blocks of a player
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.getX(), p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX() + 40, p.getBlockZ()) + 1, p.getZ()); // 40 blocks off: earlier steps left platforms in the sky here
+			});
+			for (String time : new String[] {"noon", "midnight"}) {
+				sp.getServer().runCommand("time set " + time);
+				ctx.waitTicks(10);
+				var animals = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.CREATURE);
+				System.out.println("SPAWNS " + biome + " " + time + " creatures " + animals);
+				for (String name : biome.isEmpty() ? new String[] {"reindeer", "christmas_hedgehog", "penguin", "candy_cane_walrus"} : new String[] {"candy_cane_walrus", "penguin"})
+					if (!animals.containsKey("jollymod:" + name)) throw new AssertionError(name + " did not spawn at " + time + ": " + animals);
+				var monsters = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.MONSTER);
+				System.out.println("SPAWNS " + biome + " " + time + " monsters " + monsters);
+				if (time.equals("midnight") && !monsters.containsKey("minecraft:zombie")) throw new AssertionError("not even zombies spawned, so this proves nothing: " + monsters);
+				for (String name : new String[] {"gingerbread_man", "frostbite_snowman", "nutcracker", "evergrim"})
+					// too few monsters fit by the river to count on the rare ones, so there only noon is checked
+					if (monsters.containsKey("jollymod:" + name) != time.equals("midnight") && (time.equals("noon") || biome.isEmpty())) throw new AssertionError(name + " at " + time + ": " + monsters);
+			}
+		}
+		clearMobs(sp);
+		sp.getServer().runCommand("time set noon");
+	}
+
+	/** Planted on farmland, grown through all three stages, and picked: five apples. */
+	private static void greenApples(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runCommand("fill ~-8 260 ~-8 ~8 260 ~8 grass_block");
+		sp.getServer().runCommand("tp @a ~ 261 ~ 0 35");
+		ctx.waitTicks(10);
+		sp.getServer().runCommand("fill ~-8 261 ~-8 ~8 265 ~8 air"); // presents left by the player
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			var plant = dev.jolly.JollyRegistry.GREEN_APPLE_PLANT;
+			var age = net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_2;
+			var soil = p.blockPosition().offset(0, -1, 2);
+			level.setBlockAndUpdate(soil, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.GREEN_APPLE_SEEDS));
+			p.gameMode.useItemOn(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(soil).add(0, 0.5, 0), net.minecraft.core.Direction.UP, soil, false));
+			var state = level.getBlockState(soil.above());
+			if (!state.is(plant) || state.getValue(age) != 0) return "not planted: " + state;
+			for (int stage = 1; stage <= 2; stage++) { // it grows by itself, one stage at a time
+				for (int i = 0; i < 20000 && level.getBlockState(soil.above()).getValue(age) < stage; i++) level.getBlockState(soil.above()).randomTick(level, soil.above(), level.getRandom());
+				if (level.getBlockState(soil.above()).getValue(age) != stage) return "did not grow to stage " + stage;
+			}
+			level.destroyBlock(soil.above(), true, p);
+			int apples = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(8)).stream()
+				.filter(e -> e.getItem().is(dev.jolly.JollyRegistry.GREEN_APPLE)).mapToInt(e -> e.getItem().getCount()).sum();
+			if (apples != 5) return "a grown plant gave " + apples + " green apples";
+			// seeds come from leaves, broken or decaying
+			var leaf = p.blockPosition().offset(0, 3, 4);
+			for (boolean decay : new boolean[] {false, true}) {
+				level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+				for (int i = 0; i < 400; i++) {
+					level.setBlock(leaf, net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState(), 2);
+					if (decay) level.getBlockState(leaf).randomTick(level, leaf, level.getRandom());
+					else level.destroyBlock(leaf, true, p);
+					if (!level.getBlockState(leaf).isAir()) return "leaves stayed, decay=" + decay;
+				}
+				int seeds = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(12)).stream()
+					.filter(e -> e.getItem().is(dev.jolly.JollyRegistry.GREEN_APPLE_SEEDS)).mapToInt(e -> e.getItem().getCount()).sum();
+				System.out.println("SEEDS from 400 leaves, decay=" + decay + ": " + seeds);
+				if (seeds == 0) return "no seeds from leaves, decay=" + decay;
+			}
+			p.getFoodData().setFoodLevel(10);
+			new ItemStack(dev.jolly.JollyRegistry.GREEN_APPLE).finishUsingItem(level, p);
+			if (p.getFoodData().getFoodLevel() != 14) return "eating a green apple gave food level " + p.getFoodData().getFoodLevel();
+			for (int i = 0; i < 3; i++) {
+				var at = p.blockPosition().offset(1 - i, -1, 2);
+				level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
+				level.setBlockAndUpdate(at.above(), plant.defaultBlockState().setValue(age, i));
+			}
+			p.getInventory().clearContent();
+			int slot = 0;
+			for (String item : new String[] {"green_apple_seeds", "candy_cane", "hot_cocoa", "peppermint", "gumdrop", "frostball", "golden_walnut", "star_cookie", "green_apple", "gingerbread_cookie"})
+				p.getInventory().setItem(slot++, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.jolly.JollyMod.id(item))));
+			for (String mob : dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet())
+				p.getInventory().setItem(slot++, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.jolly.JollyMod.id(mob + "_spawn_egg"))));
+			return null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.waitTicks(20);
+		ctx.takeScreenshot("jolly_36_green_apple_stages");
+		ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("jolly_37_items");
+		ctx.setScreen(() -> null);
+	}
+
+	/** "Green Apple" in chat plays the whole video; Enter skips it. Timed by the clock, as test ticks can run fast. */
+	private static void greenAppleVideo(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		ctx.runOnClient(mc -> mc.player.connection.sendChat("who wants a GREEN apple?"));
+		ctx.waitFor(mc -> mc.gui.screen() instanceof dev.jolly.client.GreenAppleScreen, 100);
+		waitSeconds(ctx, 8);
+		ctx.runOnClient(mc -> ((dev.jolly.client.GreenAppleScreen) mc.gui.screen()).run(
+			"var q=v.getVideoPlaybackQuality();location.hash='size='+v.videoWidth+'x'+v.videoHeight+'&time='+v.currentTime+'&frames='+q.totalVideoFrames+'&dropped='+q.droppedVideoFrames+'&length='+v.duration+'&muted='+v.muted+'&volume='+v.volume"));
+		waitSeconds(ctx, 1);
+		String stats = ctx.computeOnClient(mc -> ((dev.jolly.client.GreenAppleScreen) mc.gui.screen()).address());
+		System.out.println("GREEN APPLE " + stats);
+		ctx.takeScreenshot("jolly_38_green_apple_video");
+		if (stats == null || !stats.contains("size=1080x1440")) throw new AssertionError("the video is not playing: " + stats);
+		ctx.runOnClient(mc -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(40, 0, 0)));
+		ctx.waitTicks(2);
+		if (ctx.computeOnClient(mc -> mc.gui.screen() != null)) throw new AssertionError("Enter did not skip the video");
+
+		ctx.runOnClient(mc -> mc.player.connection.sendChat("Green Apple"));
+		ctx.waitFor(mc -> mc.gui.screen() instanceof dev.jolly.client.GreenAppleScreen, 100);
+		var screen = ctx.computeOnClient(mc -> (dev.jolly.client.GreenAppleScreen) mc.gui.screen());
+		long start = System.currentTimeMillis();
+		while (System.currentTimeMillis() - start < 90_000 && ctx.computeOnClient(mc -> mc.gui.screen() == screen)) waitSeconds(ctx, 1);
+		long took = (System.currentTimeMillis() - start) / 1000;
+		System.out.println("GREEN APPLE played to the end in " + took + " s");
+		if (!screen.finished() || took < 35) throw new AssertionError("the video did not play to its end: finished=" + screen.finished() + " after " + took + " s");
+	}
+
+	private static void waitSeconds(ClientGameTestContext ctx, int seconds) {
+		long end = System.currentTimeMillis() + seconds * 1000L;
+		while (System.currentTimeMillis() < end) ctx.waitTicks(1);
 	}
 }

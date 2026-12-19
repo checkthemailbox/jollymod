@@ -79,6 +79,32 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Right-click an elf for a wrapped present, once per player per in-game day.
 - Elf sounds are CC0 recordings from Freesound, credited in [CREDITS.md](CREDITS.md).
 
+### Christmas animals
+They spawn naturally by day and by night, breed, and drop Christmas treats. Every treat can always be eaten and gives a short effect.
+
+| Animal | Where | Breeds with | Drops |
+|---|---|---|---|
+| Penguin (Santa hat and scarf) | Where sheep or pigs live, beaches, rivers, snowy plains | Raw cod | Hot Cocoa (Regeneration) |
+| Reindeer (fairy lights on its antlers) | Where sheep or pigs live | Wheat | Gingerbread Cookie (Regeneration) |
+| Christmas Hedgehog (a walking Christmas tree) | Where sheep or pigs live | Sweet berries | Peppermint (Haste) |
+| Candy Cane Walrus | Where sheep or pigs live, beaches, rivers, snowy plains | Raw salmon | Candy Cane (Speed) |
+
+### Christmas monsters
+They spawn naturally in the dark, at night or in caves, in every biome where creepers do.
+
+| Monster | Attack | Drops |
+|---|---|---|
+| Gingerbread Man | Fast, weak punches | Gumdrop (Jump Boost) |
+| Frostbite Snowman | Throws frostballs that freeze and slow you | Frostball (throw it yourself) |
+| Nutcracker | Sabre | Golden Walnut (Absorption) |
+| Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
+
+### Green apples
+- Leaves of any tree sometimes drop Green Apple Seeds (5%), both when you break them and when they decay. Plant the seeds on farmland.
+- The plant grows in three stages. A fully grown one gives 5 green apples and 1 or 2 seeds; breaking it early gives the seed back. Bone meal works.
+- Green apples can be eaten, like red ones.
+- When a player says "Green Apple" in chat, a 36-second video plays full screen for everyone with the mod who sees the message. Press Enter to skip it. If you have a menu open, it waits until you close it.
+
 ### Gore
 - Kill a mob or animal with a sword or axe and it either loses its head or is cut in half, with blood.
 - The pieces fly, tumble and lie on the ground for 30 seconds. They are client-side only, so they cost the server nothing.
@@ -113,7 +139,13 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, green apples and their video.
+
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
+The Christmas animals and monsters, their drops and the green apple plant are built, animated and exported by a script:
+```bash
+blender --background blender/jolly_models.blend --python blender/build_mobs.py
+```
 The phone, the TV, the duck, the elf, the graphics card and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

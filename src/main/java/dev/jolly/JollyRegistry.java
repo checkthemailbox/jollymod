@@ -1,5 +1,7 @@
 package dev.jolly;
 
+import dev.jolly.entity.ChristmasAnimal;
+import dev.jolly.entity.ChristmasMonster;
 import dev.jolly.entity.Duck;
 import dev.jolly.entity.Elf;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
@@ -9,6 +11,25 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRe
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
@@ -54,9 +75,14 @@ public final class JollyRegistry {
 	public static EntityType<Elf> ELF;
 	public static EntityType<dev.jolly.entity.Nuke> NUKE;
 	public static EntityType<dev.jolly.entity.Krampus> KRAMPUS;
-	public static SoundEvent KRAMPUS_MUSIC, KRAMPUS_VOICE;
+	public static SoundEvent KRAMPUS_MUSIC, KRAMPUS_VOICE, DUCK_AMBIENT, DUCK_HURT, DUCK_DEATH;
 	/** Carried by ducks. Repairs any damageable item in an anvil (see ItemStackRepairMixin). */
 	public static Item GPU;
+	/** The mobs from blender/build_mobs.py, by name (also the name of their model, loot table and spawn egg). */
+	public static final java.util.Map<String, EntityType<? extends Mob>> CHRISTMAS_MOBS = new java.util.LinkedHashMap<>();
+	private static final java.util.List<Item> CHRISTMAS_ITEMS = new java.util.ArrayList<>();
+	public static Block GREEN_APPLE_PLANT;
+	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
@@ -84,6 +110,94 @@ public final class JollyRegistry {
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> mob(String name, EntityType.EntityFactory<T> factory, float w, float h) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id(name));
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.CREATURE).sized(w, h).build(key));
+	}
+
+	private static Item item(String name, Function<Item.Properties, Item> factory, Item.Properties props) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, JollyMod.id(name));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(props.setId(key)));
+		CHRISTMAS_ITEMS.add(item);
+		return item;
+	}
+
+	/** A treat dropped by a Christmas mob: can always be eaten, and gives a short effect. */
+	private static void treat(String name, int nutrition, Consumable.Builder how, MobEffectInstance effect) {
+		item(name, Item::new, new Item.Properties().food(new FoodProperties.Builder().nutrition(nutrition).saturationModifier(0.4F).alwaysEdible().build(),
+			how.onConsume(new ApplyStatusEffectsConsumeEffect(effect)).build()));
+	}
+
+	private static <T extends Mob> EntityType<T> christmasMob(String name, MobCategory category, EntityType.EntityFactory<T> factory, float w, float h, AttributeSupplier.Builder attributes) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id(name));
+		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, category).sized(w, h).clientTrackingRange(8).build(key));
+		FabricDefaultAttributeRegistry.register(type, attributes);
+		CHRISTMAS_MOBS.put(name, type);
+		return type;
+	}
+
+	private static EntityType<ChristmasAnimal> animal(String name, float w, float h, double health, double speed, Item food) {
+		var kind = new ChristmasAnimal.Kind(food, sound(name + ".ambient"), sound(name + ".hurt"), sound(name + ".death"));
+		return christmasMob(name, MobCategory.CREATURE, (type, level) -> new ChristmasAnimal(type, level, kind), w, h,
+			Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed));
+	}
+
+	/** Hostile: spawns in the dark (at night, or in caves) wherever creepers do. Keep w under 1: from 1 up the game finds paths for a mob two blocks wide, and it gets stuck at obstacles. */
+	private static <T extends ChristmasMonster> void monster(String name, EntityType.EntityFactory<T> factory, float w, float h, double health, double speed, double damage, int weight, int maxGroup) {
+		EntityType<T> type = christmasMob(name, MobCategory.MONSTER, factory, w, h, Monster.createMonsterAttributes()
+			.add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.ATTACK_DAMAGE, damage).add(Attributes.FOLLOW_RANGE, 24));
+		SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
+		BiomeModifications.addSpawn(BiomeSelectors.spawnsOneOf(EntityTypes.CREEPER), MobCategory.MONSTER, type, weight, 1, maxGroup);
+	}
+
+	private static ChristmasMonster.Kind monsterSounds(String name) {
+		return new ChristmasMonster.Kind(sound(name + ".ambient"), sound(name + ".hurt"), sound(name + ".death"));
+	}
+
+	private static void christmasMobs() {
+		var penguin = animal("penguin", 0.6F, 1.3F, 8, 0.2, Items.COD);
+		var reindeer = animal("reindeer", 0.9F, 1.8F, 20, 0.25, Items.WHEAT);
+		var hedgehog = animal("christmas_hedgehog", 0.6F, 0.7F, 6, 0.22, Items.SWEET_BERRIES);
+		var walrus = animal("candy_cane_walrus", 0.95F, 1.0F, 24, 0.16, Items.SALMON);
+		SpawnPlacements.register(reindeer, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
+		SpawnPlacements.register(hedgehog, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
+		SpawnPlacements.register(penguin, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
+		SpawnPlacements.register(walrus, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
+		var land = BiomeSelectors.spawnsOneOf(EntityTypes.SHEEP, EntityTypes.PIG);
+		var shore = BiomeSelectors.tag(BiomeTags.IS_BEACH).or(BiomeSelectors.tag(BiomeTags.IS_RIVER)).or(BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES));
+		BiomeModifications.addSpawn(land, MobCategory.CREATURE, reindeer, 8, 2, 4);
+		BiomeModifications.addSpawn(land, MobCategory.CREATURE, hedgehog, 8, 1, 3);
+		BiomeModifications.addSpawn(land.or(shore), MobCategory.CREATURE, penguin, 8, 2, 5);
+		BiomeModifications.addSpawn(land.or(shore), MobCategory.CREATURE, walrus, 5, 1, 2);
+
+		var gingerbread = monsterSounds("gingerbread_man");
+		var snowman = monsterSounds("frostbite_snowman");
+		var nutcracker = monsterSounds("nutcracker");
+		var evergrim = monsterSounds("evergrim");
+		monster("gingerbread_man", (type, level) -> new ChristmasMonster(type, level, gingerbread), 0.6F, 1.6F, 16, 0.32, 3, 30, 3);
+		JollyRegistry.<ChristmasMonster.Snowman>monster("frostbite_snowman", (type, level) -> new ChristmasMonster.Snowman(type, level, snowman), 0.8F, 1.95F, 20, 0.22, 2, 30, 2);
+		monster("nutcracker", (type, level) -> new ChristmasMonster(type, level, nutcracker), 0.7F, 2.6F, 28, 0.25, 5, 25, 2);
+		monster("evergrim", (type, level) -> new ChristmasMonster(type, level, evergrim), 0.95F, 2.6F, 40, 0.21, 7, 15, 1);
+
+		// animal drops
+		treat("gingerbread_cookie", 4, Consumables.defaultFood(), new MobEffectInstance(MobEffects.REGENERATION, 60));
+		treat("candy_cane", 2, Consumables.defaultFood(), new MobEffectInstance(MobEffects.SPEED, 300));
+		treat("hot_cocoa", 5, Consumables.defaultDrink(), new MobEffectInstance(MobEffects.REGENERATION, 100));
+		treat("peppermint", 2, Consumables.defaultFood(), new MobEffectInstance(MobEffects.HASTE, 400));
+		// monster drops
+		treat("gumdrop", 2, Consumables.defaultFood(), new MobEffectInstance(MobEffects.JUMP_BOOST, 400, 1));
+		treat("golden_walnut", 4, Consumables.defaultFood(), new MobEffectInstance(MobEffects.ABSORPTION, 1200));
+		treat("star_cookie", 4, Consumables.defaultFood(), new MobEffectInstance(MobEffects.NIGHT_VISION, 1200));
+		FROSTBALL = item("frostball", dev.jolly.item.Frostball::new, new Item.Properties().stacksTo(16));
+
+		GREEN_APPLE_PLANT = block("green_apple_plant", dev.jolly.block.GreenApplePlantBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.POPPED).noOcclusion());
+		GREEN_APPLE = item("green_apple", Item::new, new Item.Properties().food(net.minecraft.world.food.Foods.APPLE).compostable(ContextIntProviders.COMPOSTABLE_MEDIUM));
+		GREEN_APPLE_SEEDS = item("green_apple_seeds", p -> new BlockItem(GREEN_APPLE_PLANT, p), new Item.Properties().compostable(ContextIntProviders.COMPOSTABLE_LOW));
+		((BlockItem) GREEN_APPLE_SEEDS).registerBlocks(Item.BY_BLOCK, GREEN_APPLE_SEEDS);
+		LootTableEvents.MODIFY.register((key, table, source, registries) -> { // any leaves, broken by hand or decaying: both use the block's loot table
+			String path = key.identifier().getPath();
+			if (path.startsWith("blocks/") && path.endsWith("_leaves"))
+				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE_SEEDS)).when(LootItemRandomChanceCondition.randomChance(0.05F)));
+		});
+		CHRISTMAS_MOBS.forEach((name, type) -> item(name + "_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(type)));
 	}
 
 	public static void register() {
@@ -127,6 +241,9 @@ public final class JollyRegistry {
 		FabricDefaultAttributeRegistry.register(KRAMPUS, dev.jolly.entity.Krampus.createAttributes());
 		KRAMPUS_MUSIC = sound("krampus.music");
 		KRAMPUS_VOICE = sound("krampus.voice");
+		DUCK_AMBIENT = sound("duck.ambient");
+		DUCK_HURT = sound("duck.hurt");
+		DUCK_DEATH = sound("duck.death");
 		dev.jolly.entity.Krampus.init();
 		SpawnPlacements.register(DUCK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
 		// ducks take the place of chickens in every biome that has them, and also live by rivers and in swamps
@@ -138,6 +255,7 @@ public final class JollyRegistry {
 		BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_RIVER).or(BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP)),
 			MobCategory.CREATURE, DUCK, 8, 2, 4);
 		Elf.init();
+		christmasMobs();
 		ResourceKey<EntityType<?>> nukeKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("nuke"));
 		NUKE = Registry.register(BuiltInRegistries.ENTITY_TYPE, nukeKey, EntityType.Builder.<dev.jolly.entity.Nuke>of(dev.jolly.entity.Nuke::new, MobCategory.MISC)
 			.sized(4F, 20F).noSave().fireImmune().clientTrackingRange(32).updateInterval(1).build(nukeKey));
@@ -154,6 +272,7 @@ public final class JollyRegistry {
 				out.accept(RED_PRESENT_ITEM);
 				out.accept(GREEN_PRESENT_ITEM);
 				out.accept(BLUE_PRESENT_ITEM);
+				CHRISTMAS_ITEMS.forEach(out::accept);
 			})
 			.build());
 	}
