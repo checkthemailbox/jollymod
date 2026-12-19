@@ -4,6 +4,7 @@ A Christmas mod for a friends' server. Install the same jar on the server and on
 
 - **Requires:** Fabric Loader 0.20.1+, Fabric API 0.169.4+26.3, Java 25.
 - **Bundled:** [MCEF Modern](https://modrinth.com/mod/mcef-modern) (LGPL-2.1, unmodified, by DimasKama) ships inside the jar for the phone's web browser. At first launch it downloads Chromium (about 150 MB) in the background. Its source is at https://github.com/DimasKama/mcef-modern; to swap in your own build, drop a newer `mcef-modern` jar in `mods/` (Fabric uses the higher version).
+- **Ad blocking:** every website in the phone and TV browsers is filtered with the lists uBlock Origin uses (its own lists, EasyList and EasyPrivacy). The game downloads them from uBlock Origin's server every 4 days into `config/jollymod-adblock/`.
 
 ## Keybinds (change them under Controls → Jolly Mod)
 
@@ -25,6 +26,9 @@ An iPhone-style phone that opens from a keybind. It is not an inventory item. Ot
 - **Settings:** works like iOS. Airplane mode, notifications, Do Not Disturb, sounds and haptics, dark mode, brightness, phone size, 6 wallpapers, 6 frame colours, lock screen with Face ID, battery percentage, 24-hour clock, homepage, and device name.
 - **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
 - Notifications appear in the Dynamic Island and as a banner on your HUD while the phone is put away.
+
+### Elytra slot
+The inventory has an extra slot for an elytra, above the off hand. Wear a chestplate with it: both work and both show. It wears out and drops on death like other gear. Mending does not reach it there; put the elytra in the chest slot or your hand for that.
 
 ### Pockets
 Each player has two pockets. Your pocket items show on your thighs to everyone and next to your hotbar to you. Pockets drop on death unless `keepInventory` is on.
@@ -116,7 +120,7 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 - The plant grows in three stages. A fully grown one gives 5 green apples and 1 or 2 seeds; breaking it early gives the seed back. Bone meal works.
 - Whole green apples fall out of trees near you now and then, and leaves sometimes drop one (2%).
 - Green apples can be eaten, like red ones.
-- When a player says "Green Apple" in chat, a 36-second video plays full screen for everyone with the mod who sees the message. Press Enter to skip it. If you have a menu open, it waits until you close it.
+- Say "Green Apple" in chat and a 36-second video plays full screen, only for you. Press Enter to skip it. If you have a menu open, it waits until you close it.
 
 ### Gore
 - Kill a mob or animal with a sword or axe and it either loses its head or is cut in half, with blood.

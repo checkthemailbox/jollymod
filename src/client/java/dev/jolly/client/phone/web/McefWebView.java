@@ -40,7 +40,9 @@ public final class McefWebView implements WebView {
 		if (status() != null) return null;
 		MCEFApi api = MCEFApi.getInstanceFuture().getNow(null);
 		if (api == null) return null;
-		return new McefWebView(api.createBrowser(url, false));
+		MCEFBrowser browser = api.createBrowser(url, false);
+		AdBlock.attach(browser);
+		return new McefWebView(browser);
 	}
 
 	@Override public void resize(int w, int h) { browser.resize(Math.max(1, w), Math.max(1, h)); }

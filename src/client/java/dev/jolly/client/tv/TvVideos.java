@@ -95,6 +95,7 @@ public final class TvVideos {
 			String url = url(id, startedAt);
 			if (api == null || url == null) return null;
 			MCEFBrowser browser = api.createBrowser(url, false);
+			dev.jolly.client.phone.web.AdBlock.attach(browser);
 			browser.resize(1920, 1080); // shortcut: 1080p, 4K would copy 33 MB per frame per TV; raise it if GPU upload gets cheap
 			Identifier tex = JollyMod.id("tv/" + pos.getX() + "_" + pos.getY() + "_" + pos.getZ());
 			Minecraft.getInstance().getTextureManager().register(tex, new BrowserTexture(browser));

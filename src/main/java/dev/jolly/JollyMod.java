@@ -34,6 +34,7 @@ public class JollyMod implements ModInitializer {
 		Net.register();
 		JollyRegistry.register();
 		Pockets.init();
+		dev.jolly.feature.BackElytra.init();
 		PhoneServer.init();
 		Tpa.init();
 		MapArt.init();

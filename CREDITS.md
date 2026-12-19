@@ -55,3 +55,7 @@ Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0
 ## Green Apple video
 - "iShowSpeed Funniest Green Apple", from [YouTube](https://www.youtube.com/watch?v=Ir3ifFIicPI). Unmodified (`assets/jollymod/videos/green_apple.webm`).
   It belongs to its creator and is not covered by this mod's licence.
+
+## Ad filter lists
+The browsers download these lists while the game runs; they are not part of the mod: [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) (GPL-3.0),
+[EasyList and EasyPrivacy](https://easylist.to) (GPL-3.0 or CC BY-SA 3.0).

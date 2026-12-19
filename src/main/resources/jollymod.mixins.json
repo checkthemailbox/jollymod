@@ -9,7 +9,10 @@
 		"ServerPlayerMixin",
 		"ServerCommonPacketListenerMixin",
 		"ServerStatusPacketListenerMixin",
-		"ItemStackRepairMixin"
+		"ItemStackRepairMixin",
+		"LivingEntityGlideMixin",
+		"InventoryMenuMixin",
+		"CreativeSlotMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

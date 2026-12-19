@@ -29,6 +29,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		elytraSlot(ctx);
+		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		jabbaJobs(ctx);
 		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
@@ -917,6 +919,59 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	private static void pick(dev.jolly.entity.Jabba j, net.minecraft.world.level.block.Block... blocks) {
 		for (int i = 0; i < dev.jolly.entity.JabbaJob.CHOICES.size(); i++) if (j.job.picked(i)) j.job.toggle(i);
 		for (var block : blocks) j.job.toggle(choice(block));
+	}
+
+	/** Shift-clicks an elytra into the extra slot over a chestplate, glides with it, and shows both inventories. */
+	private static void elytraSlot(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+				p.getInventory().setItem(9, new ItemStack(Items.ELYTRA));
+			});
+			ctx.waitTicks(10);
+			ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+			ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(0, 9, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("jolly_49_elytra_slot");
+			ctx.setScreen(() -> null);
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+			String problem = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				if (!dev.jolly.feature.BackElytra.get(p).is(Items.ELYTRA)) return "the elytra is not in its slot";
+				if (!p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE)) return "the chestplate is gone";
+				p.teleportTo(p.getX(), p.getY() + 150, p.getZ());
+				p.setOnGround(false);
+				return p.tryToStartFallFlying() ? null : "he does not glide";
+			});
+			if (problem != null) throw new AssertionError(problem);
+			ctx.waitTicks(45);
+			ctx.takeScreenshot("jolly_50_elytra_glide");
+			String glide = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				return p.isFallFlying() + " " + dev.jolly.feature.BackElytra.get(p).getDamageValue();
+			});
+			System.out.println("ELYTRA gliding, worn by: " + glide);
+			if (!glide.startsWith("true") || glide.endsWith(" 0")) throw new AssertionError("gliding or wear: " + glide);
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().setGameMode(net.minecraft.world.level.GameType.CREATIVE));
+			ctx.waitTicks(10);
+			ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				try {
+					var tab = net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+					tab.setAccessible(true);
+					for (var t : net.minecraft.world.item.CreativeModeTabs.tabs()) if (t.getType() == net.minecraft.world.item.CreativeModeTab.Type.INVENTORY) tab.invoke(mc.gui.screen(), t);
+				} catch (ReflectiveOperationException e) {
+					throw new AssertionError(e);
+				}
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_51_elytra_creative");
+			ctx.setScreen(() -> null);
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		}
 	}
 
 	/** Runs the server as fast as it can, without waiting for the client: the test framework holds both at 20 ticks a second. */

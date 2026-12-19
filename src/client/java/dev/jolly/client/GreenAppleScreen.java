@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
-/** Somebody said "Green Apple" in chat: the whole video, full screen, in its original file. Enter skips it. */
+/** You said "Green Apple" in chat: the whole video, full screen, in its original file. Enter skips it. */
 public class GreenAppleScreen extends Screen {
 	/** The video's own size and frame rate, so every frame reaches the screen as it was made. */
 	private static final int VIDEO_W = 1080, VIDEO_H = 1440, FPS = 60;

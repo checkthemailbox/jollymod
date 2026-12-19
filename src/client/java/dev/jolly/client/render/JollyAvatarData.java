@@ -1,9 +1,11 @@
 package dev.jolly.client.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.item.ItemStack;
 
-/** Extra per-player render data: pocket item models and whether the phone is out. */
+/** Extra per-player render data: pocket item models, whether the phone is out, and the elytra in the extra slot. */
 public final class JollyAvatarData {
 	public static final RenderStateDataKey<JollyAvatarData> KEY = RenderStateDataKey.create(() -> "jollymod:avatar");
 
@@ -11,4 +13,11 @@ public final class JollyAvatarData {
 	public final ItemStackRenderState right = new ItemStackRenderState();
 	public boolean phoneOut;
 	public float time;
+	public ItemStack elytra = ItemStack.EMPTY;
+
+	/** What a player has on the back: the elytra from the extra slot, or else what is in the chest slot. */
+	public static ItemStack elytra(HumanoidRenderState state, ItemStack chest) {
+		JollyAvatarData data = state.getData(KEY);
+		return data == null || data.elytra.isEmpty() ? chest : data.elytra;
+	}
 }

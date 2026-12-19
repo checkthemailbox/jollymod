@@ -27,7 +27,9 @@ public class AvatarRendererMixin {
 		data.left.clear();
 		data.right.clear();
 		data.phoneOut = false;
+		data.elytra = net.minecraft.world.item.ItemStack.EMPTY;
 		if (!(entity instanceof Player player)) return;
+		data.elytra = dev.jolly.feature.BackElytra.get(player).copy();
 		Pockets.Contents pockets = Pockets.get(player);
 		ItemModelResolver resolver = Minecraft.getInstance().getItemModelResolver();
 		resolver.updateForLiving(data.left, pockets.left(), ItemDisplayContext.GROUND, player);

@@ -22,7 +22,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -90,7 +90,7 @@ public class JollyModClient implements ClientModInitializer {
 			ClientLifecycleEvents.CLIENT_STARTED.register(mc -> model.registerTexture());
 		});
 		if (BrowserApp.AVAILABLE) {
-			ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> GreenAppleScreen.onChat(message.getString()));
+			ClientSendMessageEvents.CHAT.register(GreenAppleScreen::onChat); // only what this player says
 			ClientTickEvents.END_CLIENT_TICK.register(GreenAppleScreen::clientTick);
 		}
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(JollyRegistry.TV_BLOCK_ENTITY, ctx -> new dev.jolly.client.tv.TvRenderer());
@@ -101,7 +101,10 @@ public class JollyModClient implements ClientModInitializer {
 			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.GpuItemRenderer.MODEL.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
-			if (BrowserApp.AVAILABLE) dev.jolly.client.phone.web.McefWebView.status();
+			if (BrowserApp.AVAILABLE) {
+				dev.jolly.client.phone.web.McefWebView.status();
+				dev.jolly.client.phone.web.AdBlock.init();
+			}
 		});
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
 			if (type != EntityTypes.PLAYER) return;
