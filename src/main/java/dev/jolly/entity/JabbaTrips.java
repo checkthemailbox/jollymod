@@ -9,7 +9,9 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -17,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -37,10 +40,13 @@ public class JabbaTrips extends SavedData {
 	/** Full chunks around him, in chunks: he works within this distance. */
 	static final int RADIUS = 3;
 
-	private record Seen(UUID owner, String name, GlobalPos at, String doing) {
+	private static final List<ResourceKey<Recipe<?>>> GOGGLES = List.of(ResourceKey.create(Registries.RECIPE, JollyMod.id("jabba_goggles")));
+
+	private record Seen(UUID owner, String name, GlobalPos at, String doing, boolean goggles) {
 		static final Codec<Seen> CODEC = RecordCodecBuilder.create(i -> i.group(
 			UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(Seen::owner), Codec.STRING.fieldOf("name").forGetter(Seen::name),
-			GlobalPos.CODEC.fieldOf("at").forGetter(Seen::at), Codec.STRING.fieldOf("doing").forGetter(Seen::doing)).apply(i, Seen::new));
+			GlobalPos.CODEC.fieldOf("at").forGetter(Seen::at), Codec.STRING.fieldOf("doing").forGetter(Seen::doing),
+			Codec.BOOL.optionalFieldOf("goggles", false).forGetter(Seen::goggles)).apply(i, Seen::new));
 	}
 
 	private final Map<UUID, Seen> seen;
@@ -58,7 +64,11 @@ public class JabbaTrips extends SavedData {
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % 20 == 0) get(server).keepLoaded(server);
+			if (server.getTickCount() % 20 != 0) return;
+			JabbaTrips trips = get(server);
+			trips.keepLoaded(server);
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) // also those who tamed theirs before there were goggles
+				if (trips.seen.values().stream().anyMatch(s -> s.owner.equals(p.getUUID()))) p.awardRecipesByKey(GOGGLES);
 		});
 		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> d.register(Commands.literal("jabba").executes(c -> whistle(c.getSource().getPlayerOrException()))));
 	}
@@ -92,7 +102,7 @@ public class JabbaTrips extends SavedData {
 	void seen(Jabba jabba) {
 		var owner = jabba.getOwnerReference();
 		if (owner == null) return;
-		Seen now = new Seen(owner.getUUID(), jabba.getName().getString(), GlobalPos.of(jabba.level().dimension(), jabba.blockPosition()), jabba.job.doing());
+		Seen now = new Seen(owner.getUUID(), jabba.getName().getString(), GlobalPos.of(jabba.level().dimension(), jabba.blockPosition()), jabba.job.doing(), jabba.hasGoggles());
 		if (!now.equals(seen.put(jabba.getUUID(), now))) setDirty();
 	}
 
@@ -102,8 +112,21 @@ public class JabbaTrips extends SavedData {
 
 	/** A player's Jabbas for the tracker on the phone. */
 	public List<Net.JabbaEntry> of(ServerPlayer owner) {
-		return seen.values().stream().filter(s -> s.owner.equals(owner.getUUID())).limit(Net.MAX_JABBAS)
-			.map(s -> new Net.JabbaEntry(StringUtil.truncateStringIfNecessary(s.name, 64, true), s.at.dimension().identifier().getPath(), s.at.pos().getX(), s.at.pos().getY(), s.at.pos().getZ(), s.doing)).toList();
+		return seen.entrySet().stream().filter(e -> e.getValue().owner.equals(owner.getUUID())).limit(Net.MAX_JABBAS)
+			.map(e -> entry(e.getKey(), e.getValue())).toList();
+	}
+
+	private static Net.JabbaEntry entry(UUID id, Seen s) {
+		return new Net.JabbaEntry(id, StringUtil.truncateStringIfNecessary(s.name, 64, true), s.at.dimension().identifier().getPath(), s.at.pos().getX(), s.at.pos().getY(), s.at.pos().getZ(), s.doing, s.goggles);
+	}
+
+	/** Loads the land around a Jabba that nobody is near. Returns what to tell his owner. */
+	public String wake(ServerPlayer owner, UUID id) {
+		Seen s = seen.get(id);
+		if (s == null || !s.owner.equals(owner.getUUID())) return "He is gone.";
+		if (s.at.dimension() != owner.level().dimension()) return "He is in another dimension.";
+		owner.level().getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(s.at.pos()), RADIUS);
+		return "Looking for him...";
 	}
 
 	public int size() {

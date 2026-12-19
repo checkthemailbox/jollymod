@@ -417,6 +417,15 @@ public final class Ui {
 				circle(g, x + s * 0.62F, y + s * 0.37F, s * 0.03F, 0xFF000000);
 				line(g, x + s * 0.32F, y + s * 0.56F, x + s * 0.68F, y + s * 0.56F, s * 0.04F, 0xFFD9C48A);
 			}
+			case "jabbacam" -> {
+				g.g2.setColor(Canvas.color(0xFF6B8E3A));
+				g.g2.fill(new Ellipse2D.Float(x + s * 0.16F, y + s * 0.16F, s * 0.68F, s * 0.72F));
+				line(g, x + s * 0.1F, y + s * 0.44F, x + s * 0.9F, y + s * 0.44F, s * 0.08F, 0xFF5A3A22);
+				for (float cx : new float[] {0.34F, 0.66F}) {
+					circle(g, x + s * cx, y + s * 0.44F, s * 0.16F, 0xFFC9744F);
+					circle(g, x + s * cx, y + s * 0.44F, s * 0.11F, 0xFF6FD3F5);
+				}
+			}
 			case "maps" -> {
 				g.fill(x, y, x + s, y + s, 0xFFB8E3A6);
 				g.fill(x, y + s * 0.62F, x + s, y + s, 0xFF8FD0F5);

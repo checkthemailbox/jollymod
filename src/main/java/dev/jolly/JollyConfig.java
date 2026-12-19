@@ -15,12 +15,6 @@ public class JollyConfig {
 	public boolean antiVanish = true;
 	/** Tell everyone when something tried to snoop or hide. */
 	public boolean announceSnoopAttempts = true;
-	/** Make every overworld biome snowy. Needs a restart; existing chunks get snow over time. */
-	public boolean snowyWorld = true;
-	/** Max snow layers that pile up (vanilla gamerule max_snow_accumulation_height). */
-	public int snowLayers = 3;
-	/** Chance per minute that clear weather turns into snowfall. */
-	public double snowStartChancePerMinute = 0.15;
 	/** Hang Christmas lights on tree leaves around players. */
 	public boolean christmasLights = true;
 	/** Fraction of exposed leaf faces that get lights. */

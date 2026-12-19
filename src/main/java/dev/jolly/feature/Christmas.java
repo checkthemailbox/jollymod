@@ -9,9 +9,6 @@ import dev.jolly.entity.SantaSleigh;
 import dev.jolly.net.Net;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
-import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -27,16 +24,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -47,12 +43,13 @@ import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Snow-covered world, Christmas lights on every tree, and Santa's night-time visits. */
+/** Christmas lights on every tree, and Santa's night-time visits. */
 public final class Christmas {
 	private Christmas() {}
 
-	/** Chunk flag: lights hung and snow blanket laid. */
-	public static final AttachmentType<Boolean> DECORATED = AttachmentRegistry.createPersistent(JollyMod.id("decorated"), Codec.BOOL);
+	/** Chunk flags: lights hung; snow of older versions taken away. */
+	public static final AttachmentType<Boolean> DECORATED = AttachmentRegistry.createPersistent(JollyMod.id("decorated"), Codec.BOOL),
+		THAWED = AttachmentRegistry.createPersistent(JollyMod.id("thawed"), Codec.BOOL);
 
 	/** 0 = no visit planned, 1 = Santa is coming tonight, 2 = Santa is in the sky right now. */
 	public static int santaState, santaX, santaZ;
@@ -61,18 +58,10 @@ public final class Christmas {
 	private static final Direction[] LIGHT_SIDES = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
 
 	public static void init() {
-		if (JollyMod.config.snowyWorld) {
-			BiomeModifications.create(JollyMod.id("winter_everywhere")).add(ModificationPhase.POST_PROCESSING, BiomeSelectors.foundInOverworld(), ctx -> {
-				ctx.getWeather().setPrecipitation(true);
-				ctx.getWeather().setTemperature(-0.4F);
-				ctx.getWeather().setDownfall(0.7F);
-			});
-		}
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			ServerLevel overworld = server.overworld();
-			if (JollyMod.config.snowyWorld) {
-				overworld.getGameRules().set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, Mth.clamp(JollyMod.config.snowLayers, 1, 8), server);
-			}
+			if (overworld.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT) == 3) // left by older versions, which made it snow everywhere
+				overworld.getGameRules().set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, 1, server);
 			santaState = 0;
 			plannedNight = -1;
 			sleighs.clear();
@@ -139,22 +128,34 @@ public final class Christmas {
 		ServerLevel overworld = server.overworld();
 		int t = server.getTickCount();
 		tickSanta(server, overworld);
-		if (JollyMod.config.snowyWorld) {
-			if (t % 1200 == 0 && !overworld.isRaining() && overworld.getRandom().nextDouble() < JollyMod.config.snowStartChancePerMinute) {
-				server.setWeatherParameters(0, 6000 + overworld.getRandom().nextInt(12000), true, false);
-			}
-			if (overworld.isRaining()) speedUpSnowfall(overworld);
-		}
-		if (t % 10 == 0) decorateAroundPlayers(overworld);
+		if (t % 10 != 0) return;
+		decorateAroundPlayers(overworld);
+		thawAroundPlayers(overworld);
 	}
 
-	/** Snow piles up several times faster than vanilla near players while it is snowing. */
-	private static void speedUpSnowfall(ServerLevel level) {
-		RandomSource r = level.getRandom();
-		for (ServerPlayer p : level.players()) {
-			for (int i = 0; i < 6; i++) {
-				BlockPos pos = p.blockPosition().offset(r.nextInt(97) - 48, 0, r.nextInt(97) - 48);
-				if (level.isLoaded(pos)) level.tickPrecipitation(pos);
+	/** Older versions made it snow in every land: takes that snow away, nearest land first. */
+	private static void thawAroundPlayers(ServerLevel level) {
+		int budget = 8;
+		for (ServerPlayer p : level.players())
+			for (ChunkPos at : (Iterable<ChunkPos>) ChunkPos.rangeClosed(p.chunkPosition(), 12).sorted(java.util.Comparator.comparingInt(p.chunkPosition()::distanceSquared))::iterator) {
+				if (budget == 0) return;
+				LevelChunk chunk = level.getChunkSource().getChunkNow(at.x(), at.z());
+				if (chunk == null || Boolean.TRUE.equals(chunk.getAttached(THAWED))) continue;
+				thaw(level, chunk);
+				budget--;
+			}
+	}
+
+	/** Removes snow under the open sky, and ice on lakes, where the land is too warm for it. */
+	public static void thaw(ServerLevel level, LevelChunk chunk) {
+		chunk.setAttached(THAWED, true);
+		for (int x = 0; x < 16; x++) {
+			for (int z = 0; z < 16; z++) {
+				BlockPos top = chunk.getPos().getBlockAt(x, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+				if (!level.getBiome(top).value().warmEnoughToRain(top, level.getSeaLevel())) continue;
+				for (BlockPos pos : new BlockPos[] {top.above(), top})
+					if (chunk.getBlockState(pos).is(Blocks.SNOW)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				if (chunk.getBlockState(top).is(Blocks.ICE) && chunk.getBlockState(top.below()).is(Blocks.WATER)) level.setBlock(top, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
 			}
 		}
 	}
@@ -177,7 +178,7 @@ public final class Christmas {
 		}
 	}
 
-	/** Lays a first blanket of snow and strings lights on the outside of tree canopies. */
+	/** Strings lights on the outside of tree canopies. */
 	public static void decorate(ServerLevel level, LevelChunk chunk, boolean force) {
 		chunk.setAttached(DECORATED, true);
 		RandomSource r = RandomSource.create(chunk.getPos().pack() ^ 0x5EEDL);
@@ -187,11 +188,6 @@ public final class Christmas {
 			for (int z = 0; z < 16; z++) {
 				int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
 				int ground = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-				if (JollyMod.config.snowyWorld) {
-					BlockPos snowAt = new BlockPos(baseX + x, top + 1, baseZ + z);
-					Biome biome = level.getBiome(snowAt).value();
-					if (biome.shouldSnow(level, snowAt)) level.setBlock(snowAt, Blocks.SNOW.defaultBlockState(), Block.UPDATE_CLIENTS);
-				}
 				if (!JollyMod.config.christmasLights) continue;
 				for (int y = ground; y <= top; y++) {
 					pos.set(baseX + x, y, baseZ + z);

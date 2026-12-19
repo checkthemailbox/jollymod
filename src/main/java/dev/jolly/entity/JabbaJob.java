@@ -121,6 +121,8 @@ public class JabbaJob extends Goal {
 	private long picked;
 	/** Which pick he is after now, the blocks he broke, and how many his tools were good for when he left. */
 	private int turn, broken, budget;
+	/** Ticks he still has to come home by himself; then he is teleported to his owner. */
+	private int patience;
 	// mining: a shaft down, then tunnels side by side
 	private final List<BlockPos> trail = new ArrayList<>();
 	private Direction heading = Direction.NORTH;
@@ -217,6 +219,9 @@ public class JabbaJob extends Goal {
 		if (!active() || phase == Phase.BACK) return;
 		if (breaking != null) jabba.level().destroyBlockProgress(jabba.getId(), breaking, -1);
 		phase = Phase.BACK;
+		ServerPlayer owner = owner();
+		double blocks = owner != null && owner.level() == jabba.level() ? jabba.distanceTo(owner) : distanceFromHome();
+		patience = 1200 + (int) (blocks * 6); // a minute, and 0.3 seconds for each block: 5 minutes from 800 blocks away
 		forget();
 		tell(why + " Coming home from " + distanceFromHome() + " blocks away.");
 	}
@@ -289,11 +294,19 @@ public class JabbaJob extends Goal {
 				else work(level);
 			}
 			case BACK -> {
+				ServerPlayer owner = owner();
+				boolean there = owner != null && owner.level() == level && !owner.isSpectator();
+				if (--patience <= 0 && there) {
+					letGo();
+					jabba.tryToTeleportToOwner(); // finds no room while the owner flies or swims: then he crawls on and tries again
+					if (jabba.distanceToSqr(owner) < 64) {
+						finish(true);
+						return;
+					}
+				}
 				if (!trail.isEmpty()) {
 					if (step(Vec3.atBottomCenterOf(trail.getLast()))) trail.removeLast();
 				} else {
-					ServerPlayer owner = owner();
-					boolean there = owner != null && owner.level() == level && !owner.isSpectator();
 					if (overland(level, there ? owner.blockPosition() : home) && step(there && owner.onGround() ? owner.position() : Vec3.atBottomCenterOf(there ? standing(level) : home))) finish(there);
 				}
 			}
@@ -371,8 +384,10 @@ public class JabbaJob extends Goal {
 		int cx = Mth.floor(to.x), cz = Mth.floor(to.z);
 		if (!level.hasChunk(cx >> 4, cz >> 4)) return; // still being made
 		double ground = surface(level, cx, cz);
-		if (ground > at.y + SPEED) step(new Vec3(at.x, ground, at.z));
-		else step(new Vec3(to.x, Math.max(ground, at.y - SPEED), to.z));
+		if (ground > at.y + SPEED) {
+			climb = Math.max(climb, 10); // all the way over the top, or he falls back down and starts again
+			step(new Vec3(at.x, ground, at.z));
+		} else step(new Vec3(to.x, Math.max(ground, at.y - SPEED), to.z));
 		jabba.setYRot((float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90);
 		jabba.setYBodyRot(jabba.getYRot());
 	}
@@ -677,7 +692,7 @@ public class JabbaJob extends Goal {
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
 		out.store("job_heading", Direction.CODEC, heading);
-		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget});
+		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget, patience});
 	}
 
 	void load(ValueInput in) {
@@ -706,6 +721,7 @@ public class JabbaJob extends Goal {
 		turn = n[7];
 		broken = n[8];
 		budget = n[9];
+		patience = n.length > 10 ? n[10] : 6000;
 		forget();
 		if (kind == Kind.MINE && phase == Phase.WORK) next = trail.isEmpty() ? site : trail.getLast();
 	}

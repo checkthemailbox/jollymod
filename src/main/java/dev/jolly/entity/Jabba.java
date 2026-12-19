@@ -222,11 +222,24 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	}
 
 	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		return super.hurtServer(level, source, damage * 0.75F);
+	}
+
+	public boolean hasGoggles() {
+		return getItemBySlot(EquipmentSlot.HEAD).is(JollyRegistry.JABBA_GOGGLES);
+	}
+
+	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player.isSecondaryUseActive() && isTame() && isOwnedBy(player)) {
 			if (player instanceof ServerPlayer owner) owner.openMenu(new SimpleMenuProvider((id, inventory, p) -> new JabbaMenu(id, inventory, this), getDisplayName()));
 			return InteractionResult.SUCCESS.withoutItem();
+		}
+		if (stack.is(JollyRegistry.JABBA_GOGGLES) && isTame() && isOwnedBy(player) && getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+			if (!level().isClientSide()) setItemSlot(EquipmentSlot.HEAD, stack.consumeAndReturn(1, player));
+			return InteractionResult.SUCCESS;
 		}
 		if (isFood(stack) && !isTame()) {
 			if (level() instanceof ServerLevel level) {

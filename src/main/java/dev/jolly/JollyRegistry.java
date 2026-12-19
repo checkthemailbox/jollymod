@@ -87,7 +87,7 @@ public final class JollyRegistry {
 	public static final java.util.Map<String, EntityType<? extends Mob>> CHRISTMAS_MOBS = new java.util.LinkedHashMap<>();
 	private static final java.util.List<Item> CHRISTMAS_ITEMS = new java.util.ArrayList<>();
 	public static Block GREEN_APPLE_PLANT;
-	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL;
+	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL, JABBA_GOGGLES;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
@@ -173,11 +173,9 @@ public final class JollyRegistry {
 		BiomeModifications.addSpawn(land.or(shore), MobCategory.CREATURE, walrus, 5, 1, 2);
 
 		var gingerbread = monsterSounds("gingerbread_man");
-		var snowman = monsterSounds("frostbite_snowman");
 		var nutcracker = monsterSounds("nutcracker");
 		var evergrim = monsterSounds("evergrim");
 		monster("gingerbread_man", (type, level) -> new ChristmasMonster(type, level, gingerbread), 0.6F, 1.6F, 16, 0.32, 3, 30, 3);
-		JollyRegistry.<ChristmasMonster.Snowman>monster("frostbite_snowman", (type, level) -> new ChristmasMonster.Snowman(type, level, snowman), 0.8F, 1.95F, 20, 0.22, 2, 30, 2);
 		monster("nutcracker", (type, level) -> new ChristmasMonster(type, level, nutcracker), 0.7F, 2.6F, 28, 0.25, 5, 25, 2);
 		monster("evergrim", (type, level) -> new ChristmasMonster(type, level, evergrim), 0.95F, 2.6F, 40, 0.21, 7, 15, 1);
 
@@ -213,9 +211,11 @@ public final class JollyRegistry {
 		JABBA = mob("jabba", Jabba::new, 0.95F, 1.6F);
 		FabricDefaultAttributeRegistry.register(JABBA, Jabba.createAttributes());
 		SpawnPlacements.register(JABBA, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
-		BiomeModifications.addSpawn(land.or(BiomeSelectors.includeByKey(Biomes.DESERT)), MobCategory.CREATURE, JABBA, 1, 1, 1);
+		BiomeModifications.addSpawn(land.or(BiomeSelectors.includeByKey(Biomes.DESERT)), MobCategory.CREATURE, JABBA, 8, 1, 2);
 		JABBA_MENU = Registry.register(BuiltInRegistries.MENU, JollyMod.id("jabba"), new net.minecraft.world.inventory.MenuType<>(dev.jolly.entity.JabbaMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 		JABBA_EGG = item("jabba_egg", Jabba.Egg::new, new Item.Properties().stacksTo(16));
+		JABBA_GOGGLES = item("jabba_goggles", Item::new, new Item.Properties().stacksTo(1).component(net.minecraft.core.component.DataComponents.EQUIPPABLE,
+			net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD).setAllowedEntities(JABBA).build()));
 		item("jabba_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(JABBA));
 	}
 

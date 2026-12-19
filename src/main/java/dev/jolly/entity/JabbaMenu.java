@@ -91,7 +91,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 		if (slot == TOOL) return digger || stack.is(ItemTags.AXES);
 		if (slot == WEAPON) return stack.has(DataComponents.WEAPON) && !digger && !stack.is(ItemTags.HOES);
 		var wear = stack.get(DataComponents.EQUIPPABLE);
-		return wear != null && wear.slot() == SLOTS[slot] && wear.allowedEntities().isEmpty();
+		return wear != null && wear.slot() == SLOTS[slot] && (wear.allowedEntities().isEmpty() || stack.is(JollyRegistry.JABBA_GOGGLES));
 	}
 
 	public boolean picked(int choice) {

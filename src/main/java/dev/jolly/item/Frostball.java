@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 
-/** Dropped and thrown by frostbite snowmen: hurts, and leaves the target frozen and slow for a few seconds. */
+/** Thrown: hurts, and leaves the target frozen and slow for a few seconds. */
 public class Frostball extends Item {
 	public Frostball(Properties properties) {
 		super(properties);
@@ -41,7 +41,7 @@ public class Frostball extends Item {
 		@Override
 		protected void onHitEntity(EntityHitResult hit) {
 			if (!(level() instanceof ServerLevel level) || !(hit.getEntity() instanceof LivingEntity target)) return;
-			if (getOwner() instanceof Enemy && target instanceof Enemy) return; // snowmen don't start fights with other monsters
+			if (getOwner() instanceof Enemy && target instanceof Enemy) return; // monsters don't start fights with each other
 			target.hurtServer(level, damageSources().thrown(this, getOwner()), 3);
 			if (!target.canFreeze()) return;
 			target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60));

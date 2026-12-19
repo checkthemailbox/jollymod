@@ -27,6 +27,13 @@ public final class Net {
 
 	// ---------- client -> server ----------
 
+	/** Sent twice a second while a player looks through a Jabba's goggles; empty to stop. */
+	public record JabbaCamC2S(java.util.Optional<UUID> jabba) implements CustomPacketPayload {
+		public static final Type<JabbaCamC2S> TYPE = t("jabba_cam_c2s");
+		public static final StreamCodec<ByteBuf, JabbaCamC2S> CODEC = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC).map(JabbaCamC2S::new, JabbaCamC2S::jabba);
+		@Override public Type<JabbaCamC2S> type() { return TYPE; }
+	}
+
 	/** to = "" means the Everyone group chat, otherwise a player name. */
 	public record PhoneMsgC2S(String to, String text) implements CustomPacketPayload {
 		public static final Type<PhoneMsgC2S> TYPE = t("phone_msg_c2s");
@@ -115,10 +122,11 @@ public final class Net {
 
 	public static final int MAX_JABBAS = 64;
 
-	public record JabbaEntry(String name, String dimension, int x, int y, int z, String doing) {
+	public record JabbaEntry(UUID id, String name, String dimension, int x, int y, int z, String doing, boolean goggles) {
 		public static final StreamCodec<ByteBuf, JabbaEntry> CODEC = StreamCodec.composite(
-			ByteBufCodecs.stringUtf8(64), JabbaEntry::name, ByteBufCodecs.stringUtf8(256), JabbaEntry::dimension, ByteBufCodecs.VAR_INT, JabbaEntry::x,
-			ByteBufCodecs.VAR_INT, JabbaEntry::y, ByteBufCodecs.VAR_INT, JabbaEntry::z, ByteBufCodecs.stringUtf8(64), JabbaEntry::doing, JabbaEntry::new);
+			UUIDUtil.STREAM_CODEC, JabbaEntry::id, ByteBufCodecs.stringUtf8(64), JabbaEntry::name, ByteBufCodecs.stringUtf8(256), JabbaEntry::dimension, ByteBufCodecs.VAR_INT, JabbaEntry::x,
+			ByteBufCodecs.VAR_INT, JabbaEntry::y, ByteBufCodecs.VAR_INT, JabbaEntry::z, ByteBufCodecs.stringUtf8(64), JabbaEntry::doing,
+			ByteBufCodecs.BOOL, JabbaEntry::goggles, JabbaEntry::new);
 	}
 
 	/** Where a player's own Jabbas are. */
@@ -126,6 +134,14 @@ public final class Net {
 		public static final Type<JabbasS2C> TYPE = t("jabbas");
 		public static final StreamCodec<ByteBuf, JabbasS2C> CODEC = JabbaEntry.CODEC.apply(ByteBufCodecs.list(MAX_JABBAS)).map(JabbasS2C::new, JabbasS2C::jabbas);
 		@Override public Type<JabbasS2C> type() { return TYPE; }
+	}
+
+	/** What became of a {@link JabbaCamC2S}: the entity to look through, or -1 and why not. */
+	public record JabbaCamS2C(int entity, String problem) implements CustomPacketPayload {
+		public static final Type<JabbaCamS2C> TYPE = t("jabba_cam_s2c");
+		public static final StreamCodec<ByteBuf, JabbaCamS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, JabbaCamS2C::entity, ByteBufCodecs.stringUtf8(64), JabbaCamS2C::problem, JabbaCamS2C::new);
+		@Override public Type<JabbaCamS2C> type() { return TYPE; }
 	}
 
 	public record PhoneImageS2C(String from, String to, byte[] jpeg, long time) implements CustomPacketPayload {
@@ -171,6 +187,7 @@ public final class Net {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
+		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);
 		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);
 		c2s.register(PocketSwapC2S.TYPE, PocketSwapC2S.CODEC);
 		c2s.register(TpaC2S.TYPE, TpaC2S.CODEC);
@@ -180,6 +197,7 @@ public final class Net {
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
+		s2c.register(JabbaCamS2C.TYPE, JabbaCamS2C.CODEC);
 		s2c.register(JabbasS2C.TYPE, JabbasS2C.CODEC);
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
 		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);

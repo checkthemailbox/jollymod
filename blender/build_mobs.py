@@ -416,65 +416,6 @@ def gingerbread():
     b.export()
 
 
-def snowman():
-    b = Build("frostbite_snowman")
-    snow, shade, ice, coal, wood = "#eef6fb", "#cfe2ee", "#9fd8f5", "#17181d", "#5b3d26"
-    b.bone("base", "root", (0, 0, 0))
-    b.box("base", (0, 5, 0), (13, 8, 13), snow)
-    b.box("base", (0, 5, 0), (14, 5.4, 11), snow)
-    b.box("base", (0, 5, 0), (11, 5.4, 14), snow)
-    b.box("base", (0, 0.6, 0), (11, 1.2, 11), shade)
-    for k in range(8):  # icicles frozen round the hem
-        a = 2 * math.pi * k / 8 + 0.3
-        b.box("base", (6.6 * math.cos(a), 8.6, 6.6 * math.sin(a)), (1, 2.4 + k % 3 * 0.8, 1), ice, (0, 0, 0))
-    b.bone("body", "base", (0, 9.4, 0))
-    b.box("body", (0, 13, 0), (10, 7.6, 10), snow)
-    b.box("body", (0, 13, 0), (10.8, 5, 8.6), snow)
-    b.box("body", (0, 13, 0), (8.6, 5, 10.8), snow)
-    for y in (11, 13.2, 15.4):
-        b.box("body", (0, y, -5.5), (1.3, 1.3, 0.8), coal)
-    # ragged blue scarf
-    b.box("body", (0, 17.2, 0), (9.6, 1.8, 9.6), "#274b8f")
-    for i in range(4):
-        b.box("body", (-2.8, 15.6 - i * 1.5, -5.6), (2.2, 1.5, 0.8), "#274b8f" if i % 2 else "#dfe8f5")
-    b.bone("head", "body", (0, 17.6, 0))
-    b.box("head", (0, 21.3, 0), (8, 7, 8), snow)
-    b.box("head", (0, 21.3, 0), (8.7, 4.8, 6.8), snow)
-    b.pair("head", (2, 22.6, -4.05), (2.2, 2, 0.5), coal)
-    b.pair("head", (1.9, 22.5, -4.35), (1.1, 1.1, 0.2), "#35d6ff", glow=True)
-    b.pair("head", (2.1, 24.1, -4.2), (2.8, 0.7, 0.6), coal, (0, 0, 24))
-    for i in range(4):  # a tapering carrot, frozen at the tip
-        b.box("head", (0, 21 - i * 0.12, -4.7 - i * 1.1), (1.7 - i * 0.38, 1.7 - i * 0.38, 1.2), "#f07d1a" if i < 3 else "#bfe9fb")
-    for x, y in ((-2.6, 19.8), (-1.6, 19.1), (-0.5, 18.9), (0.6, 18.9), (1.7, 19.1), (2.7, 19.8)):
-        b.box("head", (x, y, -4.15), (0.9, 0.9, 0.6), coal)
-    b.pair("head", (1.1, 18.2, -4.2), (0.6, 1, 0.5), ice)
-    # battered top hat with holly
-    b.box("head", (0, 25.2, 0), (10.4, 0.9, 10.4), "#25262d")
-    b.box("head", (0.3, 28.4, 0), (6.8, 5.8, 6.8), "#25262d", (0, 0, -5))
-    b.box("head", (0.1, 26.5, 0), (7.1, 1.4, 7.1), RED, (0, 0, -5))
-    b.pair("head", (1.5, 26.9, -3.8), (2.2, 1, 0.5), GREEN, (0, 0, 25))
-    b.box("head", (0, 26.7, -4), (1, 1, 0.6), "#ff2a2a")
-    for s, n in ((1, "l"), (-1, "r")):
-        b.bone("arm_" + n, "body", (5 * s, 15, 0))
-        b.box("arm_" + n, (8.6 * s, 15.6, 0), (8, 0.9, 0.9), wood, (0, 0, 10 * s))
-        b.box("arm_" + n, (12.6 * s, 17.2, 0), (2.4, 0.7, 0.7), wood, (0, 0, 50 * s))
-        b.box("arm_" + n, (13.2 * s, 16.2, 0), (2.6, 0.7, 0.7), wood, (0, 0, -5 * s))
-        b.box("arm_" + n, (12.5 * s, 16.1, -1.1), (0.7, 0.7, 2.2), wood, (15, 0, 0))
-    b.action("walk", 20, {  # no legs: it hops
-        "root": {"y": [(0, 0), (3, 0), (9, 4.2), (15, 0), (20, 0)]},
-        "base": {"rx": [(0, 0), (4, -5), (9, 4), (15, -2), (20, 0)]},
-        "body": {"y": [(0, 0), (3, -1.5), (9, 0.6), (15, -1.3), (18, 0), (20, 0)], "rz": wave(20, 3)},
-        "head": {"y": [(0, 0), (4, -1), (10, 0.7), (16, -1), (20, 0)], "rz": wave(20, -5)},
-        "arm_l": {"rz": [(0, 0), (4, -10), (10, 32), (16, -10), (20, 0)]}, "arm_r": {"rz": [(0, 0), (4, 10), (10, -32), (16, 10), (20, 0)]}})
-    b.action("idle", 60, {
-        "body": {"rz": wave(60, 2)}, "head": {"rz": wave(60, 5, 0.2)},
-        "arm_l": {"rz": wave(60, 6)}, "arm_r": {"rz": wave(60, 6, 0.4)}})
-    b.action("attack", 12, {  # overarm throw
-        "arm_r": {"ry": [(0, 0), (4, 55), (7, -85), (11, 0)], "rz": [(0, 0), (4, -50), (7, -10), (11, 0)]},
-        "body": {"ry": [(0, 0), (4, 22), (7, -28), (11, 0)]}, "head": {"ry": [(0, 0), (4, -18), (7, 22), (11, 0)]}})
-    b.export()
-
-
 def nutcracker():
     b = Build("nutcracker")
     coat, trousers, skin, hair, boot = "#b3191f", "#f0ead8", "#e7b48c", "#f7f5ef", "#16161b"
@@ -849,13 +790,13 @@ def items():
         block_model(b, "item", "jollymod:item/christmas_item")
     for mob, main, spots in (("penguin", "#23262f", ["#f1f3f5", "#f39a1f"]), ("reindeer", "#8a5a34", ["#d9bd97", "#ff2d20"]),
                              ("christmas_hedgehog", "#2a7636", ["#d8b48a", "#ffd60a", "#ff3b30"]), ("candy_cane_walrus", "#8c6152", [RED, WHITE]),
-                             ("gingerbread_man", "#b5702f", [ICING, "#e0312b"]), ("frostbite_snowman", "#eef6fb", ["#35d6ff", "#17181d"]),
+                             ("gingerbread_man", "#b5702f", [ICING, "#e0312b"]), 
                              ("nutcracker", "#b3191f", [GOLD, "#16161b"]), ("evergrim", "#24692f", BULBS), ("jabba", "#4f7a2c", ["#b98a3e", "#e8951c"])):
         b = Build(mob + "_spawn_egg")
         spawn_egg(main, spots)(b)
         block_model(b, "item", "jollymod:item/christmas_item")
 
 
-for make in (penguin, reindeer, hedgehog, walrus, gingerbread, snowman, nutcracker, tree, apple_plant, items, save_palette):
+for make in (penguin, reindeer, hedgehog, walrus, gingerbread, nutcracker, tree, apple_plant, items, save_palette):
     make()
 bpy.ops.wm.save_mainfile()

@@ -301,42 +301,6 @@
       }
     ]
   },
-  "frostbite_snowman.ambient": {
-    "subtitle": "subtitles.jollymod.frostbite_snowman.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:frostbite_snowman/ambient1"
-      },
-      {
-        "name": "jollymod:frostbite_snowman/ambient2"
-      },
-      {
-        "name": "jollymod:frostbite_snowman/ambient3"
-      },
-      {
-        "name": "jollymod:frostbite_snowman/ambient4"
-      }
-    ]
-  },
-  "frostbite_snowman.hurt": {
-    "subtitle": "subtitles.jollymod.frostbite_snowman.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:frostbite_snowman/hurt1"
-      },
-      {
-        "name": "jollymod:frostbite_snowman/hurt2"
-      }
-    ]
-  },
-  "frostbite_snowman.death": {
-    "subtitle": "subtitles.jollymod.frostbite_snowman.death",
-    "sounds": [
-      {
-        "name": "jollymod:frostbite_snowman/death"
-      }
-    ]
-  },
   "nutcracker.ambient": {
     "subtitle": "subtitles.jollymod.nutcracker.ambient",
     "sounds": [
