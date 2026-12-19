@@ -8,6 +8,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,13 @@ public final class Net {
 	}
 
 	// ---------- client -> server ----------
+
+	/** Asks what a Jabba carries. */
+	public record JabbaBagC2S(UUID jabba) implements CustomPacketPayload {
+		public static final Type<JabbaBagC2S> TYPE = t("jabba_bag_c2s");
+		public static final StreamCodec<ByteBuf, JabbaBagC2S> CODEC = UUIDUtil.STREAM_CODEC.map(JabbaBagC2S::new, JabbaBagC2S::jabba);
+		@Override public Type<JabbaBagC2S> type() { return TYPE; }
+	}
 
 	/** Sent twice a second while a player looks through a Jabba's goggles; empty to stop. */
 	public record JabbaCamC2S(java.util.Optional<UUID> jabba) implements CustomPacketPayload {
@@ -136,6 +144,15 @@ public final class Net {
 		@Override public Type<JabbasS2C> type() { return TYPE; }
 	}
 
+	/** What a Jabba wears, holds and carries, in the order of his inventory screen; or no items and why not. */
+	public record JabbaBagS2C(UUID jabba, String problem, float health, float maxHealth, List<ItemStack> items) implements CustomPacketPayload {
+		public static final Type<JabbaBagS2C> TYPE = t("jabba_bag_s2c");
+		public static final StreamCodec<RegistryFriendlyByteBuf, JabbaBagS2C> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, JabbaBagS2C::jabba, ByteBufCodecs.stringUtf8(64), JabbaBagS2C::problem, ByteBufCodecs.FLOAT, JabbaBagS2C::health,
+			ByteBufCodecs.FLOAT, JabbaBagS2C::maxHealth, ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(64)), JabbaBagS2C::items, JabbaBagS2C::new);
+		@Override public Type<JabbaBagS2C> type() { return TYPE; }
+	}
+
 	/** What became of a {@link JabbaCamC2S}: the entity to look through, or -1 and why not. */
 	public record JabbaCamS2C(int entity, String problem) implements CustomPacketPayload {
 		public static final Type<JabbaCamS2C> TYPE = t("jabba_cam_s2c");
@@ -187,6 +204,7 @@ public final class Net {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
+		c2s.register(JabbaBagC2S.TYPE, JabbaBagC2S.CODEC);
 		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);
 		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);
 		c2s.register(PocketSwapC2S.TYPE, PocketSwapC2S.CODEC);
@@ -197,6 +215,7 @@ public final class Net {
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
+		s2c.register(JabbaBagS2C.TYPE, JabbaBagS2C.CODEC);
 		s2c.register(JabbaCamS2C.TYPE, JabbaCamS2C.CODEC);
 		s2c.register(JabbasS2C.TYPE, JabbasS2C.CODEC);
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);

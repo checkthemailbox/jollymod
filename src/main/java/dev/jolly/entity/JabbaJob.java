@@ -200,7 +200,7 @@ public class JabbaJob extends Goal {
 		site = goal;
 		phase = Phase.OUT;
 		worked = moves = lane = stuck = aside = turn = broken = 0;
-		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> fits(s, job)).mapToInt(s -> s.getMaxDamage() - s.getDamageValue()).sum();
+		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> fits(s, job)).mapToInt(s -> (s.getMaxDamage() - s.getDamageValue()) * 8 / 5).sum();
 		deep = turnRight = false;
 		trail.clear();
 		forget();

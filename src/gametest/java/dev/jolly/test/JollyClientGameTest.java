@@ -1019,6 +1019,11 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
 				j.tame(p);
 				j.setOrderedToSit(true);
+				j.storage.addItem(new ItemStack(Items.DIAMOND, 12));
+				var worn = new ItemStack(Items.DIAMOND_PICKAXE);
+				for (int i = 0; i < 1600; i++) worn.hurtAndBreak(1, j, net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+				System.out.println("WORN " + worn.getDamageValue() + " after 1600 uses");
+				if (Math.abs(worn.getDamageValue() - 1000) > 120) throw new AssertionError("worn " + worn.getDamageValue());
 				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.JABBA_GOGGLES));
 				if (knowsGoggles(p)) throw new AssertionError("the recipe is known before meeting a Jabba");
 				return j.getId();
@@ -1037,6 +1042,17 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				if (!knowsGoggles(p)) throw new AssertionError("the recipe did not unlock");
 			});
 			ctx.takeScreenshot("jolly_63_jabba_goggles");
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> {
+				PhoneScreen s = (PhoneScreen) mc.gui.screen();
+				s.launch(s.find(dev.jolly.client.phone.apps.JabbaBagApp.class));
+				s.current().click(60, PhoneScreen.STATUS_H + 40, 0);
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("jolly_67_jabba_bag");
+			if (!ctx.computeOnClient(mc -> dev.jolly.client.phone.PhoneState.jabbaBag.items().getFirst().is(dev.jolly.JollyRegistry.JABBA_GOGGLES))) throw new AssertionError("the bag app does not show his goggles");
+			ctx.setScreen(() -> null);
 			watchThroughGoggles(ctx, "near");
 			sp.getServer().runCommand("execute at @p run tp @p ~600 ~ ~"); // the test world is flat
 			ctx.waitTicks(400);
@@ -1045,7 +1061,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Snow and ice from older versions melt in warm land, and it can rain there. */
+	/** Snow and ice from older versions melt in warm land, and it snows there one layer deep, without ice. */
 	private static void thaw(TestSingleplayerContext sp) {
 		sp.getServer().runCommand("execute at @p run fill ~5 ~ ~5 ~7 ~ ~5 snow[layers=3]");
 		sp.getServer().runCommand("execute at @p run setblock ~5 ~-2 ~7 water");
@@ -1057,7 +1073,15 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			dev.jolly.feature.Christmas.thaw(p.level(), p.level().getChunkAt(at.offset(2, 0, 0)));
 			String now = p.level().getBlockState(at) + " " + p.level().getBlockState(at.offset(2, 0, 0)) + " " + p.level().getBlockState(at.offset(0, -1, 2)) + " " + p.level().getBiome(at).value().getPrecipitationAt(at, p.level().getSeaLevel());
 			System.out.println("THAW " + now);
-			if (now.contains("snow") || now.contains("ice") || !now.endsWith("RAIN")) throw new AssertionError(now);
+			p.level().getServer().setWeatherParameters(0, 6000, true, false);
+			for (int i = 0; i < 5; i++) p.level().setRainLevel(1);
+			p.level().setBlockAndUpdate(at.offset(0, -1, 4), Blocks.WATER.defaultBlockState());
+			for (int i = 0; i < 50; i++) for (int z : new int[] {1, 4}) p.level().tickPrecipitation(at.offset(0, 0, z));
+			String snowed = p.level().getBlockState(at.offset(0, 0, 1)) + " " + p.level().getBlockState(at.offset(0, -1, 4));
+			System.out.println("SNOWED " + snowed);
+			if (!snowed.contains("layers=1") || !snowed.contains("water")) throw new AssertionError(snowed);
+			p.level().getServer().setWeatherParameters(6000, 0, false, false);
+			if (now.contains("snow") || now.contains("ice") || !now.endsWith("SNOW")) throw new AssertionError(now);
 		});
 	}
 

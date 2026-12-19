@@ -125,6 +125,7 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.santaZ = p.santaZ();
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaCamS2C.TYPE, (p, c) -> dev.jolly.client.phone.JabbaCam.onReply(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBagS2C.TYPE, (p, c) -> PhoneState.jabbaBag = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
 		ClientPlayNetworking.registerGlobalReceiver(Net.GoreS2C.TYPE, (p, c) -> dev.jolly.client.gore.Gibs.onGore(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));

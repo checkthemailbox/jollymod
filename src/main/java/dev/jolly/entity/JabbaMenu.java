@@ -27,7 +27,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 	/** Button ids: the ordinal of a {@link JabbaJob.Kind}, this one, or from PICK on one of the {@link JabbaJob#CHOICES}. */
 	public static final int COME_HOME = 0, PICK = 10;
 	private static final int NUMBERS = 6, BITS = 15;
-	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+	static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 	private static final Identifier[] ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
 		InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS, Identifier.withDefaultNamespace("container/slot/sword"), Identifier.withDefaultNamespace("container/slot/pickaxe")};
 

@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -118,6 +119,16 @@ public class JabbaTrips extends SavedData {
 
 	private static Net.JabbaEntry entry(UUID id, Seen s) {
 		return new Net.JabbaEntry(id, StringUtil.truncateStringIfNecessary(s.name, 64, true), s.at.dimension().identifier().getPath(), s.at.pos().getX(), s.at.pos().getY(), s.at.pos().getZ(), s.doing, s.goggles);
+	}
+
+	/** What a player's Jabba carries, for the phone. */
+	public Net.JabbaBagS2C bag(ServerPlayer owner, UUID id) {
+		if (!(owner.level().getEntity(id) instanceof Jabba jabba)) return new Net.JabbaBagS2C(id, wake(owner, id), 0, 0, List.of());
+		if (!jabba.isAlive() || !jabba.isOwnedBy(owner)) return new Net.JabbaBagS2C(id, "He is gone.", 0, 0, List.of());
+		List<ItemStack> items = new java.util.ArrayList<>();
+		for (var slot : JabbaMenu.SLOTS) items.add(jabba.getItemBySlot(slot).copy());
+		for (ItemStack stack : jabba.storage.getItems()) items.add(stack.copy());
+		return new Net.JabbaBagS2C(id, "", jabba.getHealth(), jabba.getMaxHealth(), items);
 	}
 
 	/** Loads the land around a Jabba that nobody is near. Returns what to tell his owner. */

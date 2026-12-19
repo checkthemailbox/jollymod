@@ -3,6 +3,7 @@
 	"package": "dev.jolly.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"BiomeMixin",
 		"ChunkMapAccessor",
 		"ChunkMapMixin",
 		"TrackedEntityAccessor",
