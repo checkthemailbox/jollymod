@@ -50,6 +50,8 @@ public class Krampus extends PathfinderMob {
 	private static final int SPAWN_EVERY = 400, LIFETIME = 3 * 60 * 20, CHASE_TIMEOUT = 30 * 20;
 	private static final double SPOT_RANGE = 40, SPOT_COS = Math.cos(Math.toRadians(7));
 	private static @Nullable Krampus current;
+	/** The day he last came. Forgotten on a restart, so he may come a second time that night. */
+	private static long lastDay = -1;
 	private @Nullable UUID target;
 	private int stateTicks;
 	/** Client side: when the current state began, for the animations. */
@@ -248,15 +250,17 @@ public class Krampus extends PathfinderMob {
 		return false; // a restart sends him away
 	}
 
-	/** Every 20 s there is a chance he appears near a player who is in a dark cave or out at night. */
+	/** Once every third night he appears near a player who is in a dark cave or outside. */
 	public static void init() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % SPAWN_EVERY != 0 || level.dimension() != Level.OVERWORLD) return;
 			if (current != null && !current.isRemoved()) return; // only one at a time
+			long day = level.getOverworldClockTime() / 24000L;
+			if (day % 3 != 2 || day == lastDay || !level.isDarkOutside()) return;
 			if (level.getRandom().nextInt(6) != 0) return;
 			List<ServerPlayer> candidates = level.players().stream().filter(p -> prey(p) && scary(level, p.blockPosition())).toList();
 			if (candidates.isEmpty()) return;
-			spawnNear(level, candidates.get(level.getRandom().nextInt(candidates.size())));
+			if (spawnNear(level, candidates.get(level.getRandom().nextInt(candidates.size()))) != null) lastDay = day;
 		});
 	}
 
