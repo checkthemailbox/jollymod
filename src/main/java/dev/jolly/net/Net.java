@@ -28,6 +28,14 @@ public final class Net {
 
 	// ---------- client -> server ----------
 
+	/** Sends the Jabba whose screen is open out for something. */
+	public record JabbaFetchC2S(int menu, net.minecraft.world.item.Item item, int count) implements CustomPacketPayload {
+		public static final Type<JabbaFetchC2S> TYPE = t("jabba_fetch_c2s");
+		public static final StreamCodec<RegistryFriendlyByteBuf, JabbaFetchC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, JabbaFetchC2S::menu, ByteBufCodecs.registry(net.minecraft.core.registries.Registries.ITEM), JabbaFetchC2S::item, ByteBufCodecs.VAR_INT, JabbaFetchC2S::count, JabbaFetchC2S::new);
+		@Override public Type<JabbaFetchC2S> type() { return TYPE; }
+	}
+
 	/** Asks what a Jabba carries. */
 	public record JabbaBagC2S(UUID jabba) implements CustomPacketPayload {
 		public static final Type<JabbaBagC2S> TYPE = t("jabba_bag_c2s");
@@ -204,6 +212,7 @@ public final class Net {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
+		c2s.register(JabbaFetchC2S.TYPE, JabbaFetchC2S.CODEC);
 		c2s.register(JabbaBagC2S.TYPE, JabbaBagC2S.CODEC);
 		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);
 		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);

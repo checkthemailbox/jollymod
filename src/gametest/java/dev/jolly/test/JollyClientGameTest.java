@@ -1053,6 +1053,42 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("jolly_67_jabba_bag");
 			if (!ctx.computeOnClient(mc -> dev.jolly.client.phone.PhoneState.jabbaBag.items().getFirst().is(dev.jolly.JollyRegistry.JABBA_GOGGLES))) throw new AssertionError("the bag app does not show his goggles");
 			ctx.setScreen(() -> null);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var j = (dev.jolly.entity.Jabba) p.level().getEntity(id);
+				p.openMenu(new net.minecraft.world.SimpleMenuProvider((m, inv, q) -> new dev.jolly.entity.JabbaMenu(m, inv, j), j.getDisplayName()));
+			});
+			ctx.waitForScreen(dev.jolly.client.JabbaScreen.class);
+			ctx.takeScreenshot("jolly_68_jabba_screen");
+			ctx.clickScreenButton("Items");
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				var s = mc.gui.screen();
+				var click = new net.minecraft.client.input.MouseButtonEvent((s.width - 190) / 2 + 30, (s.height - 208) / 2 + 50, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				s.mouseClicked(click, false);
+			});
+			ctx.clickScreenButton("+1");
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_69_jabba_fetch");
+			dev.jolly.entity.JabbaJob.far = 30;
+			ctx.clickScreenButton("Send");
+			String fetched = "";
+			for (int i = 0; i < 60 && !fetched.startsWith("done"); i++) {
+				ctx.waitTicks(20);
+				fetched = sp.getServer().computeOnServer(server -> {
+					var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+					return (j.job.active() ? "out " : "done ") + j.storage.getItems().stream().filter(x -> !x.isEmpty()).toList();
+				});
+			}
+			dev.jolly.entity.JabbaJob.far = 800;
+			System.out.println("FETCHED " + fetched);
+			if (!fetched.startsWith("done") || !fetched.contains(",")) throw new AssertionError(fetched);
+			sp.getServer().runOnServer(server -> {
+				var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+				j.setOrderedToSit(true);
+				j.setPos(server.getPlayerList().getPlayers().getFirst().position().add(0, 0, 3)); // so that he does not push the player
+			});
+			ctx.waitTicks(20);
 			watchThroughGoggles(ctx, "near");
 			sp.getServer().runCommand("execute at @p run tp @p ~600 ~ ~"); // the test world is flat
 			ctx.waitTicks(400);

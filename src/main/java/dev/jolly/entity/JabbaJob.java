@@ -51,7 +51,7 @@ import java.util.stream.Stream;
  */
 public class JabbaJob extends Goal {
 	public enum Kind {
-		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS);
+		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS), FETCH("Get items", null);
 
 		public final String label;
 		public final @Nullable TagKey<Item> tools;
@@ -123,6 +123,9 @@ public class JabbaJob extends Goal {
 	private int turn, broken, budget;
 	/** Ticks he still has to come home by himself; then he is teleported to his owner. */
 	private int patience;
+	/** What he was asked to get, how many, and how many he has. */
+	private @Nullable Item fetch;
+	private int fetchCount, fetched;
 	// mining: a shaft down, then tunnels side by side
 	private final List<BlockPos> trail = new ArrayList<>();
 	private Direction heading = Direction.NORTH;
@@ -154,6 +157,8 @@ public class JabbaJob extends Goal {
 	/** For the tracker on the phone. */
 	String doing() {
 		if (!active()) return jabba.isOrderedToSit() ? "Sitting" : "Following you";
+		if (kind == Kind.FETCH && phase != Phase.BACK) return net.minecraft.util.StringUtil.truncateStringIfNecessary(
+			(phase == Phase.OUT ? "Going out for " : "Getting " + fetched + "/") + fetchCount + " " + new ItemStack(fetch).getItemName().getString(), 60, true);
 		return switch (phase) {
 			case OUT -> "Going out to " + kind.label.toLowerCase(java.util.Locale.ROOT);
 			case WORK -> "Working: " + kind.label.toLowerCase(java.util.Locale.ROOT);
@@ -185,12 +190,23 @@ public class JabbaJob extends Goal {
 		return picks.isEmpty() ? null : picks.get(Math.min(turn, picks.size() - 1));
 	}
 
+	/** Sends him off to find or craft something. Returns why not, or null when he goes. */
+	public @Nullable String fetch(Item item, int count) {
+		if (active()) return "Jabba is already working.";
+		if (!JabbaFetch.items().contains(item) || count < 1 || count > JabbaFetch.most(item)) return "Jabba can't get that.";
+		fetch = item;
+		fetchCount = count;
+		fetched = 0;
+		return begin(Kind.FETCH);
+	}
+
 	/** Sends him off. Returns why not, or null when he goes. */
 	public @Nullable String begin(Kind job) {
 		ServerLevel level = (ServerLevel) jabba.level();
 		if (active()) return "Jabba is already working.";
 		if (level.dimension() != Level.OVERWORLD) return "Jabba only works in the Overworld.";
-		if (!takeTool(job)) return "Jabba needs " + (job == Kind.MINE ? "a pickaxe" : job == Kind.CHOP ? "an axe" : "a shovel") + (picks(job).isEmpty() ? " for that." : " that is good enough for what you picked.");
+		if (job == Kind.FETCH ? fetch == null : job == Kind.NONE) return "Jabba needs to know what to get.";
+		if (job != Kind.FETCH && !takeTool(job)) return "Jabba needs " + (job == Kind.MINE ? "a pickaxe" : job == Kind.CHOP ? "an axe" : "a shovel") + (picks(job).isEmpty() ? " for that." : " that is good enough for what you picked.");
 		JabbaTrips trips = JabbaTrips.get(level.getServer());
 		if (trips.size() >= JabbaTrips.MAX) return "Too many Jabbas are out working already.";
 		List<Choice> picks = picks(job);
@@ -200,7 +216,7 @@ public class JabbaJob extends Goal {
 		site = goal;
 		phase = Phase.OUT;
 		worked = moves = lane = stuck = aside = turn = broken = 0;
-		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> fits(s, job)).mapToInt(s -> (s.getMaxDamage() - s.getDamageValue()) * 8 / 5).sum();
+		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> job.tools != null && fits(s, job)).mapToInt(s -> (s.getMaxDamage() - s.getDamageValue()) * 8 / 5).sum();
 		deep = turnRight = false;
 		trail.clear();
 		forget();
@@ -290,7 +306,8 @@ public class JabbaJob extends Goal {
 				if (overland(level, site)) arrive(level);
 			}
 			case WORK -> {
-				if (++worked > SHIFT) recall("worked long enough.");
+				if (kind == Kind.FETCH) get(level);
+				else if (++worked > SHIFT) recall("worked long enough.");
 				else work(level);
 			}
 			case BACK -> {
@@ -427,6 +444,18 @@ public class JabbaJob extends Goal {
 	}
 
 	// ---------------------------------------------------------------- working
+
+	/** Looks around and crafts; every item takes its time. */
+	private void get(ServerLevel level) {
+		letGo();
+		if (worked % 60 == 0) {
+			jabba.getNavigation().moveTo(site.getX() + level.getRandom().nextInt(21) - 10, site.getY(), site.getZ() + level.getRandom().nextInt(21) - 10, 1);
+			jabba.swing(InteractionHand.MAIN_HAND, new net.minecraft.world.item.component.SwingAnimation(net.minecraft.world.item.SwingAnimationType.WHACK, 12), false);
+		}
+		if (++worked % (JabbaFetch.seconds(fetch) * 20) != 0) return;
+		if (!jabba.storage.addItem(new ItemStack(fetch)).isEmpty()) recall("can't carry any more.");
+		else if (++fetched >= fetchCount) recall("has everything you asked for.");
+	}
 
 	private void work(ServerLevel level) {
 		if (!takeTool(kind)) {
@@ -692,7 +721,8 @@ public class JabbaJob extends Goal {
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
 		out.store("job_heading", Direction.CODEC, heading);
-		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget, patience});
+		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget, patience, fetchCount, fetched});
+		if (kind == Kind.FETCH) out.store("job_fetch", BuiltInRegistries.ITEM.byNameCodec(), fetch);
 	}
 
 	void load(ValueInput in) {
@@ -722,6 +752,10 @@ public class JabbaJob extends Goal {
 		broken = n[8];
 		budget = n[9];
 		patience = n.length > 10 ? n[10] : 6000;
+		fetch = in.read("job_fetch", BuiltInRegistries.ITEM.byNameCodec()).orElse(null);
+		fetchCount = n.length > 12 ? n[11] : 0;
+		fetched = n.length > 12 ? n[12] : 0;
+		if (kind == Kind.FETCH && fetch == null) phase = Phase.BACK; // the item is gone from the game
 		forget();
 		if (kind == Kind.MINE && phase == Phase.WORK) next = trail.isEmpty() ? site : trail.getLast();
 	}

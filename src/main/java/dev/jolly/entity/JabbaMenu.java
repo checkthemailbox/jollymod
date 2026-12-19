@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -105,7 +106,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 			jabba.job.toggle(button - PICK);
 			return true;
 		}
-		if (button >= JabbaJob.Kind.values().length) return false;
+		if (button >= JabbaJob.Kind.FETCH.ordinal()) return false;
 		if (button == COME_HOME) {
 			jabba.job.recall("stops working.");
 			return true;
@@ -114,6 +115,13 @@ public class JabbaMenu extends AbstractContainerMenu {
 		if (problem == null) owner.closeContainer();
 		else owner.sendSystemMessage(Component.literal(problem));
 		return true;
+	}
+
+	public void fetch(ServerPlayer owner, Item item, int count) {
+		if (jabba == null || !stillValid(owner)) return;
+		String problem = jabba.job.fetch(item, count);
+		if (problem == null) owner.closeContainer();
+		else owner.sendSystemMessage(Component.literal(problem));
 	}
 
 	@Override

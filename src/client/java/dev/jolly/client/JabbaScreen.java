@@ -27,6 +27,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	private static final int PANEL = 178, COLUMNS = 5, CELL = 18;
 	private final Button[] jobs = new Button[NEEDS.length];
 	private final List<Button> picks = new ArrayList<>();
+	private Button fetch;
 	private final int[] groupY = new int[GROUPS.length];
 
 	public JabbaScreen(JabbaMenu menu, Inventory inventory, Component title) {
@@ -43,10 +44,12 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 			jobs[i] = addRenderableWidget(Button.builder(Component.literal(label), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
 				.bounds(leftPos + 7 + column * 41, topPos + 39, 39, 16).tooltip(Tooltip.create(Component.literal(NEEDS[i] + trip))).build());
 		}
+		fetch = addRenderableWidget(Button.builder(Component.literal("Items"), b -> minecraft.gui.setScreen(new JabbaFetchScreen(this, menu.containerId)))
+			.bounds(leftPos + 136, topPos + 18, 34, 16).tooltip(Tooltip.create(Component.literal("Send him out to find or craft almost any item. Needs no tool."))).build());
 		picks.clear();
 		int y = 6;
 		for (var kind : JabbaJob.Kind.values()) {
-			if (kind == JabbaJob.Kind.NONE) continue;
+			if (kind == JabbaJob.Kind.NONE || kind == JabbaJob.Kind.FETCH) continue;
 			groupY[kind.ordinal()] = y;
 			y += 11;
 			int n = 0;
@@ -91,6 +94,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	protected void containerTick() {
 		boolean working = menu.job.get(0) != 0;
 		for (int i = 0; i < jobs.length; i++) jobs[i].active = working == (i == JabbaMenu.COME_HOME);
+		fetch.active = !working;
 		for (Button pick : picks) pick.active = !working;
 	}
 
