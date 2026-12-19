@@ -68,8 +68,10 @@ public class JabbaTrips extends SavedData {
 			if (server.getTickCount() % 20 != 0) return;
 			JabbaTrips trips = get(server);
 			trips.keepLoaded(server);
-			for (ServerPlayer p : server.getPlayerList().getPlayers()) // also those who tamed theirs before there were goggles
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) { // also those who tamed theirs before there were goggles
 				if (trips.seen.values().stream().anyMatch(s -> s.owner.equals(p.getUUID()))) p.awardRecipesByKey(GOGGLES);
+				trips.pullFollowers(p);
+			}
 		});
 		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> d.register(Commands.literal("jabba").executes(c -> whistle(c.getSource().getPlayerOrException()))));
 	}
@@ -97,6 +99,28 @@ public class JabbaTrips extends SavedData {
 			return false;
 		});
 		if (lost) setDirty();
+	}
+
+	/** Past this many blocks, a Jabba with no job who is following his owner teleports to them. */
+	static final int FOLLOW_TELEPORT = 200;
+
+	/** Brings a player's idle, following Jabbas that fell far behind back to them, loading their land first if nobody is near. */
+	private void pullFollowers(ServerPlayer owner) {
+		var level = owner.level();
+		for (var e : List.copyOf(seen.entrySet())) {
+			Seen s = e.getValue();
+			if (!s.owner.equals(owner.getUUID()) || s.at.dimension() != level.dimension()) continue;
+			if (s.at.pos().distSqr(owner.blockPosition()) < (double) FOLLOW_TELEPORT * FOLLOW_TELEPORT) continue;
+			if (!(level.getEntity(e.getKey()) instanceof Jabba jabba)) {
+				if ("Following you".equals(s.doing)) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(s.at.pos()), 1); // he loads in by the next check
+				continue;
+			}
+			if (!jabba.isAlive() || !jabba.isOwnedBy(owner) || jabba.isOrderedToSit() || jabba.isLeashed() || jabba.isPassenger() || jabba.job.active()) continue;
+			if (jabba.distanceToSqr(owner) < (double) FOLLOW_TELEPORT * FOLLOW_TELEPORT) continue;
+			jabba.getNavigation().stop();
+			jabba.teleportTo(owner.getX(), owner.getY(), owner.getZ());
+			seen(jabba);
+		}
 	}
 
 	/** Remembers a tame Jabba, so that his owner can find him when nobody is near him. */
