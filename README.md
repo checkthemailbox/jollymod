@@ -10,7 +10,8 @@ A Christmas mod for a friends' server. Install the same jar on the server and on
 | Key | Action |
 |-----|--------|
 | `J` | Take out the JollyPhone (press again or Esc to put it away) |
-| `Z` | Swap your held item with your left pocket |
+| `Z` | Whistle: your working Jabbas come back early (same as `/jabba`) |
+| `V` | Swap your held item with your left pocket |
 | `X` | Swap your held item with your right pocket |
 
 ## Features

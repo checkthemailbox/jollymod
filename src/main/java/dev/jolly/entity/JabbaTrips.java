@@ -3,9 +3,15 @@ package dev.jolly.entity;
 import com.mojang.serialization.Codec;
 import dev.jolly.JollyMod;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -39,6 +45,21 @@ public class JabbaTrips extends SavedData {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 == 0) get(server).keepLoaded(server);
 		});
+		CommandRegistrationCallback.EVENT.register((d, ctx, env) -> d.register(Commands.literal("jabba").executes(c -> whistle(c.getSource().getPlayerOrException()))));
+	}
+
+	/** Calls all of a player's working Jabbas back. */
+	private static int whistle(ServerPlayer player) {
+		var level = player.level().getServer().overworld();
+		player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1, 1.8F);
+		int called = 0;
+		for (UUID id : get(level.getServer()).chunks.keySet())
+			if (level.getEntity(id) instanceof Jabba jabba && jabba.isOwnedBy(player)) {
+				jabba.job.recall("heard you.");
+				called++;
+			}
+		player.sendOverlayMessage(Component.literal(called == 0 ? "You have no Jabba out working" : "Jabba is on his way back"));
+		return called;
 	}
 
 	private void keepLoaded(MinecraftServer server) {

@@ -48,13 +48,16 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 public class JollyModClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(JollyMod.id("jolly"));
 	public static final KeyMapping PHONE_KEY = new KeyMapping("key.jollymod.phone", InputConstants.KEY_J, CATEGORY);
-	public static final KeyMapping LEFT_POCKET_KEY = new KeyMapping("key.jollymod.left_pocket", InputConstants.KEY_Z, CATEGORY);
+	public static final KeyMapping WHISTLE_KEY = new KeyMapping("key.jollymod.whistle", InputConstants.KEY_Z, CATEGORY);
+	/** Was "left_pocket" on Z. The new name makes saved options let go of Z, which is the whistle now. */
+	public static final KeyMapping LEFT_POCKET_KEY = new KeyMapping("key.jollymod.pocket_left", InputConstants.KEY_V, CATEGORY);
 	public static final KeyMapping RIGHT_POCKET_KEY = new KeyMapping("key.jollymod.right_pocket", InputConstants.KEY_X, CATEGORY);
 	public static final ModelLayerLocation PHONE_LAYER = new ModelLayerLocation(JollyMod.id("phone"), "main");
 
 	@Override
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(PHONE_KEY);
+		KeyMappingHelper.registerKeyMapping(WHISTLE_KEY);
 		KeyMappingHelper.registerKeyMapping(LEFT_POCKET_KEY);
 		KeyMappingHelper.registerKeyMapping(RIGHT_POCKET_KEY);
 
@@ -164,6 +167,7 @@ public class JollyModClient implements ClientModInitializer {
 		while (PHONE_KEY.consumeClick()) {
 			if (mc.gui.screen() == null) mc.gui.setScreen(PhoneScreen.open());
 		}
+		while (WHISTLE_KEY.consumeClick()) if (mc.player != null) mc.player.connection.sendCommand("jabba");
 		while (LEFT_POCKET_KEY.consumeClick()) pocket(0);
 		while (RIGHT_POCKET_KEY.consumeClick()) pocket(1);
 	}
