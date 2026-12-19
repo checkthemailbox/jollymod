@@ -27,6 +27,7 @@ public final class PhoneState {
 	public static final Map<String, List<Message>> conversations = new LinkedHashMap<>();
 	public static final Map<String, Integer> unread = new LinkedHashMap<>();
 	public static List<Net.RosterEntry> roster = List.of();
+	public static List<Net.JabbaEntry> jabbas = List.of();
 	public static int santaState, santaX, santaZ;
 	public static final Deque<Notification> banners = new ArrayDeque<>();
 	public static final List<Notification> history = new ArrayList<>();
@@ -39,6 +40,7 @@ public final class PhoneState {
 		conversations.clear();
 		unread.clear();
 		roster = List.of();
+		jabbas = List.of();
 		banners.clear();
 		history.clear();
 		pendingTpaFrom = null;

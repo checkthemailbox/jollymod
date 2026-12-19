@@ -149,6 +149,16 @@ public class JabbaJob extends Goal {
 		return kind != Kind.NONE;
 	}
 
+	/** For the tracker on the phone. */
+	String doing() {
+		if (!active()) return jabba.isOrderedToSit() ? "Sitting" : "Following you";
+		return switch (phase) {
+			case OUT -> "Going out to " + kind.label.toLowerCase(java.util.Locale.ROOT);
+			case WORK -> "Working: " + kind.label.toLowerCase(java.util.Locale.ROOT);
+			case BACK -> "Coming back";
+		};
+	}
+
 	public int distanceFromHome() {
 		return active() ? (int) Math.sqrt(jabba.blockPosition().distSqr(home)) : 0;
 	}

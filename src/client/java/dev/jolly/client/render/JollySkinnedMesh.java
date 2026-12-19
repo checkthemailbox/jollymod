@@ -22,6 +22,8 @@ public final class JollySkinnedMesh {
 	private final float[] pos, normal, weight, uv;
 	private final int[] color;
 	private final byte[] bone0, bone1;
+	/** For each corner, the first corner with the same position, normal and bones: only that one is posed. */
+	private final int[] same;
 
 	private JollySkinnedMesh(int[] parent, float[] heads, float[] pos, float[] normal, int[] color, byte[] bone0, byte[] bone1, float[] weight, float[] uv) {
 		this.parent = parent;
@@ -33,6 +35,13 @@ public final class JollySkinnedMesh {
 		this.bone1 = bone1;
 		this.weight = weight;
 		this.uv = uv;
+		this.same = new int[weight.length];
+		java.util.Map<java.util.List<Object>, Integer> seen = new java.util.HashMap<>();
+		for (int v = 0; v < same.length; v++) {
+			Integer first = seen.putIfAbsent(java.util.List.of(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], normal[v * 3], normal[v * 3 + 1], normal[v * 3 + 2],
+				bone0[v], bone1[v], weight[v]), v);
+			same[v] = first == null ? v : first;
+		}
 	}
 
 	public static JollySkinnedMesh load(String name) {
@@ -92,11 +101,11 @@ public final class JollySkinnedMesh {
 		float[] mats = new float[bones.length * 16];
 		for (int i = 0; i < bones.length; i++) bones[i].get(mats, i * 16);
 		collector.submitCustomGeometry(pose, type, (p, buf) -> {
-			float[] out = new float[18]; // x, y, z, nx, ny, nz for the three corners
+			float[] out = new float[weight.length * 6]; // x, y, z, nx, ny, nz
+			for (int v = 0; v < weight.length; v++) if (same[v] == v) skin(v, mats, out, v * 6);
 			for (int tri = 0; tri < weight.length; tri += 3) {
-				for (int c = 0; c < 3; c++) skin(tri + c, mats, out, c * 6);
 				for (int k = 0; k < 4; k++) {
-					int c = Math.min(k, 2), v = tri + c, o = c * 6;
+					int v = tri + Math.min(k, 2), o = same[v] * 6;
 					buf.addVertex(p, out[o], out[o + 1], out[o + 2]).setColor(color[v]).setUv(uv[v * 2], uv[v * 2 + 1])
 						.setOverlay(overlay).setLight(light).setNormal(p, out[o + 3], out[o + 4], out[o + 5]);
 				}

@@ -23,7 +23,7 @@ public final class Gore {
 
 	public static void init() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			if (entity instanceof Player || entity.getMaxHealth() > 100) return; // no players, no bosses
+			if (entity instanceof Player || entity.getMaxHealth() > 100 || entity instanceof dev.jolly.entity.Jabba) return; // no players, no bosses; Jabba is one piece and melts
 			if (!(source.getEntity() instanceof ServerPlayer killer) || source.getDirectEntity() != killer) return;
 			ItemStack blade = killer.getMainHandItem();
 			if (!blade.is(ItemTags.SWORDS) && !blade.is(ItemTags.AXES)) return;

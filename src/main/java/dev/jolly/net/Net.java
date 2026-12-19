@@ -113,6 +113,21 @@ public final class Net {
 		@Override public Type<RosterS2C> type() { return TYPE; }
 	}
 
+	public static final int MAX_JABBAS = 64;
+
+	public record JabbaEntry(String name, String dimension, int x, int y, int z, String doing) {
+		public static final StreamCodec<ByteBuf, JabbaEntry> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(64), JabbaEntry::name, ByteBufCodecs.stringUtf8(256), JabbaEntry::dimension, ByteBufCodecs.VAR_INT, JabbaEntry::x,
+			ByteBufCodecs.VAR_INT, JabbaEntry::y, ByteBufCodecs.VAR_INT, JabbaEntry::z, ByteBufCodecs.stringUtf8(64), JabbaEntry::doing, JabbaEntry::new);
+	}
+
+	/** Where a player's own Jabbas are. */
+	public record JabbasS2C(List<JabbaEntry> jabbas) implements CustomPacketPayload {
+		public static final Type<JabbasS2C> TYPE = t("jabbas");
+		public static final StreamCodec<ByteBuf, JabbasS2C> CODEC = JabbaEntry.CODEC.apply(ByteBufCodecs.list(MAX_JABBAS)).map(JabbasS2C::new, JabbasS2C::jabbas);
+		@Override public Type<JabbasS2C> type() { return TYPE; }
+	}
+
 	public record PhoneImageS2C(String from, String to, byte[] jpeg, long time) implements CustomPacketPayload {
 		public static final Type<PhoneImageS2C> TYPE = t("phone_image_s2c");
 		public static final StreamCodec<ByteBuf, PhoneImageS2C> CODEC = StreamCodec.composite(
@@ -165,6 +180,7 @@ public final class Net {
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
+		s2c.register(JabbasS2C.TYPE, JabbasS2C.CODEC);
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
 		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);
 		s2c.register(NotifyS2C.TYPE, NotifyS2C.CODEC);

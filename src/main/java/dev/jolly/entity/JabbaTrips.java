@@ -1,10 +1,13 @@
 package dev.jolly.entity;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jolly.JollyMod;
+import dev.jolly.net.Net;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -12,28 +15,40 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringUtil;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Where each working Jabba is (by chunk), so that the game keeps running around him far from any player, also after a restart. */
+/** Where every tame Jabba was last seen, for his owner's phone, and where each working Jabba is (by chunk), so that the game keeps running around him far from any player, also after a restart. */
 public class JabbaTrips extends SavedData {
-	private static final SavedDataType<JabbaTrips> TYPE = new SavedDataType<>(JollyMod.id("jabba_trips"), () -> new JabbaTrips(Map.of()),
-		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).fieldOf("trips").codec().xmap(JabbaTrips::new, t -> t.chunks), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+	private static final SavedDataType<JabbaTrips> TYPE = new SavedDataType<>(JollyMod.id("jabba_trips"), () -> new JabbaTrips(Map.of(), Map.of()),
+		RecordCodecBuilder.create(i -> i.group(
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).fieldOf("trips").forGetter(t -> t.chunks),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Seen.CODEC).optionalFieldOf("seen", Map.of()).forGetter(t -> t.seen)).apply(i, JabbaTrips::new)), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 	/** Each one keeps 7x7 chunks loaded and makes new land as he goes. */
 	public static final int MAX = 8;
 	/** Full chunks around him, in chunks: he works within this distance. */
 	static final int RADIUS = 3;
 
+	private record Seen(UUID owner, String name, GlobalPos at, String doing) {
+		static final Codec<Seen> CODEC = RecordCodecBuilder.create(i -> i.group(
+			UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(Seen::owner), Codec.STRING.fieldOf("name").forGetter(Seen::name),
+			GlobalPos.CODEC.fieldOf("at").forGetter(Seen::at), Codec.STRING.fieldOf("doing").forGetter(Seen::doing)).apply(i, Seen::new));
+	}
+
+	private final Map<UUID, Seen> seen;
 	private final Map<UUID, Long> chunks;
 	private final Map<UUID, Integer> missing = new HashMap<>();
 
-	private JabbaTrips(Map<UUID, Long> chunks) {
+	private JabbaTrips(Map<UUID, Long> chunks, Map<UUID, Seen> seen) {
+		this.seen = new HashMap<>(seen);
 		this.chunks = new HashMap<>(chunks);
 	}
 
@@ -71,6 +86,24 @@ public class JabbaTrips extends SavedData {
 			return false;
 		});
 		if (lost) setDirty();
+	}
+
+	/** Remembers a tame Jabba, so that his owner can find him when nobody is near him. */
+	void seen(Jabba jabba) {
+		var owner = jabba.getOwnerReference();
+		if (owner == null) return;
+		Seen now = new Seen(owner.getUUID(), jabba.getName().getString(), GlobalPos.of(jabba.level().dimension(), jabba.blockPosition()), jabba.job.doing());
+		if (!now.equals(seen.put(jabba.getUUID(), now))) setDirty();
+	}
+
+	void gone(Jabba jabba) {
+		if (seen.remove(jabba.getUUID()) != null) setDirty();
+	}
+
+	/** A player's Jabbas for the tracker on the phone. */
+	public List<Net.JabbaEntry> of(ServerPlayer owner) {
+		return seen.values().stream().filter(s -> s.owner.equals(owner.getUUID())).limit(Net.MAX_JABBAS)
+			.map(s -> new Net.JabbaEntry(StringUtil.truncateStringIfNecessary(s.name, 64, true), s.at.dimension().identifier().getPath(), s.at.pos().getX(), s.at.pos().getY(), s.at.pos().getZ(), s.doing)).toList();
 	}
 
 	public int size() {

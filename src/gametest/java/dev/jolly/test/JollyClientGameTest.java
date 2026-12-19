@@ -29,11 +29,16 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		if ("track".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaTracked(ctx);
+			return;
+		}
 		update(ctx);
 		hitMobs(ctx);
 		if ("hit".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		elytraSlot(ctx);
 		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
+		jabbaTracked(ctx);
 		jabbaJobs(ctx);
 		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
@@ -922,6 +927,56 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	private static void pick(dev.jolly.entity.Jabba j, net.minecraft.world.level.block.Block... blocks) {
 		for (int i = 0; i < dev.jolly.entity.JabbaJob.CHOICES.size(); i++) if (j.job.picked(i)) j.job.toggle(i);
 		for (var block : blocks) j.job.toggle(choice(block));
+	}
+
+	/** Climbs over a wall of 40 blocks, shows on his owner's phone, and leaves one body when killed with a sword. */
+	private static void jabbaTracked(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			for (String wall : new String[] {"~-10 ~ ~-10 ~10 ~39 ~-8", "~-10 ~ ~8 ~10 ~39 ~10", "~-10 ~ ~-10 ~-8 ~39 ~10", "~8 ~ ~-10 ~10 ~39 ~10"})
+				sp.getServer().runCommand("execute at @p run fill " + wall + " stone");
+			int away = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+				j.tame(p);
+				j.storage.addItem(new ItemStack(Items.IRON_PICKAXE));
+				String refused = j.job.begin(dev.jolly.entity.JabbaJob.Kind.MINE);
+				if (refused != null) throw new AssertionError(refused);
+				fastForward(server, 900);
+				System.out.println("JABBA after 45 seconds in a walled yard: " + report(j));
+				return j.job.distanceFromHome();
+			});
+			if (away < 20) throw new AssertionError("Jabba is stuck behind a wall, " + away + " blocks from home");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				((dev.jolly.entity.Jabba) put(p, "jabba", 2, 4, true)).tame(p);
+			});
+			ctx.waitTicks(80);
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("jolly_60_phone_home");
+			ctx.runOnClient(mc -> {
+				PhoneScreen s = (PhoneScreen) mc.gui.screen();
+				s.launch(s.find(dev.jolly.client.phone.apps.JabbaApp.class));
+			});
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("jolly_61_jabba_tracker");
+			int tracked = ctx.computeOnClient(mc -> dev.jolly.client.phone.PhoneState.jabbas.size());
+			if (tracked != 2) throw new AssertionError("the phone knows " + tracked + " of 2 Jabbas");
+			ctx.setScreen(() -> null);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+				var near = p.level().getEntitiesOfClass(dev.jolly.entity.Jabba.class, p.getBoundingBox().inflate(7)).getFirst();
+				near.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+			});
+			ctx.waitTicks(8);
+			ctx.takeScreenshot("jolly_62_jabba_killed");
+			int bodies = ctx.computeOnClient(mc -> mc.level.getEntitiesOfClass(dev.jolly.entity.Jabba.class, mc.player.getBoundingBox().inflate(7)).size());
+			ctx.waitTicks(100);
+			tracked = ctx.computeOnClient(mc -> dev.jolly.client.phone.PhoneState.jabbas.size());
+			System.out.println("JABBA killed: bodies " + bodies + ", still tracked " + tracked);
+			if (bodies != 1 || tracked != 1) throw new AssertionError("bodies " + bodies + ", tracked " + tracked);
+		}
 	}
 
 	/** The question on the title screen, and a real download that replaces a stand-in for the installed jar. */

@@ -23,7 +23,9 @@ import org.joml.Vector3f;
 /** Jabba: the rigged mesh from blender/rig_jabba.py, animated live. Model space: y up, he faces +Z, his right is -X. */
 public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 	private static final Identifier TEXTURE = JollyMod.id("textures/entity/jabba.png");
-	private static final JollySkinnedMesh MESH = JollySkinnedMesh.load("jabba");
+	/** Same bones, a quarter of the triangles for the far one. */
+	private static final JollySkinnedMesh MESH = JollySkinnedMesh.load("jabba"), FAR_MESH = JollySkinnedMesh.load("jabba_far");
+	private static final double FAR = 16;
 	/** Bone order from blender/rig_jabba.py. */
 	private static final int BODY = 0, CHEST = 1, HEAD = 2, R_ARM = 3, R_FOREARM = 4, L_ARM = 5, L_FOREARM = 6, TAIL = 7, TAIL_BONES = 5;
 	/** Middle of his right and left hand in the mesh. */
@@ -90,7 +92,7 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 			pose.scale(s.scale * wide, s.scale * (1 - stretch * 0.6F + breath) * flat, s.scale * (1 + stretch) * (1 + s.death * 0.2F));
 			int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(s.hurt));
 			Matrix4f[] bones = MESH.matrices(pose(s));
-			MESH.submit(pose, collector, RenderTypes.entityCutout(TEXTURE), s.lightCoords, overlay, bones);
+			(s.distanceToCameraSq > FAR * FAR ? FAR_MESH : MESH).submit(pose, collector, RenderTypes.entityCutout(TEXTURE), s.lightCoords, overlay, bones);
 			if (bones.length > L_FOREARM) {
 				hold(s.weapon, pose, collector, s, bones[R_FOREARM], R_HAND);
 				hold(s.tool, pose, collector, s, bones[L_FOREARM], L_HAND);

@@ -24,7 +24,7 @@ An iPhone-style phone that opens from a keybind. It is not an inventory item. Ot
 - **Holding it:** the phone comes up in both hands in first person, and the hotbar and health bars hide while it is out. The UI is drawn with smooth, anti-aliased shapes and your system font at full screen resolution.
 - **Browser:** a real Chromium browser (Google by default) drawn inside the game, with a URL bar, back/forward, bookmarks and reload. It never opens an external browser. Powered by the bundled MCEF.
 - **Settings:** works like iOS. Airplane mode, notifications, Do Not Disturb, sounds and haptics, dark mode, brightness, phone size, 6 wallpapers, 6 frame colours, lock screen with Face ID, battery percentage, 24-hour clock, homepage, and device name.
-- **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
+- **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Jabbas (where each of your Jabbas is, what he is doing and which way to go), Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
 - Notifications appear in the Dynamic Island and as a banner on your HUD while the phone is put away.
 
 ### Elytra slot
@@ -105,7 +105,7 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 | Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
 
 ### Jabba the Hutt
-- Lives where sheep or pigs live, and in deserts. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
+- Lives where sheep or pigs live, and in deserts, but is rare. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
 - Use a Jabba Egg on the ground to hatch a little Jabba, which stays little.
 - Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. Two grown tame ones fed with green apples make an egg.
 - Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. The spit does not hurt you or your other pets.
@@ -168,6 +168,6 @@ The Christmas animals and monsters, their drops and the green apple plant are bu
 ```bash
 blender --background blender/jolly_models.blend --python blender/build_mobs.py
 ```
-Jabba is a downloaded model (see `CREDITS.md`), bent, reduced and rigged by `blender/rig_jabba.py`.
+Jabba is a downloaded model (see `CREDITS.md`), bent, reduced and rigged by `blender/rig_jabba.py`, then made lighter by `blender/lighten_jabba.py`.
 
 The phone, the TV, the duck, the elf, the graphics card and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

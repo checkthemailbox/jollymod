@@ -119,6 +119,7 @@ public final class PhoneServer {
 		Net.RosterS2C roster = new Net.RosterS2C(entries, Christmas.santaState, Christmas.santaX, Christmas.santaZ);
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			if (ServerPlayNetworking.canSend(p, Net.RosterS2C.TYPE)) ServerPlayNetworking.send(p, roster);
+			if (ServerPlayNetworking.canSend(p, Net.JabbasS2C.TYPE)) ServerPlayNetworking.send(p, new Net.JabbasS2C(dev.jolly.entity.JabbaTrips.get(server).of(p)));
 		}
 	}
 }

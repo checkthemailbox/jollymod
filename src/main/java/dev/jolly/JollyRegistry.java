@@ -213,7 +213,7 @@ public final class JollyRegistry {
 		JABBA = mob("jabba", Jabba::new, 0.95F, 1.6F);
 		FabricDefaultAttributeRegistry.register(JABBA, Jabba.createAttributes());
 		SpawnPlacements.register(JABBA, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
-		BiomeModifications.addSpawn(land.or(BiomeSelectors.includeByKey(Biomes.DESERT)), MobCategory.CREATURE, JABBA, 8, 1, 2);
+		BiomeModifications.addSpawn(land.or(BiomeSelectors.includeByKey(Biomes.DESERT)), MobCategory.CREATURE, JABBA, 1, 1, 1);
 		JABBA_MENU = Registry.register(BuiltInRegistries.MENU, JollyMod.id("jabba"), new net.minecraft.world.inventory.MenuType<>(dev.jolly.entity.JabbaMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 		JABBA_EGG = item("jabba_egg", Jabba.Egg::new, new Item.Properties().stacksTo(16));
 		item("jabba_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(JABBA));

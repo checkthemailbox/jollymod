@@ -84,7 +84,8 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
-		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ATTACK_DAMAGE, 3);
+		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ATTACK_DAMAGE, 3)
+			.add(Attributes.STEP_HEIGHT, 1.1); // slides up a block instead of catching on it
 	}
 
 	@Override
@@ -204,7 +205,10 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public void remove(RemovalReason reason) {
-		if (job != null && reason.shouldDestroy()) job.end();
+		if (job != null && reason.shouldDestroy()) {
+			job.end();
+			if (level() instanceof ServerLevel level) JabbaTrips.get(level.getServer()).gone(this);
+		}
 		super.remove(reason);
 	}
 
@@ -270,6 +274,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		super.aiStep();
 		if (level() instanceof ServerLevel level) {
 			if (job.active()) JabbaTrips.get(level.getServer()).at(this);
+			if (isTame() && isAlive() && tickCount % 20 == 0) JabbaTrips.get(level.getServer()).seen(this);
 			if (isTame() && isAlive() && getHealth() < getMaxHealth() && tickCount % 40 == 0 && !eatFromPack(level) && tickCount % 80 == 0) heal(1);
 			if (isAlive() && !isBaby() && --eggTime <= 0) {
 				layEgg(level);
