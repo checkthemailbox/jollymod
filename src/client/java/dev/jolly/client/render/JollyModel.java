@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -176,7 +177,7 @@ public final class JollyModel {
 	public void animate(ModelPart root, String anim, float timeTicks, float weight) {
 		Animation a = animations.get(anim);
 		if (a == null) return;
-		float frame = (timeTicks * a.fps / 20F) % a.frames;
+		float frame = Mth.positiveModulo(timeTicks * a.fps / 20F, a.frames); // a mob's walk position is below 0 just after its first hit
 		int f0 = (int) frame, f1 = (f0 + 1) % a.frames;
 		float t = frame - f0;
 		for (Map.Entry<String, float[][]> track : a.tracks.entrySet()) {

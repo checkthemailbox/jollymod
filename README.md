@@ -134,6 +134,9 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
   - Every online player stays visible to other players.
   - Plugins that hide players are overridden, and the People app flags anyone who was caught hiding.
 
+## Updates for players
+When a newer Jolly Mod is out, the title screen asks whether to install it. "Install" downloads it in the background and puts it in place when you close the game; "Not now" asks again the next time you start the game. `"autoUpdate": false` in `config/jollymod-server.json` turns the question off.
+
 ## Auto-update (dedicated servers)
 - Every time the server starts, before Minecraft loads, the mod checks this repository's latest GitHub release.
 - If it is newer, it downloads the jar, checks that it really is Jolly Mod of that version, puts it in place of the old jar and restarts the server into it. It runs in the same console window with the same exit code, so `start.bat` and restart loops keep working.

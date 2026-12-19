@@ -32,7 +32,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Dedicated servers only: before Minecraft loads, ask GitHub for the newest release. If it is newer than this jar,
+ * Dedicated servers: before Minecraft loads, ask GitHub for the newest release. If it is newer than this jar,
  * download it, put it in place of this jar and start the server again in a child process with the same command line
  * (same console, same exit code, so any start.bat keeps working). The release notes are saved to
  * config/jollymod-update.json and shown in chat during that one launch (see UpdateNotes).
@@ -40,6 +40,8 @@ import java.util.zip.ZipFile;
  * This runs from Fabric's preLaunch, so it must not touch any Minecraft class. On Windows the running jar cannot be
  * deleted or renamed, only written over; after that this process may not load another class from it, so the
  * waiting part below uses only JDK classes.
+ * <p>
+ * Players are asked first (see UpdatePrompt), and their jar is replaced when the game closes.
  */
 public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint {
 	private static final Logger LOG = LoggerFactory.getLogger("JollyMod/Updater");
@@ -117,14 +119,8 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 		Version current = fl.getModContainer(JollyMod.MOD_ID).orElseThrow().getMetadata().getVersion();
 		LOG.info("Updating Jolly Mod {} -> {} ...", current.getFriendlyString(), release.version().getFriendlyString());
 
-		Path tmp = fl.getGameDir().resolve("jollymod-update.jar.tmp");
-		HttpResponse<Path> dl = http().send(HttpRequest.newBuilder(URI.create(release.jarUrl())).header("User-Agent", "JollyMod-Updater")
-			.timeout(Duration.ofSeconds(180)).build(), HttpResponse.BodyHandlers.ofFile(tmp));
+		Path tmp = download(fl, release);
 		try {
-			if (dl.statusCode() != 200) throw new IllegalStateException("download answered " + dl.statusCode());
-			if (Files.size(tmp) > MAX_JAR) throw new IllegalStateException("download too large");
-			checkJar(tmp, release.version());
-
 			// notes for the relaunched server to show in chat
 			JsonObject notes = new JsonObject();
 			notes.addProperty("from", current.getFriendlyString());
@@ -134,9 +130,45 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 			Files.writeString(fl.getConfigDir().resolve(NOTES_FILE), notes.toString());
 
 			List<String> command = relaunchCommand();
-			install(tmp, jar, "jollymod-" + release.version().getFriendlyString() + ".jar", command);
+			install(tmp, jar, newName(release), command);
 		} finally {
 			Files.deleteIfExists(tmp);
+		}
+	}
+
+	/** Players: download the release now and put it in place of this jar when the game closes. Blocks while it downloads. */
+	public static void installOnExit(FabricLoader fl, Release release) throws Exception {
+		Path jar = modJar(fl);
+		if (jar == null) throw new IllegalStateException("not running from a jar");
+		Path tmp = download(fl, release);
+		String newName = newName(release);
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+			try {
+				swap(tmp, jar, newName);
+				Files.deleteIfExists(tmp);
+			} catch (Exception e) {
+				System.err.println("[JollyMod] Could not install the update: " + e);
+			}
+		}, "JollyMod update"));
+	}
+
+	private static String newName(Release release) {
+		return "jollymod-" + release.version().getFriendlyString() + ".jar";
+	}
+
+	/** Downloads the release's jar next to the game and checks that it is what it should be. */
+	private static Path download(FabricLoader fl, Release release) throws Exception {
+		Path tmp = fl.getGameDir().resolve("jollymod-update.jar.tmp");
+		try {
+			HttpResponse<Path> dl = http().send(HttpRequest.newBuilder(URI.create(release.jarUrl())).header("User-Agent", "JollyMod-Updater")
+				.timeout(Duration.ofSeconds(180)).build(), HttpResponse.BodyHandlers.ofFile(tmp));
+			if (dl.statusCode() != 200) throw new IllegalStateException("download answered " + dl.statusCode());
+			if (Files.size(tmp) > MAX_JAR) throw new IllegalStateException("download too large");
+			checkJar(tmp, release.version());
+			return tmp;
+		} catch (Exception e) {
+			Files.deleteIfExists(tmp);
+			throw e;
 		}
 	}
 
@@ -217,6 +249,37 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 		String doneMsg = "[JollyMod] Updated, restarting the server with the new version...";
 		String failMsg = "[JollyMod] Updated, but could not restart by itself. Start the server again: ";
 
+		Path target = swap(download, jar, newName);
+		LOG.info("Installed {}", target.getFileName());
+
+		// ----- no classes of this mod may be loaded below this line -----
+		System.out.println(doneMsg);
+		System.out.flush();
+		try {
+			Signal.handle(new Signal("INT"), SignalHandler.SIG_IGN); // Ctrl+C reaches the child too: let it stop properly
+		} catch (Throwable ignored) {
+		}
+		System.gc(); // after a live update this JVM still holds the old server's heap while it waits; let it shrink
+		try {
+			child[0] = pb.start();
+		} catch (Throwable t) {
+			System.err.println(failMsg + t);
+			Runtime.getRuntime().halt(1);
+		}
+		Runtime.getRuntime().addShutdownHook(hook);
+		int code;
+		while (true) {
+			try {
+				code = child[0].waitFor();
+				break;
+			} catch (InterruptedException ignored) {
+			}
+		}
+		Runtime.getRuntime().halt(code);
+	}
+
+	/** Puts the download in place of the jar and returns where it is now. Uses only JDK classes, like install. */
+	private static Path swap(Path download, Path jar, String newName) throws Exception {
 		// Linux/macOS: the open jar can be deleted and the new one saved under its own name.
 		// Windows locks a running jar against delete and rename, but not against writing, so it is written over in place.
 		byte[] backup = Files.readAllBytes(jar);
@@ -247,32 +310,7 @@ public final class JollyUpdater implements net.fabricmc.loader.api.entrypoint.Pr
 				throw e;
 			}
 		}
-		LOG.info("Installed {}", target.getFileName());
-
-		// ----- no classes of this mod may be loaded below this line -----
-		System.out.println(doneMsg);
-		System.out.flush();
-		try {
-			Signal.handle(new Signal("INT"), SignalHandler.SIG_IGN); // Ctrl+C reaches the child too: let it stop properly
-		} catch (Throwable ignored) {
-		}
-		System.gc(); // after a live update this JVM still holds the old server's heap while it waits; let it shrink
-		try {
-			child[0] = pb.start();
-		} catch (Throwable t) {
-			System.err.println(failMsg + t);
-			Runtime.getRuntime().halt(1);
-		}
-		Runtime.getRuntime().addShutdownHook(hook);
-		int code;
-		while (true) {
-			try {
-				code = child[0].waitFor();
-				break;
-			} catch (InterruptedException ignored) {
-			}
-		}
-		Runtime.getRuntime().halt(code);
+		return target;
 	}
 
 	private static void overwrite(Path file, byte[] bytes) throws Exception {

@@ -139,6 +139,8 @@ public class JollyModClient implements ClientModInitializer {
 			BrowserApp.shutdown();
 		}));
 
+		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> UpdatePrompt.check());
+		ClientTickEvents.END_CLIENT_TICK.register(UpdatePrompt::clientTick);
 		ClientTickEvents.END_CLIENT_TICK.register(JollyModClient::tick);
 		HudElementRegistry.addLast(JollyMod.id("phone_hud"), (g, delta) -> drawHud(g));
 		// the phone is held in front of you: hide the hotbar and bars behind it

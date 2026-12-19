@@ -29,6 +29,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		update(ctx);
+		hitMobs(ctx);
+		if ("hit".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		elytraSlot(ctx);
 		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		jabbaJobs(ctx);
@@ -919,6 +922,51 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	private static void pick(dev.jolly.entity.Jabba j, net.minecraft.world.level.block.Block... blocks) {
 		for (int i = 0; i < dev.jolly.entity.JabbaJob.CHOICES.size(); i++) if (j.job.picked(i)) j.job.toggle(i);
 		for (var block : blocks) j.job.toggle(choice(block));
+	}
+
+	/** The question on the title screen, and a real download that replaces a stand-in for the installed jar. */
+	private static void update(ClientGameTestContext ctx) {
+		try {
+			var release = new dev.jolly.JollyUpdater.Release(net.fabricmc.loader.api.Version.parse("1.10.0"), "v1.10.0", "", "",
+				"https://github.com/checkthemailbox/jollymod/releases/download/v1.10.0/jollymod-1.10.0.jar");
+			ctx.setScreen(() -> dev.jolly.client.UpdatePrompt.offer(release));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_52_update");
+			ctx.clickScreenButton("Not now");
+			ctx.waitForScreen(net.minecraft.client.gui.screens.TitleScreen.class);
+
+			var updater = dev.jolly.JollyUpdater.class;
+			var download = updater.getDeclaredMethod("download", net.fabricmc.loader.api.FabricLoader.class, dev.jolly.JollyUpdater.Release.class);
+			var swap = updater.getDeclaredMethod("swap", java.nio.file.Path.class, java.nio.file.Path.class, String.class);
+			download.setAccessible(true);
+			swap.setAccessible(true);
+			var dir = java.nio.file.Files.createTempDirectory("jollyupdate");
+			var old = java.nio.file.Files.writeString(dir.resolve("jollymod-1.0.0.jar"), "old");
+			var tmp = (java.nio.file.Path) download.invoke(null, net.fabricmc.loader.api.FabricLoader.getInstance(), release);
+			var now = (java.nio.file.Path) swap.invoke(null, tmp, old, "jollymod-1.10.0.jar");
+			if (java.nio.file.Files.exists(old) || java.nio.file.Files.mismatch(tmp, now) != -1) throw new AssertionError("the new jar is not in place");
+			java.nio.file.Files.delete(now);
+			java.nio.file.Files.delete(dir);
+			java.nio.file.Files.delete(tmp);
+			System.out.println("UPDATE ok");
+		} catch (Exception e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** The first hit on a mob that has not walked yet puts its walk position below 0, which must not crash the drawing. */
+	private static void hitMobs(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			int i = 0;
+			for (String mob : dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet()) {
+				sp.getServer().runCommand("execute at @p run summon jollymod:" + mob + " ~" + (i++ * 2 - 7) + " ~ ~6 {NoAI:1b,Tags:[hit]}");
+			}
+			ctx.waitTicks(20);
+			sp.getServer().runCommand("execute as @e[tag=hit] run damage @s 1");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("jolly_53_hit_mobs");
+			System.out.println("HIT ok, mobs: " + i);
+		}
 	}
 
 	/** Shift-clicks an elytra into the extra slot over a chestplate, glides with it, and shows both inventories. */
