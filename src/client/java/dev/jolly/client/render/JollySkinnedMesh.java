@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.jolly.JollyMod;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -13,18 +12,18 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * A rigged, vertex-coloured mesh written by blender/rig_krampus.py (assets/jollymod/meshes/NAME.bin, "JMSK"):
+ * A rigged mesh, vertex-coloured from blender/rig_krampus.py (assets/jollymod/meshes/NAME.bin, "JMSK") or textured from blender/rig_jabba.py ("JMSU"):
  * bones (parent, head) and three vertices per triangle, each bound to up to two bones. Posed on the CPU every frame.
  */
 public final class JollySkinnedMesh {
 	public final int[] parent;
 	/** Bone heads (pivots), three floats per bone. */
 	public final float[] heads;
-	private final float[] pos, normal, weight;
+	private final float[] pos, normal, weight, uv;
 	private final int[] color;
 	private final byte[] bone0, bone1;
 
-	private JollySkinnedMesh(int[] parent, float[] heads, float[] pos, float[] normal, int[] color, byte[] bone0, byte[] bone1, float[] weight) {
+	private JollySkinnedMesh(int[] parent, float[] heads, float[] pos, float[] normal, int[] color, byte[] bone0, byte[] bone1, float[] weight, float[] uv) {
 		this.parent = parent;
 		this.heads = heads;
 		this.pos = pos;
@@ -33,13 +32,16 @@ public final class JollySkinnedMesh {
 		this.bone0 = bone0;
 		this.bone1 = bone1;
 		this.weight = weight;
+		this.uv = uv;
 	}
 
 	public static JollySkinnedMesh load(String name) {
 		try (InputStream in = JollySkinnedMesh.class.getResourceAsStream("/assets/jollymod/meshes/" + name + ".bin")) {
 			if (in == null) throw new IllegalStateException("missing");
 			ByteBuffer b = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
-			if (b.getInt() != 0x4B534D4A /* "JMSK" */) throw new IllegalStateException("not a skinned Jolly mesh");
+			int magic = b.getInt();
+			boolean textured = magic == 0x55534D4A; // "JMSU"
+			if (!textured && magic != 0x4B534D4A /* "JMSK" */) throw new IllegalStateException("not a skinned Jolly mesh");
 			int bones = b.getInt();
 			int[] parent = new int[bones];
 			float[] heads = new float[bones * 3];
@@ -49,7 +51,8 @@ public final class JollySkinnedMesh {
 				for (int k = 0; k < 3; k++) heads[i * 3 + k] = b.getFloat();
 			}
 			int n = b.getInt();
-			float[] pos = new float[n * 3], normal = new float[n * 3], weight = new float[n];
+			float[] pos = new float[n * 3], normal = new float[n * 3], weight = new float[n], uv = new float[n * 2];
+			java.util.Arrays.fill(uv, 0.5F);
 			int[] color = new int[n];
 			byte[] bone0 = new byte[n], bone1 = new byte[n];
 			for (int v = 0; v < n; v++) {
@@ -59,12 +62,13 @@ public final class JollySkinnedMesh {
 				bone0[v] = b.get();
 				bone1[v] = b.get();
 				weight[v] = (b.getShort() & 0xFFFF) / 65535F;
+				if (textured) for (int k = 0; k < 2; k++) uv[v * 2 + k] = b.getFloat();
 				if (bone0[v] >= bones || bone1[v] >= bones) throw new IllegalStateException("bad bone index");
 			}
-			return new JollySkinnedMesh(parent, heads, pos, normal, color, bone0, bone1, weight);
+			return new JollySkinnedMesh(parent, heads, pos, normal, color, bone0, bone1, weight, uv);
 		} catch (Exception e) {
 			JollyMod.LOG.error("Could not load the mesh {}", name, e);
-			return new JollySkinnedMesh(new int[0], new float[0], new float[0], new float[0], new int[0], new byte[0], new byte[0], new float[0]);
+			return new JollySkinnedMesh(new int[0], new float[0], new float[0], new float[0], new int[0], new byte[0], new byte[0], new float[0], new float[0]);
 		}
 	}
 
@@ -83,7 +87,7 @@ public final class JollySkinnedMesh {
 	}
 
 	/** Draws the mesh posed by {@link #matrices}. Each triangle goes out as a quad with its last corner doubled. */
-	public void submit(PoseStack pose, SubmitNodeCollector collector, RenderType type, int light, Matrix4f[] bones) {
+	public void submit(PoseStack pose, SubmitNodeCollector collector, RenderType type, int light, int overlay, Matrix4f[] bones) {
 		if (pos.length == 0) return;
 		float[] mats = new float[bones.length * 16];
 		for (int i = 0; i < bones.length; i++) bones[i].get(mats, i * 16);
@@ -93,8 +97,8 @@ public final class JollySkinnedMesh {
 				for (int c = 0; c < 3; c++) skin(tri + c, mats, out, c * 6);
 				for (int k = 0; k < 4; k++) {
 					int c = Math.min(k, 2), v = tri + c, o = c * 6;
-					buf.addVertex(p, out[o], out[o + 1], out[o + 2]).setColor(color[v]).setUv(0.5F, 0.5F)
-						.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, out[o + 3], out[o + 4], out[o + 5]);
+					buf.addVertex(p, out[o], out[o + 1], out[o + 2]).setColor(color[v]).setUv(uv[v * 2], uv[v * 2 + 1])
+						.setOverlay(overlay).setLight(light).setNormal(p, out[o + 3], out[o + 4], out[o + 5]);
 				}
 			}
 		});

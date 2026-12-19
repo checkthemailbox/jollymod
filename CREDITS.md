@@ -24,15 +24,26 @@ They were trimmed and converted to mono Ogg Vorbis for the game (`assets/jollymo
   LibriVox recordings), then pitched down with an echo.
 - Music: "Silent Night" (Franz Xaver Gruber, 1818, public domain), synthesised as a detuned music box.
 
+## Jabba the Hutt
+- Model: [jabba](https://sketchfab.com/3d-models/37185e824e9d4aecbed91ecc4f50ef90) by Theo_Helias, licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: tail bent round to the back, underside flattened, reduced,
+  rigged and its textures joined for the game (`assets/jollymod/meshes/jabba.bin`, made with `blender/rig_jabba.py`).
+- Jabba the Hutt is a Star Wars character and belongs to Lucasfilm. This is a free fan-made mod, not made or endorsed by them.
+  No audio from the films is used.
+
 ## Animal and monster sounds
-Real recordings from [Freesound](https://freesound.org), all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
-(public domain). They were cut, levelled and converted to mono Ogg Vorbis; some were slowed down or sped up
+Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+(public domain), except those marked CC BY, which are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were cut, levelled and converted to mono Ogg Vorbis; some were slowed down or sped up
 (`assets/jollymod/sounds/`).
 
 | Game sound | Source | Author |
 |---|---|---|
 | `penguin/*` | [Pinguin Colony at Gourdin Island](https://freesound.org/people/al.barbosa/sounds/150873/) | al.barbosa |
-| `reindeer/*` | [Reindeer Sound Mating Male Park Japan](https://freesound.org/people/thabigm/sounds/758377/), [Reindeer.mp3](https://freesound.org/people/Stillerzzy/sounds/676278/) | thabigm, Stillerzzy |
+| `reindeer/*` | [Lappi, poroerotus, porot ulos aitauksesta / Lapland, reindeer round-up](https://freesound.org/people/YleArkisto/sounds/250311/) (CC BY), [Bells.wav](https://freesound.org/people/phenoxy/sounds/195447/) (reindeer bells) | YleArkisto, phenoxy |
+| `jabba/ambient*`, `jabba/death` | [Deep monster voice stereo wide w delay](https://freesound.org/people/ambiotrance/sounds/813122/) (CC BY), [Evil monster laugh](https://freesound.org/people/Domarius/sounds/459345/) (CC BY), [[Vocal] jabba the hutt laugh](https://freesound.org/people/waveplaySFX/sounds/511617/) | ambiotrance, Domarius, waveplaySFX |
+| `jabba/hurt*` | [[Vocal] jabba the hutt laugh](https://freesound.org/people/waveplaySFX/sounds/511617/), [Deep Roar Burp.wav](https://freesound.org/people/noahpardo/sounds/345731/) | waveplaySFX, noahpardo |
+| `jabba/spit*` | [Spitting.m4a](https://freesound.org/people/haydenswift_1030/sounds/508387/), [gross monster spitting / belching effect 01](https://freesound.org/people/rubberduck9999/sounds/676316/) | haydenswift_1030, rubberduck9999 |
+| `jabba/crawl*` | [Slime Squish](https://freesound.org/people/qubodup/sounds/442772/), [Slime 28.wav](https://freesound.org/people/Archos/sounds/433839/), [Wet-Slimy-Squishy-Goo footsteps](https://freesound.org/people/Federicoy/sounds/834075/), [Slime attack or movement](https://freesound.org/people/wubitog/sounds/188384/) | qubodup, Archos, Federicoy, wubitog |
 | `christmas_hedgehog/*` | [Angry hedgehog sniffing 1](https://freesound.org/people/fthgurdy/sounds/528183/) | fthgurdy |
 | `candy_cane_walrus/*` (sea lions) | [Lobo Marino Grunendo - Growling Sea Lion](https://freesound.org/people/Diim_1/sounds/849186/), [Sea Lion 1.wav](https://freesound.org/people/nifvimp/sounds/680733/), [Sea Lion 3.wav](https://freesound.org/people/nifvimp/sounds/680735/) | Diim_1, nifvimp |
 | `duck/*` | [Ducks](https://freesound.org/people/D4XX/sounds/607226/) | D4XX |

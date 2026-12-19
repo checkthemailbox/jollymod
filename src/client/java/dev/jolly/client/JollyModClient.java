@@ -67,6 +67,8 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
 		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
+		EntityRendererRegistry.register(JollyRegistry.JABBA, dev.jolly.client.render.JabbaRenderer::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(JollyRegistry.JABBA_MENU, JabbaScreen::new);
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");

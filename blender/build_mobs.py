@@ -819,6 +819,19 @@ def green_apple_seeds(b):
         b.box("root", (x - 0.4, y - 0.2, z), (0.8, 1.6, 2.1), "#8a5f35")
 
 
+def jabba_egg(b):
+    """A big leathery egg sitting in its own slime."""
+    skin, dark, belly, slime = "#4f7a2c", "#2f5a1c", "#b98a3e", "#a9cf6a"
+    for y, h, w in ((1.6, 2, 7.6), (5.6, 6.4, 10.4), (10, 3.2, 8.4), (12.4, 2, 5.6), (13.8, 1, 3)):
+        b.box("root", (0, y, 0), (w, h, w), skin)
+    b.box("root", (0, 0.4, 0), (11.6, 0.8, 11.6), slime)
+    faces(b, 10.4, (-1, 5, 4.4, 4.6, belly), (3.4, 7.4, 1.8, 1.6, dark), (-3.8, 3.2, 1.6, 1.4, dark), (3.2, 3.4, 1, 3.4, slime))
+    for side in (-1, 1):
+        b.box("root", (side * 5.3, 6.6, 1.6), (0.4, 2, 2.4), dark)
+        b.box("root", (side * 5.3, 4, -2), (0.4, 3.6, 1.2), slime)
+    b.box("root", (1, 14.4, 0), (2.4, 0.6, 2.4), slime)
+
+
 def spawn_egg(main, spots):
     def shape(b):
         for y, h, w in ((1, 2, 6), (4.6, 5.6, 9), (8.8, 3.2, 7.6), (11.4, 2.2, 5.4), (13, 1.2, 3)):
@@ -830,14 +843,14 @@ def spawn_egg(main, spots):
 
 
 def items():
-    for shape in (gingerbread_cookie, candy_cane, hot_cocoa, peppermint, gumdrop, frostball, golden_walnut, star_cookie, green_apple, green_apple_seeds):
+    for shape in (gingerbread_cookie, candy_cane, hot_cocoa, peppermint, gumdrop, frostball, golden_walnut, star_cookie, green_apple, green_apple_seeds, jabba_egg):
         b = Build(shape.__name__)
         shape(b)
         block_model(b, "item", "jollymod:item/christmas_item")
     for mob, main, spots in (("penguin", "#23262f", ["#f1f3f5", "#f39a1f"]), ("reindeer", "#8a5a34", ["#d9bd97", "#ff2d20"]),
                              ("christmas_hedgehog", "#2a7636", ["#d8b48a", "#ffd60a", "#ff3b30"]), ("candy_cane_walrus", "#8c6152", [RED, WHITE]),
                              ("gingerbread_man", "#b5702f", [ICING, "#e0312b"]), ("frostbite_snowman", "#eef6fb", ["#35d6ff", "#17181d"]),
-                             ("nutcracker", "#b3191f", [GOLD, "#16161b"]), ("evergrim", "#24692f", BULBS)):
+                             ("nutcracker", "#b3191f", [GOLD, "#16161b"]), ("evergrim", "#24692f", BULBS), ("jabba", "#4f7a2c", ["#b98a3e", "#e8951c"])):
         b = Build(mob + "_spawn_egg")
         spawn_egg(main, spots)(b)
         block_model(b, "item", "jollymod:item/christmas_item")

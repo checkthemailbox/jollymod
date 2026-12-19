@@ -70,7 +70,7 @@ public class KrampusRenderer extends EntityRenderer<Krampus, KrampusRenderer.Sta
 		Quaternionf[] rotation = poser.pose(s.state, s.walk, s.speed, s.stateAge, s.ageInTicks, s.headYaw, s.headPitch);
 		pose.translate(0, poser.lift, 0);
 		Matrix4f[] bones = MESH.matrices(rotation);
-		MESH.submit(pose, collector, RenderTypes.entityCutout(TEXTURE), s.lightCoords, bones);
+		MESH.submit(pose, collector, RenderTypes.entityCutout(TEXTURE), s.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, bones);
 		pose.mulPose(bones.length > KrampusPose.HEAD ? bones[KrampusPose.HEAD] : new Matrix4f()); // the eyes move with his head
 		collector.submitCustomGeometry(pose, RenderTypes.eyes(EYES), (p, buf) -> {
 			for (Vector3f e : new Vector3f[] {EYE_L, EYE_R}) {

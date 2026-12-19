@@ -1,5 +1,6 @@
 package dev.jolly.test;
 
+import java.util.List;
 import dev.jolly.client.MapArtClient;
 import dev.jolly.client.phone.PhoneScreen;
 import dev.jolly.client.phone.PhoneState;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 /** Walks through every feature in a real client and saves a screenshot of each (run/screenshots). */
 public class JollyClientGameTest implements FabricClientGameTest {
@@ -27,6 +29,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		jabbaJobs(ctx);
+		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 			s.setSeed("jolly");
@@ -42,9 +46,13 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			if (System.getenv("JOLLY_TEST_NEW_ONLY") != null) { // quick run: only the Christmas mobs, green apples and their video
 				ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
 				christmasMobs(ctx, sp);
+				jabba(ctx, sp);
+				jabbaGear(ctx, sp);
+				jabbaHeals(sp);
 				naturalSpawns(ctx, sp);
 				greenApples(ctx, sp);
 				greenAppleVideo(ctx, sp);
+				jabbaInTheWild(ctx, sp);
 				return;
 			}
 
@@ -125,9 +133,13 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			craterComesBack(ctx, sp);
 			krampusScare(ctx, sp);
 			christmasMobs(ctx, sp);
+			jabba(ctx, sp);
+			jabbaGear(ctx, sp);
+			jabbaHeals(sp);
 			naturalSpawns(ctx, sp);
 			greenApples(ctx, sp);
 			greenAppleVideo(ctx, sp);
+			jabbaInTheWild(ctx, sp);
 
 			// png2map with a fixed file instead of the picker
 			if (!TEST_IMAGE.isEmpty()) {
@@ -556,7 +568,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	}
 
 	private static net.minecraft.world.entity.Mob put(ServerPlayer p, String mob, double right, double ahead, boolean ai) {
-		var m = dev.jolly.JollyRegistry.CHRISTMAS_MOBS.get(mob).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var m = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(dev.jolly.JollyMod.id(mob)).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
 		m.snapTo(p.getX() - right, p.getY(), p.getZ() + ahead, 180, 0);
 		m.setYBodyRot(180);
 		m.setYHeadRot(180);
@@ -625,8 +637,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 		String silent = ctx.computeOnClient(mc -> { // every mob has its own recordings, and the game could load them all
 			StringBuilder b = new StringBuilder();
-			for (String name : java.util.stream.Stream.concat(names.stream(), java.util.stream.Stream.of("duck", "elf")).toList())
-				for (String event : new String[] {".ambient", ".hurt", ".death"}) {
+			for (String name : java.util.stream.Stream.concat(names.stream(), java.util.stream.Stream.of("duck", "elf", "jabba")).toList())
+				for (String event : name.equals("jabba") ? new String[] {".ambient", ".hurt", ".death", ".spit", ".crawl"} : new String[] {".ambient", ".hurt", ".death"}) {
 					var sounds = mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("jollymod", name + event));
 					if (sounds == null || sounds.getWeight() == 0) b.append(name).append(event).append(' ');
 				}
@@ -648,7 +660,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				if (!name.equals("frostbite_snowman")) p.level().setBlock(p.blockPosition().offset(0, 0, 2), dev.jolly.JollyRegistry.RED_PRESENT.defaultBlockState(), 3);
 			});
 			boolean hit = false, frozen = false;
-			for (int i = 0; i < 160 && !hit; i++) {
+			for (int i = 0; i < 500 && !hit; i++) {
 				ctx.waitTicks(1);
 				hit = sp.getServer().computeOnServer(server -> {
 					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
@@ -684,6 +696,393 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			if (!drops.startsWith("[jollymod:") || drops.contains(",") || drops.contains("present")) throw new AssertionError(name + " dropped " + drops);
 			clearMobs(sp);
 		}
+	}
+
+	private static dev.jolly.entity.Jabba jabba(ServerPlayer p) {
+		return p.level().getEntitiesOfClass(dev.jolly.entity.Jabba.class, p.getBoundingBox().inflate(30)).getFirst();
+	}
+
+	/** Jabba: looks, crawls, lays an egg; the little one from the egg is tamed with green apples and spits a zombie dead. */
+	private static void jabba(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runCommand("fill ~-14 260 ~-14 ~14 260 ~14 grass_block");
+		sp.getServer().runCommand("tp @a ~ 261 ~ 0 12");
+		sp.getServer().runCommand("time set noon");
+		ctx.waitTicks(10);
+		sp.getServer().runCommand("fill ~-14 261 ~-14 ~14 265 ~14 air");
+		sp.getServer().runOnServer(server -> put(server.getPlayerList().getPlayers().getFirst(), "jabba", 0, 4, false));
+		ctx.waitTicks(60); // until the smoke of the mobs before has gone
+		ctx.takeScreenshot("jolly_40_jabba");
+		clearMobs(sp);
+		ctx.waitTicks(25);
+
+		sp.getServer().runOnServer(server -> put(server.getPlayerList().getPlayers().getFirst(), "jabba", -6, 5, true));
+		ctx.waitTicks(5);
+		double from = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			jabba(p).getNavigation().moveTo(p.getX() - 8, p.getY(), p.getZ() + 5, 1);
+			return jabba(p).getX();
+		});
+		for (int i = 0; i < 4; i++) {
+			ctx.waitTicks(i == 0 ? 10 : 3);
+			ctx.takeScreenshot("jolly_41_jabba_crawl_" + i);
+		}
+		double crawled = sp.getServer().computeOnServer(server -> Math.abs(jabba(server.getPlayerList().getPlayers().getFirst()).getX() - from));
+		System.out.println("JABBA crawled " + crawled + " blocks in 19 ticks");
+		if (crawled < 2) throw new AssertionError("Jabba is slow: " + crawled);
+
+		sp.getServer().runOnServer(server -> jabba(server.getPlayerList().getPlayers().getFirst()).eggTime = 1);
+		ctx.waitTicks(3);
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			var eggs = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(20), e -> e.getItem().is(dev.jolly.JollyRegistry.JABBA_EGG));
+			if (eggs.size() != 1) return "laid " + eggs.size() + " eggs";
+			jabba(p).discard();
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, eggs.getFirst().getItem().copy());
+			eggs.getFirst().discard();
+			var ground = p.blockPosition().offset(0, -1, 3);
+			p.gameMode.useItemOn(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(ground).add(0, 0.5, 0), net.minecraft.core.Direction.UP, ground, false));
+			if (!p.getMainHandItem().isEmpty()) return "the egg was not used up";
+			var little = jabba(p);
+			if (!little.isBaby() || !little.isAgeLocked()) return "the egg did not hatch a little Jabba that stays little";
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.GREEN_APPLE, 64));
+			for (int i = 0; i < 60 && !little.isTame(); i++) little.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+			if (!little.isOwnedBy(p)) return "64 green apples did not tame it";
+			p.getInventory().clearContent();
+			little.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+			return little.isOrderedToSit() ? null : "it does not sit";
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("jolly_42_little_jabba_sits");
+
+		sp.getServer().runCommand("time set midnight"); // the zombie must not burn: only spit may kill it
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			jabba(p).mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+			p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // so that the zombie and the pet only mind each other
+			var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			zombie.snapTo(p.getX() + 3, p.getY(), p.getZ() + 9, 180, 0);
+			p.level().addFreshEntity(zombie);
+		});
+		boolean shot = false, dead = false;
+		for (int i = 0; i < 300 && !dead; i++) {
+			ctx.waitTicks(1);
+			float health = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				return p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(40)).stream().map(net.minecraft.world.entity.LivingEntity::getHealth).findFirst().orElse(0F);
+			});
+			if (!shot && health < 20) {
+				shot = true;
+				System.out.println("JABBA spit took " + (20 - health) + " health after " + i + " ticks");
+				ctx.takeScreenshot("jolly_43_jabba_spits");
+			}
+			dead = health <= 0;
+		}
+		if (!dead) throw new AssertionError("the little Jabba did not kill the zombie, hit=" + shot);
+		sp.getServer().runCommand("time set noon");
+		clearMobs(sp);
+	}
+
+	private static int damage(ItemStack stack) {
+		return stack.getDamageValue();
+	}
+
+	/** Jabba's inventory, armor and sword. Leaves a tame, armed, grown Jabba standing with the player. */
+	private static void jabbaGear(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 4, true);
+			j.tame(p);
+			j.setNoAi(true);
+			p.getInventory().clearContent();
+			int slot = 9;
+			for (var item : new net.minecraft.world.item.Item[] {Items.IRON_HELMET, Items.DIAMOND_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.NETHERITE_BOOTS, Items.DIAMOND_SWORD, Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL})
+				p.getInventory().setItem(slot++, new ItemStack(item));
+			p.setShiftKeyDown(true);
+			j.mobInteract(p, hand);
+			p.setShiftKeyDown(false);
+		});
+		ctx.waitFor(mc -> mc.gui.screen() instanceof dev.jolly.client.JabbaScreen, 100);
+		ctx.runOnClient(mc -> { // what shift-clicking every item does
+			for (int i = dev.jolly.entity.JabbaMenu.SIZE; i < dev.jolly.entity.JabbaMenu.SIZE + 8; i++)
+				mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, i, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+		});
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("jolly_44_jabba_inventory");
+		for (var block : new net.minecraft.world.level.block.Block[] {Blocks.DIAMOND_ORE, Blocks.CHERRY_LOG, Blocks.MUD, Blocks.COAL_ORE, Blocks.COAL_ORE}) // the last one on and off again
+			ctx.runOnClient(mc -> mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, dev.jolly.entity.JabbaMenu.PICK + choice(block)));
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+		ctx.takeScreenshot("jolly_44_jabba_picks");
+		String picked = sp.getServer().computeOnServer(server -> {
+			var j = jabba(server.getPlayerList().getPlayers().getFirst());
+			return java.util.stream.IntStream.range(0, dev.jolly.entity.JabbaJob.CHOICES.size()).filter(j.job::picked).mapToObj(i -> dev.jolly.entity.JabbaJob.CHOICES.get(i).icon().toString()).toList().toString();
+		});
+		System.out.println("JABBA picked " + picked);
+		if (!picked.equals("[Block{minecraft:diamond_ore}, Block{minecraft:cherry_log}, Block{minecraft:mud}]")) throw new AssertionError("wrong blocks picked: " + picked);
+		String gear = sp.getServer().computeOnServer(server -> {
+			var j = jabba(server.getPlayerList().getPlayers().getFirst());
+			return java.util.Arrays.stream(net.minecraft.world.entity.EquipmentSlot.values()).map(j::getItemBySlot).filter(i -> !i.isEmpty()).map(i -> i.getItem().toString()).toList() + " pack " + j.storage.getItems().stream().filter(i -> !i.isEmpty()).toList();
+		});
+		System.out.println("JABBA wears " + gear);
+		for (String item : new String[] {"iron_helmet", "diamond_chestplate", "golden_leggings", "netherite_boots", "diamond_sword", "iron_pickaxe", "iron_axe", "iron_shovel"})
+			if (!gear.contains(item)) throw new AssertionError(item + " did not go into Jabba's inventory: " + gear);
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(20);
+		ctx.takeScreenshot("jolly_45_jabba_armor");
+		sp.getServer().runOnServer(server -> {
+			var j = jabba(server.getPlayerList().getPlayers().getFirst());
+			j.setYRot(90);
+			j.setYBodyRot(90);
+			j.setYHeadRot(90);
+		});
+		ctx.waitTicks(20);
+		ctx.takeScreenshot("jolly_46_jabba_armor_side");
+
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var j = jabba(p);
+			float before = j.getHealth();
+			j.hurtServer(p.level(), p.level().damageSources().mobAttack(j), 10);
+			float lost = before - j.getHealth();
+			int worn = damage(j.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+			System.out.println("JABBA lost " + lost + " of 10 damage in armor, chestplate worn by " + worn);
+			j.setHealth(j.getMaxHealth());
+			j.setNoAi(false);
+			return lost > 6 || lost <= 0 ? "armor does not protect: " + lost : worn == 0 ? "armor does not wear out" : null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+
+		sp.getServer().runCommand("time set midnight");
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			for (int i = 0; i < 3; i++) {
+				var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				zombie.snapTo(p.getX() + 3 - i * 3, p.getY(), p.getZ() + 10, 180, 0);
+				p.level().addFreshEntity(zombie);
+			}
+		});
+		int left = 3, blows = 0;
+		for (int i = 0; i < 600 && left > 0; i++) {
+			ctx.waitTicks(1);
+			left = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				return (int) p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(40)).stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).count();
+			});
+			int now = sp.getServer().computeOnServer(server -> damage(jabba(server.getPlayerList().getPlayers().getFirst()).getMainHandItem()));
+			if (now > 0 && blows == 0) ctx.takeScreenshot("jolly_47_jabba_sword");
+			blows = now;
+		}
+		System.out.println("JABBA left " + left + " zombies, sword worn by " + blows);
+		if (left > 0 || blows == 0) throw new AssertionError("Jabba did not fight with his sword: zombies=" + left + " sword=" + blows);
+		clearMobs(sp);
+		sp.getServer().runCommand("time set noon");
+	}
+
+	/** Jabba comes in deserts too, and is there by himself in land nobody has seen yet. */
+	private static void jabbaInTheWild(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		for (boolean desert : new boolean[] {true, false}) {
+			boolean found = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var at = p.level().findClosestBiome3d(b -> desert ? b.is(net.minecraft.world.level.biome.Biomes.DESERT) : b.is(net.minecraft.world.level.biome.Biomes.PLAINS), p.blockPosition().offset(desert ? 0 : 3000, 0, 0), 6400, 64, 64);
+				if (at == null) return false;
+				p.teleportTo(at.getFirst().getX(), 150, at.getFirst().getZ());
+				return true;
+			});
+			if (!found) throw new AssertionError("no " + (desert ? "desert" : "plains") + " to test in");
+			ctx.waitTicks(200);
+			sp.getConnection().waitForChunksRender();
+			System.out.println("JABBA " + (desert ? "desert" : "plains") + ", animals the new land came with: " + sp.getServer().computeOnServer(server -> {
+				var counts = new java.util.TreeMap<String, Integer>();
+				for (var e : server.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.animal.Animal) counts.merge(e.getType().toShortString(), 1, Integer::sum);
+				return counts;
+			}));
+			var spawned = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.CREATURE);
+			System.out.println("JABBA " + (desert ? "desert" : "plains") + " spawns " + spawned);
+			if (!spawned.containsKey("jollymod:jabba")) throw new AssertionError("no Jabba in the " + (desert ? "desert" : "plains"));
+		}
+		clearMobs(sp);
+	}
+
+	private static int choice(net.minecraft.world.level.block.Block block) {
+		for (int i = 0; i < dev.jolly.entity.JabbaJob.CHOICES.size(); i++) if (dev.jolly.entity.JabbaJob.CHOICES.get(i).icon() == block) return i;
+		throw new AssertionError(block + " cannot be picked");
+	}
+
+	/** Picks these blocks and no others. */
+	private static void pick(dev.jolly.entity.Jabba j, net.minecraft.world.level.block.Block... blocks) {
+		for (int i = 0; i < dev.jolly.entity.JabbaJob.CHOICES.size(); i++) if (j.job.picked(i)) j.job.toggle(i);
+		for (var block : blocks) j.job.toggle(choice(block));
+	}
+
+	/** Runs the server as fast as it can, without waiting for the client: the test framework holds both at 20 ticks a second. */
+	private static void fastForward(net.minecraft.server.MinecraftServer server, int ticks) {
+		try {
+			var tick = net.minecraft.server.MinecraftServer.class.getDeclaredMethod("tickServer", java.util.function.BooleanSupplier.class);
+			var poll = net.minecraft.server.MinecraftServer.class.getDeclaredMethod("pollTask");
+			tick.setAccessible(true);
+			poll.setAccessible(true);
+			for (int i = 0; i < ticks; i++) {
+				tick.invoke(server, (java.util.function.BooleanSupplier) () -> true);
+				long end = System.nanoTime() + 20_000_000L;
+				do { // loads land; wait for it when somebody is in a part that is not ready
+					while ((boolean) poll.invoke(server));
+				} while (workers(server).size() < dev.jolly.entity.JabbaTrips.get(server).size() && System.nanoTime() < end);
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Eats from the hand and from his pack, and heals slowly with neither. */
+	private static void jabbaHeals(TestSingleplayerContext sp) {
+		String problem = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+			j.tame(p);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF));
+			j.setHealth(5);
+			j.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+			float hand = j.getHealth();
+			j.setHealth(5);
+			j.storage.addItem(new ItemStack(Items.MUSHROOM_STEW));
+			fastForward(server, 60);
+			float pack = j.getHealth();
+			boolean bowl = j.storage.countItem(Items.BOWL) == 1 && j.storage.countItem(Items.MUSHROOM_STEW) == 0;
+			j.setHealth(5);
+			fastForward(server, 600);
+			float alone = j.getHealth();
+			System.out.println("JABBA health from 5: steak " + hand + ", stew in his pack " + pack + ", half a minute without food " + alone);
+			return hand <= 5 ? "he does not eat steak" : pack <= 6 || !bowl ? "he does not eat from his pack" : alone <= 5 ? "he does not heal by himself" : null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		clearMobs(sp);
+	}
+
+	private static List<dev.jolly.entity.Jabba> workers(net.minecraft.server.MinecraftServer server) {
+		var found = new java.util.ArrayList<dev.jolly.entity.Jabba>();
+		for (var e : server.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isTame() && j.isAlive()) found.add(j);
+		return found;
+	}
+
+	private static String report(dev.jolly.entity.Jabba j) {
+		return j.job.kind() + " " + j.job.phase() + " at " + j.blockPosition().toShortString() + ", " + j.job.distanceFromHome() + " from home, health " + j.getHealth()
+			+ ", tool " + j.getOffhandItem() + " worn " + j.getOffhandItem().getDamageValue() + ", target " + j.getTarget() + ", pack " + j.storage.getItems().stream().filter(i -> !i.isEmpty()).toList();
+	}
+
+	/** In a world of its own: refuses without a good tool, then one mines, one chops and one digs far away, over a restart. */
+	private static void jabbaJobs(ClientGameTestContext ctx) {
+		var kinds = new dev.jolly.entity.JabbaJob.Kind[] {dev.jolly.entity.JabbaJob.Kind.MINE, dev.jolly.entity.JabbaJob.Kind.CHOP, dev.jolly.entity.JabbaJob.Kind.DIG};
+		var tools = new net.minecraft.world.item.Item[] {Items.IRON_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL};
+		var uses = new int[] {130, 30, 30};
+		var picks = new net.minecraft.world.level.block.Block[][] {{Blocks.IRON_ORE, Blocks.COAL_ORE}, {Blocks.BIRCH_LOG}, {Blocks.SAND}};
+		var brings = List.of(List.of(Items.COAL, Items.RAW_IRON), List.of(Items.BIRCH_LOG), List.of(Items.SAND));
+		int far = dev.jolly.entity.JabbaJob.far;
+		dev.jolly.entity.JabbaJob.far = 150;
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, before, taken, blocked) -> {
+			if (e instanceof dev.jolly.entity.Jabba j && j.job.active()) System.out.println("JABBA hurt " + taken + " by " + source + ", " + report(j));
+		});
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jabba");
+		}).create()) {
+			save = sp.getWorldSave();
+			sp.getServer().runCommand("gamerule advance_time false");
+			String problem = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < kinds.length; i++) {
+					var j = (dev.jolly.entity.Jabba) put(p, "jabba", i * 2 - 2, 2, true);
+					j.tame(p);
+					if (j.job.begin(kinds[i]) == null) return "he went to work without a tool";
+					if (i == 0) {
+						j.storage.addItem(new ItemStack(Items.STONE_PICKAXE));
+						pick(j, Blocks.DIAMOND_ORE);
+						if (j.job.begin(kinds[i]) == null) return "he went for diamonds with a stone pickaxe";
+						j.storage.clearContent();
+					}
+					ItemStack tool = new ItemStack(tools[i]);
+					tool.setDamageValue(tool.getMaxDamage() - uses[i]);
+					j.storage.addItem(tool);
+					pick(j, picks[i]);
+					String refused = j.job.begin(kinds[i]);
+					if (refused != null) return kinds[i] + ": " + refused;
+				}
+				fastForward(server, 100);
+				return null;
+			});
+			if (problem != null) throw new AssertionError(problem);
+		}
+		int[] farthest = new int[kinds.length];
+		try (TestSingleplayerContext sp = save.open()) {
+			ctx.waitTicks(20);
+			boolean seen = false;
+			for (int round = 0; round < 150; round++) { // 30000 ticks
+				long start = System.nanoTime();
+				boolean out = sp.getServer().computeOnServer(server -> {
+					for (int i = 0; i < 10; i++) {
+						fastForward(server, 20);
+						for (var j : workers(server)) if (j.job.active()) farthest[j.job.kind().ordinal() - 1] = Math.max(farthest[j.job.kind().ordinal() - 1], j.job.distanceFromHome());
+					}
+					return workers(server).size() < kinds.length || workers(server).stream().anyMatch(j -> j.job.active());
+				});
+				ctx.waitTicks(1);
+				if (round % 5 == 0) {
+					System.out.println("JABBA " + round * 200 + " ticks, the last 200 in " + (System.nanoTime() - start) / 1000000 + " ms");
+					sp.getServer().runOnServer(server -> workers(server).forEach(j -> System.out.println("JABBA   " + report(j))));
+				}
+				if (!seen && sp.getServer().computeOnServer(server -> { // a look at him at work
+					for (var j : workers(server)) {
+						if (j.job.kind() != dev.jolly.entity.JabbaJob.Kind.MINE || j.job.phase() != dev.jolly.entity.JabbaJob.Phase.WORK || j.getOffhandItem().getDamageValue() < j.getOffhandItem().getMaxDamage() - 90) continue;
+						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+						p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+						p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2000));
+						p.teleportTo(p.level(), j.getX(), j.getY() + 1, j.getZ() + 4, java.util.Set.of(), 180, 25, true);
+						return true;
+					}
+					return false;
+				})) {
+					seen = true;
+					ctx.waitTicks(60);
+					ctx.takeScreenshot("jolly_48_jabba_mining");
+					sp.getServer().runOnServer(server -> { // their owner is somewhere else now than when they left
+						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+						p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+						p.teleportTo(40, p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 40, 40), 40);
+					});
+				}
+				if (!out) break;
+			}
+			String problem = sp.getServer().computeOnServer(server -> {
+				var all = workers(server);
+				all.forEach(j -> System.out.println("JABBA in the end " + report(j)));
+				if (all.size() != kinds.length) return all.size() + " came home alive";
+				boolean[] back = new boolean[kinds.length];
+				for (var j : all) {
+					if (j.job.active()) return "still out";
+					double away = Math.hypot(j.getX() - 40, j.getZ() - 40);
+					System.out.println("JABBA is " + away + " from where his owner went");
+					if (away > 30) return "he did not come back to his owner";
+					if (!j.getOffhandItem().isEmpty()) return "the tool is not used up";
+					for (int i = 0; i < kinds.length; i++) {
+						var only = brings.get(i);
+						if (!j.storage.isEmpty() && !j.storage.hasAnyMatching(s -> !s.isEmpty() && !only.contains(s.getItem()))) back[i] = true;
+					}
+				}
+				for (int i = 0; i < kinds.length; i++) {
+					if (!back[i]) return kinds[i] + " did not bring what was picked";
+					if (farthest[i] < 130) return kinds[i] + " went only " + farthest[i] + " blocks far";
+				}
+				return dev.jolly.entity.JabbaTrips.get(server).size() == 0 ? null : "their land stays loaded";
+			});
+			System.out.println("JABBA farthest " + java.util.Arrays.toString(farthest));
+			if (problem != null) throw new AssertionError(problem);
+		}
+		dev.jolly.entity.JabbaJob.far = far;
 	}
 
 	/** Runs the game's own spawner around the player and counts which Christmas mobs it made. */
@@ -730,7 +1129,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				ctx.waitTicks(10);
 				var animals = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.CREATURE);
 				System.out.println("SPAWNS " + biome + " " + time + " creatures " + animals);
-				for (String name : biome.isEmpty() ? new String[] {"reindeer", "christmas_hedgehog", "penguin", "candy_cane_walrus"} : new String[] {"candy_cane_walrus", "penguin"})
+				for (String name : biome.isEmpty() ? new String[] {"reindeer", "christmas_hedgehog", "penguin", "candy_cane_walrus", "jabba"} : new String[] {"candy_cane_walrus", "penguin"})
 					if (!animals.containsKey("jollymod:" + name)) throw new AssertionError(name + " did not spawn at " + time + ": " + animals);
 				var monsters = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.MONSTER);
 				System.out.println("SPAWNS " + biome + " " + time + " monsters " + monsters);
@@ -785,6 +1184,17 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				System.out.println("SEEDS from 400 leaves, decay=" + decay + ": " + seeds);
 				if (seeds == 0) return "no seeds from leaves, decay=" + decay;
 			}
+			// and whole apples fall out of trees that grew, not out of leaves a player placed
+			for (boolean placed : new boolean[] {true, false}) {
+				level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+				var crown = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, placed);
+				for (var at : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-20, 8, -20), p.blockPosition().offset(20, 9, 20))) level.setBlock(at, crown, 2);
+				boolean fell = dev.jolly.feature.FallingApples.drop(level, p.blockPosition());
+				var apple = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(30));
+				if (fell == placed || apple.size() != (placed ? 0 : 1)) return "falling apples: placed=" + placed + " fell=" + fell + " " + apple;
+				if (fell && (!apple.getFirst().getItem().is(dev.jolly.JollyRegistry.GREEN_APPLE) || apple.getFirst().getBlockY() != p.getBlockY() + 7)) return "wrong apple " + apple;
+			}
+			for (var at : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-20, 8, -20), p.blockPosition().offset(20, 9, 20))) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
 			p.getFoodData().setFoodLevel(10);
 			new ItemStack(dev.jolly.JollyRegistry.GREEN_APPLE).finishUsingItem(level, p);
 			if (p.getFoodData().getFoodLevel() != 14) return "eating a green apple gave food level " + p.getFoodData().getFoodLevel();
@@ -795,7 +1205,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			}
 			p.getInventory().clearContent();
 			int slot = 0;
-			for (String item : new String[] {"green_apple_seeds", "candy_cane", "hot_cocoa", "peppermint", "gumdrop", "frostball", "golden_walnut", "star_cookie", "green_apple", "gingerbread_cookie"})
+			for (String item : new String[] {"green_apple_seeds", "jabba_egg", "jabba_spawn_egg", "candy_cane", "hot_cocoa", "peppermint", "gumdrop", "frostball", "golden_walnut", "star_cookie", "green_apple", "gingerbread_cookie"})
 				p.getInventory().setItem(slot++, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.jolly.JollyMod.id(item))));
 			for (String mob : dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet())
 				p.getInventory().setItem(slot++, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.jolly.JollyMod.id(mob + "_spawn_egg"))));

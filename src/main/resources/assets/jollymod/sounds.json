@@ -408,5 +408,72 @@
         "name": "jollymod:evergrim/death"
       }
     ]
+  },
+  "jabba.ambient": {
+    "subtitle": "subtitles.jollymod.jabba.ambient",
+    "sounds": [
+      {
+        "name": "jollymod:jabba/ambient1"
+      },
+      {
+        "name": "jollymod:jabba/ambient2"
+      },
+      {
+        "name": "jollymod:jabba/ambient3"
+      },
+      {
+        "name": "jollymod:jabba/ambient4"
+      },
+      {
+        "name": "jollymod:jabba/ambient5"
+      }
+    ]
+  },
+  "jabba.hurt": {
+    "subtitle": "subtitles.jollymod.jabba.hurt",
+    "sounds": [
+      {
+        "name": "jollymod:jabba/hurt1"
+      },
+      {
+        "name": "jollymod:jabba/hurt2"
+      }
+    ]
+  },
+  "jabba.death": {
+    "subtitle": "subtitles.jollymod.jabba.death",
+    "sounds": [
+      {
+        "name": "jollymod:jabba/death"
+      }
+    ]
+  },
+  "jabba.spit": {
+    "subtitle": "subtitles.jollymod.jabba.spit",
+    "sounds": [
+      {
+        "name": "jollymod:jabba/spit1"
+      },
+      {
+        "name": "jollymod:jabba/spit2"
+      }
+    ]
+  },
+  "jabba.crawl": {
+    "subtitle": "subtitles.jollymod.jabba.crawl",
+    "sounds": [
+      {
+        "name": "jollymod:jabba/crawl1"
+      },
+      {
+        "name": "jollymod:jabba/crawl2"
+      },
+      {
+        "name": "jollymod:jabba/crawl3"
+      },
+      {
+        "name": "jollymod:jabba/crawl4"
+      }
+    ]
   }
 }

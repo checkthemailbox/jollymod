@@ -99,9 +99,21 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 | Nutcracker | Sabre | Golden Walnut (Absorption) |
 | Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
 
+### Jabba the Hutt
+- Lives where sheep or pigs live, and in deserts. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
+- Use a Jabba Egg on the ground to hatch a little Jabba, which stays little.
+- Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. Two grown tame ones fed with green apples make an egg.
+- Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. The spit does not hurt you or your other pets.
+- **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. Armor, weapons and tools wear out like yours. If he dies, he drops everything.
+- **Health:** hurt ones eat any food you hand them, eat food from their own pack, and slowly heal by themselves without any (1 health every 4 seconds).
+- **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. He comes back to you, wherever you are then, when his tools are used up, his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If you are offline or in another dimension, he waits where he started.
+- **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. With none picked he takes any ore, tree or sand, gravel, clay and mud.
+- He only works in the Overworld, and 8 Jabbas can be out at once on a server.
+
 ### Green apples
 - Leaves of any tree sometimes drop Green Apple Seeds (5%), both when you break them and when they decay. Plant the seeds on farmland.
 - The plant grows in three stages. A fully grown one gives 5 green apples and 1 or 2 seeds; breaking it early gives the seed back. Bone meal works.
+- Whole green apples fall out of trees near you now and then, and leaves sometimes drop one (2%).
 - Green apples can be eaten, like red ones.
 - When a player says "Green Apple" in chat, a 36-second video plays full screen for everyone with the mod who sees the message. Press Enter to skip it. If you have a menu open, it waits until you close it.
 
@@ -139,7 +151,7 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, green apples and their video.
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, or `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone.
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
@@ -148,4 +160,6 @@ The Christmas animals and monsters, their drops and the green apple plant are bu
 ```bash
 blender --background blender/jolly_models.blend --python blender/build_mobs.py
 ```
+Jabba is a downloaded model (see `CREDITS.md`), bent, reduced and rigged by `blender/rig_jabba.py`.
+
 The phone, the TV, the duck, the elf, the graphics card and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

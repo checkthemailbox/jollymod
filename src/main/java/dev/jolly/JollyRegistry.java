@@ -4,6 +4,7 @@ import dev.jolly.entity.ChristmasAnimal;
 import dev.jolly.entity.ChristmasMonster;
 import dev.jolly.entity.Duck;
 import dev.jolly.entity.Elf;
+import dev.jolly.entity.Jabba;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
@@ -75,6 +76,10 @@ public final class JollyRegistry {
 	public static EntityType<Elf> ELF;
 	public static EntityType<dev.jolly.entity.Nuke> NUKE;
 	public static EntityType<dev.jolly.entity.Krampus> KRAMPUS;
+	public static EntityType<Jabba> JABBA;
+	public static Item JABBA_EGG;
+	public static net.minecraft.world.inventory.MenuType<dev.jolly.entity.JabbaMenu> JABBA_MENU;
+	public static SoundEvent JABBA_AMBIENT, JABBA_HURT, JABBA_DEATH, JABBA_SPIT, JABBA_CRAWL;
 	public static SoundEvent KRAMPUS_MUSIC, KRAMPUS_VOICE, DUCK_AMBIENT, DUCK_HURT, DUCK_DEATH;
 	/** Carried by ducks. Repairs any damageable item in an anvil (see ItemStackRepairMixin). */
 	public static Item GPU;
@@ -195,9 +200,23 @@ public final class JollyRegistry {
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> { // any leaves, broken by hand or decaying: both use the block's loot table
 			String path = key.identifier().getPath();
 			if (path.startsWith("blocks/") && path.endsWith("_leaves"))
-				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE_SEEDS)).when(LootItemRandomChanceCondition.randomChance(0.05F)));
+				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE_SEEDS)).when(LootItemRandomChanceCondition.randomChance(0.05F)))
+					.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE)).when(LootItemRandomChanceCondition.randomChance(0.02F)));
 		});
 		CHRISTMAS_MOBS.forEach((name, type) -> item(name + "_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(type)));
+
+		JABBA_AMBIENT = sound("jabba.ambient");
+		JABBA_HURT = sound("jabba.hurt");
+		JABBA_DEATH = sound("jabba.death");
+		JABBA_SPIT = sound("jabba.spit");
+		JABBA_CRAWL = sound("jabba.crawl");
+		JABBA = mob("jabba", Jabba::new, 0.95F, 1.6F);
+		FabricDefaultAttributeRegistry.register(JABBA, Jabba.createAttributes());
+		SpawnPlacements.register(JABBA, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
+		BiomeModifications.addSpawn(land.or(BiomeSelectors.includeByKey(Biomes.DESERT)), MobCategory.CREATURE, JABBA, 8, 1, 2);
+		JABBA_MENU = Registry.register(BuiltInRegistries.MENU, JollyMod.id("jabba"), new net.minecraft.world.inventory.MenuType<>(dev.jolly.entity.JabbaMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+		JABBA_EGG = item("jabba_egg", Jabba.Egg::new, new Item.Properties().stacksTo(16));
+		item("jabba_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(JABBA));
 	}
 
 	public static void register() {
