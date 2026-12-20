@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DBD",
+    "PTP",
+    "DBD"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "B": "minecraft:blaze_rod",
+    "P": "minecraft:ender_pearl",
+    "T": "jollymod:turbo_engine"
+  },
+  "result": {
+    "id": "jollymod:v12_engine",
+    "count": 1
+  }
+}

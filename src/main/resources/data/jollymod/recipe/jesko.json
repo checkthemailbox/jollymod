@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "IEI",
+    "WXW"
+  ],
+  "key": {
+    "W": "jollymod:wheel",
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "E": "jollymod:v12_engine",
+    "X": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "jollymod:jesko",
+    "count": 1
+  }
+}

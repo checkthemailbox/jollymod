@@ -62,7 +62,7 @@ public class PhoneScreen extends Screen {
 	public PhoneScreen() {
 		super(Component.literal("JollyPhone"));
 		grid = List.of(new PeopleApp(), new TeleportApp(), new SantaApp(), new WeatherApp(), new ClockApp(), new MapsApp(),
-			new PhotosApp(), new CalculatorApp(), new NotesApp(), new dev.jolly.client.phone.apps.JabbaApp(), new dev.jolly.client.phone.apps.JabbaCamApp(), new dev.jolly.client.phone.apps.JabbaBagApp());
+			new PhotosApp(), new CalculatorApp(), new NotesApp(), new dev.jolly.client.phone.apps.JabbaApp(), new dev.jolly.client.phone.apps.JabbaCamApp(), new dev.jolly.client.phone.apps.JabbaBagApp(), new dev.jolly.client.phone.apps.RoadsideApp());
 		dock = List.of(new MessagesApp(), new BrowserApp(), new CameraApp(), new SettingsApp());
 		grid.forEach(a -> a.attach(this));
 		dock.forEach(a -> a.attach(this));

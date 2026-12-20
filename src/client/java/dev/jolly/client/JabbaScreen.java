@@ -134,7 +134,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 			case WORK -> "Working";
 			case BUILDING -> "Building";
 			default -> "Coming home";
-		} + ", " + menu.job.get(2) + " blocks away";
+		} + ", " + dev.jolly.entity.JabbaMenu.distanceText(menu.job.get(2)) + " away";
 		g.text(font, doing, 8, 60, 0xFF404040, false);
 		for (int i = 1; i < GROUPS.length; i++) g.text(font, GROUPS[i], PANEL, groupY[i], 0xFF404040, false);
 		boolean any = IntStream.range(0, JabbaJob.CHOICES.size()).anyMatch(menu::picked);

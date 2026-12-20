@@ -33,7 +33,12 @@ import java.util.Random;
  * (each box gets its own patch with light per-pixel noise and darker edges so it reads as "Minecraft").
  */
 public final class JollyModel {
-	public record Part(String name, String parent, float[] pivot, float[] rot, float[] size, int color, boolean glow, int u, int v) {}
+	/** alpha: 255 unless the colour was given as "#rrggbbaa", which marks glass: clear but for a few glints (see paintGlass). */
+	public record Part(String name, String parent, float[] pivot, float[] rot, float[] size, int color, boolean glow, int u, int v, int alpha) {
+		public boolean glass() {
+			return alpha < 255;
+		}
+	}
 
 	/** Per animated part: frames of {x, y, z, xRot, yRot, zRot}. */
 	public record Animation(int fps, int frames, Map<String, float[][]> tracks) {}
@@ -85,10 +90,12 @@ public final class JollyModel {
 				shelfX += pw;
 				shelfH = Math.max(shelfH, ph);
 			}
-			int color = p.has("color") ? Integer.parseInt(p.get("color").getAsString().substring(1), 16) : 0xFFFFFF;
+			String hex = p.has("color") ? p.get("color").getAsString().substring(1) : "ffffff";
+			int color = Integer.parseInt(hex.substring(0, 6), 16);
+			int alpha = hex.length() >= 8 ? Integer.parseInt(hex.substring(6, 8), 16) : 255;
 			parts.add(new Part(p.get("name").getAsString(), p.get("parent").isJsonNull() ? null : p.get("parent").getAsString(),
 				floats(p.getAsJsonArray("pivot")), floats(p.getAsJsonArray("rot")), size, color,
-				p.has("glow") && p.get("glow").getAsBoolean(), u, v));
+				p.has("glow") && p.get("glow").getAsBoolean(), u, v, alpha));
 		}
 		texW = width;
 		int needH = shelfY + shelfH;
@@ -152,6 +159,10 @@ public final class JollyModel {
 			if (p.size == null) continue;
 			int w = (int) Math.ceil(p.size[0]), h = (int) Math.ceil(p.size[1]), d = (int) Math.ceil(p.size[2]);
 			int pw = Math.max(1, 2 * d + 2 * w) + 1, ph = Math.max(1, d + h) + 1;
+			if (p.glass()) {
+				paintGlass(img, p, w, h, d);
+				continue;
+			}
 			for (int y = 0; y < ph; y++) {
 				for (int x = 0; x < pw; x++) {
 					float shade = p.glow ? 1F : 0.92F + rnd.nextFloat() * 0.12F;
@@ -163,6 +174,39 @@ public final class JollyModel {
 			}
 		}
 		Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(() -> "jolly_" + name, img));
+	}
+
+	/**
+	 * Glass like Minecraft's own glass block: clear, with one short white glint on its outer side only (so the people
+	 * inside look out through clear glass). The outer side is the pane's face that points away from the model's middle,
+	 * along the pane's thin side. Drawn as cutout, so the clear part is a hole: anything behind it shows.
+	 */
+	private void paintGlass(NativeImage img, Part p, int w, int h, int d) {
+		int glint = 0xFF000000 | (lighten(p.color >> 16 & 0xFF) << 16) | (lighten(p.color >> 8 & 0xFF) << 8) | lighten(p.color & 0xFF);
+		float[] at = new float[3]; // where the pane is in the model (rotations ignored: glass boxes aren't turned)
+		for (Part q = p; q != null; q = q.parent == null ? null : byName(q.parent))
+			for (int i = 0; i < 3; i++) at[i] += q.pivot[i];
+		// a box's sides in its UV patch: west (-x), north (-z), east (+x), south (+z)
+		int[] face = p.size[0] <= p.size[2]
+			? (at[0] < 0 ? new int[] {0, d, d, h} : new int[] {d + w, d, d, h})
+			: (at[2] < 0 ? new int[] {d, d, w, h} : new int[] {2 * d + w, d, w, h});
+		int fw = face[2], fh = face[3];
+		if (fw < 6 || fh < 4) return;
+		int x0 = fw / 3; // a long and a short streak, a third of the way across
+		for (int j = 1; j <= 3; j++) {
+			int i = x0 - j;
+			if (i >= 0) img.setPixel(p.u + face[0] + i, p.v + face[1] + j, glint);
+			if (j <= 2 && i + 2 < fw) img.setPixel(p.u + face[0] + i + 2, p.v + face[1] + j, glint);
+		}
+	}
+
+	private Part byName(String name) {
+		for (Part q : parts) if (q.name.equals(name)) return q;
+		return null;
+	}
+
+	private static int lighten(int c) {
+		return c + (255 - c) * 3 / 4;
 	}
 
 	private static int clamp(float v) {
@@ -212,6 +256,14 @@ public final class JollyModel {
 				out.put(p.name, child);
 				index(child, out);
 			}
+		}
+	}
+
+	/** Shows only the boxes {@code show} accepts (bones are never drawn anyway). */
+	public void setPass(ModelPart root, java.util.function.Predicate<Part> show) {
+		for (Part p : parts) {
+			ModelPart mp = find(root, p.name);
+			if (mp != null && p.size != null) mp.skipDraw = !show.test(p);
 		}
 	}
 

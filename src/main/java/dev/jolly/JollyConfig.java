@@ -27,6 +27,8 @@ public class JollyConfig {
 	/** /png2map: max maps per side and seconds between uploads per player. */
 	public int mapArtMaxSide = 8;
 	public int mapArtCooldownSeconds = 10;
+	/** Park a car now and then in newly generated overworld chunks. */
+	public boolean naturalCars = true;
 	/** Dedicated server: before starting, install the newest release from GitHub and restart into it. */
 	public boolean autoUpdate = true;
 	/** GitHub "owner/repo" whose latest release is installed. */

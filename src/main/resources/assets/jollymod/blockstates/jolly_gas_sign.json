@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "jollymod:block/jolly_gas_sign"
+    },
+    "facing=east": {
+      "model": "jollymod:block/jolly_gas_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "jollymod:block/jolly_gas_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jollymod:block/jolly_gas_sign",
+      "y": 270
+    }
+  }
+}

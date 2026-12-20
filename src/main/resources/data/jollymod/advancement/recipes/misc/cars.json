@@ -1,0 +1,36 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_iron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:iron_ingot"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_iron"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "jollymod:wheel",
+      "jollymod:engine",
+      "jollymod:turbo_engine",
+      "jollymod:v12_engine",
+      "jollymod:civic_type_r",
+      "jollymod:trans_am",
+      "jollymod:cybertruck",
+      "jollymod:mustang",
+      "jollymod:gr_supra",
+      "jollymod:maybach",
+      "jollymod:revuelto",
+      "jollymod:jesko"
+    ]
+  }
+}

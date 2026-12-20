@@ -176,6 +176,18 @@ public final class Net {
 		@Override public Type<JabbasS2C> type() { return TYPE; }
 	}
 
+	/**
+	 * Once a second: the middle of the nearest Jolly Gas station and garage to the player (x, z), for the phone's Roadside
+	 * app. gas / garage = false: none known in this dimension (they're only in the overworld).
+	 */
+	public record RoadsideS2C(boolean gas, int gasX, int gasZ, boolean garage, int garageX, int garageZ) implements CustomPacketPayload {
+		public static final Type<RoadsideS2C> TYPE = t("roadside");
+		public static final StreamCodec<ByteBuf, RoadsideS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, RoadsideS2C::gas, ByteBufCodecs.VAR_INT, RoadsideS2C::gasX, ByteBufCodecs.VAR_INT, RoadsideS2C::gasZ,
+			ByteBufCodecs.BOOL, RoadsideS2C::garage, ByteBufCodecs.VAR_INT, RoadsideS2C::garageX, ByteBufCodecs.VAR_INT, RoadsideS2C::garageZ, RoadsideS2C::new);
+		@Override public Type<RoadsideS2C> type() { return TYPE; }
+	}
+
 	/** What a Jabba wears, holds and carries, in the order of his inventory screen; or no items and why not. */
 	public record JabbaBagS2C(UUID jabba, String problem, float health, float maxHealth, List<ItemStack> items) implements CustomPacketPayload {
 		public static final Type<JabbaBagS2C> TYPE = t("jabba_bag_s2c");
@@ -232,6 +244,53 @@ public final class Net {
 		@Override public Type<GoreS2C> type() { return TYPE; }
 	}
 
+	// ---------- cars, gas stations and mechanics ----------
+
+	/** The driver shifted: -1 = R, 0 = N, 1 to 5. */
+	public record CarGearC2S(int car, int gear) implements CustomPacketPayload {
+		public static final Type<CarGearC2S> TYPE = t("car_gear");
+		public static final StreamCodec<ByteBuf, CarGearC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CarGearC2S::car, ByteBufCodecs.VAR_INT, CarGearC2S::gear, CarGearC2S::new);
+		@Override public Type<CarGearC2S> type() { return TYPE; }
+	}
+
+	/** The driver's game felt a crash: how much speed the car lost, which way it was going, and the car it hit (-1: none). */
+	public record CarCrashC2S(int car, float impact, float dirX, float dirZ, int victim) implements CustomPacketPayload {
+		public static final Type<CarCrashC2S> TYPE = t("car_crash");
+		public static final StreamCodec<ByteBuf, CarCrashC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CarCrashC2S::car, ByteBufCodecs.FLOAT, CarCrashC2S::impact, ByteBufCodecs.FLOAT, CarCrashC2S::dirX,
+			ByteBufCodecs.FLOAT, CarCrashC2S::dirZ, ByteBufCodecs.VAR_INT, CarCrashC2S::victim, CarCrashC2S::new);
+		@Override public Type<CarCrashC2S> type() { return TYPE; }
+	}
+
+	/** One of a player's cars, for the mechanic's list. */
+	public record CarEntry(String id, String kind, float wear, int lost, float fuel, String where) {
+		public static final StreamCodec<ByteBuf, CarEntry> CODEC = StreamCodec.composite(
+			ByteBufCodecs.stringUtf8(40), CarEntry::id, ByteBufCodecs.stringUtf8(32), CarEntry::kind, ByteBufCodecs.FLOAT, CarEntry::wear,
+			ByteBufCodecs.VAR_INT, CarEntry::lost, ByteBufCodecs.FLOAT, CarEntry::fuel, ByteBufCodecs.stringUtf8(64), CarEntry::where, CarEntry::new);
+	}
+
+	public static final int MAX_CAR_ENTRIES = 64;
+
+	/** Opens a gas station attendant's (role 0) or a mechanic's (role 1) screen. busy: what he is doing now, or "". */
+	public record WorkerS2C(int worker, int role, String busy, List<CarEntry> cars) implements CustomPacketPayload {
+		public static final Type<WorkerS2C> TYPE = t("worker");
+		public static final StreamCodec<ByteBuf, WorkerS2C> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, WorkerS2C::worker, ByteBufCodecs.VAR_INT, WorkerS2C::role, ByteBufCodecs.stringUtf8(128), WorkerS2C::busy,
+			CarEntry.CODEC.apply(ByteBufCodecs.list(MAX_CAR_ENTRIES)), WorkerS2C::cars, WorkerS2C::new);
+		@Override public Type<WorkerS2C> type() { return TYPE; }
+	}
+
+	public static final int FILL_UP = 0, SHOP = 1, REPAIR = 2;
+
+	/** A button in a worker's screen: fill up my car, open the shop, or repair this car (car: its id). */
+	public record WorkerC2S(int worker, int action, String car) implements CustomPacketPayload {
+		public static final Type<WorkerC2S> TYPE = t("worker_action");
+		public static final StreamCodec<ByteBuf, WorkerC2S> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, WorkerC2S::worker, ByteBufCodecs.VAR_INT, WorkerC2S::action, ByteBufCodecs.stringUtf8(40), WorkerC2S::car, WorkerC2S::new);
+		@Override public Type<WorkerC2S> type() { return TYPE; }
+	}
+
 	public static void register() {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
@@ -249,11 +308,16 @@ public final class Net {
 		c2s.register(HdMapRequestC2S.TYPE, HdMapRequestC2S.CODEC);
 		c2s.register(TvRemoteC2S.TYPE, TvRemoteC2S.CODEC);
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
+		c2s.register(CarGearC2S.TYPE, CarGearC2S.CODEC);
+		c2s.register(CarCrashC2S.TYPE, CarCrashC2S.CODEC);
+		c2s.register(WorkerC2S.TYPE, WorkerC2S.CODEC);
+		s2c.register(WorkerS2C.TYPE, WorkerS2C.CODEC);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
 		s2c.register(RosterS2C.TYPE, RosterS2C.CODEC);
 		s2c.register(JabbaBagS2C.TYPE, JabbaBagS2C.CODEC);
 		s2c.register(JabbaCamS2C.TYPE, JabbaCamS2C.CODEC);
 		s2c.register(JabbasS2C.TYPE, JabbasS2C.CODEC);
+		s2c.register(RoadsideS2C.TYPE, RoadsideS2C.CODEC);
 		s2c.registerLarge(HdMapS2C.TYPE, HdMapS2C.CODEC, MAX_HD_PNG + 64);
 		s2c.register(TpaPromptS2C.TYPE, TpaPromptS2C.CODEC);
 		s2c.register(NotifyS2C.TYPE, NotifyS2C.CODEC);

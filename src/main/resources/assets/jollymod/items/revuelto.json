@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "jollymod:item/car",
+    "model": {
+      "type": "jollymod:car",
+      "car": "revuelto"
+    }
+  }
+}

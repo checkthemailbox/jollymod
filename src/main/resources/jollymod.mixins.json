@@ -15,7 +15,8 @@
 		"LivingEntityGlideMixin",
 		"InventoryMenuMixin",
 		"CreativeSlotMixin",
-		"WorldDimensionsMixin"
+		"WorldDimensionsMixin",
+		"ItemFrameAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

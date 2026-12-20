@@ -29,6 +29,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			cars(ctx);
+			return;
+		}
 		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaJobs(ctx);
 			return;
@@ -1275,6 +1279,580 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			if (!spawned.containsKey("jollymod:jabba")) throw new AssertionError("no Jabba in the " + (desert ? "desert" : "plains"));
 		}
 		clearMobs(sp);
+	}
+
+	private static dev.jolly.entity.Car myCar(net.minecraft.client.Minecraft mc) {
+		return mc.player.getVehicle() instanceof dev.jolly.entity.Car car ? car : null;
+	}
+
+	/** Every car parked in a row, driving with W, a handbrake drift, top speed, the recipes, cars in new land and the Jabba bar. */
+	private static void cars(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
+			sp.getConnection().waitForChunksRender();
+			sp.getServer().runCommand("gamerule advance_time false");
+			sp.getServer().runCommand("gamerule advance_weather false");
+			sp.getServer().runCommand("weather clear");
+			sp.getServer().runCommand("time set 1000");
+			// a stone runway: 25 wide, from 40 behind to 260 ahead (south), cleared 12 high
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(0.5, 200, 0.5);
+			});
+			ctx.waitTicks(20);
+			for (int z = -40; z < 260; z += 20) {
+				sp.getServer().runCommand("fill -12 99 " + z + " 12 99 " + (z + 19) + " smooth_stone");
+				sp.getServer().runCommand("fill -12 100 " + z + " 12 112 " + (z + 19) + " air");
+			}
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(server.overworld(), 0.5, 100, -14, java.util.Set.of(), 0, 25, true);
+			});
+			ctx.waitTicks(40);
+			sp.getConnection().waitForChunksRender();
+
+			// recipes: the Civic's pattern crafts a Civic, and every car has one
+			String recipes = sp.getServer().computeOnServer(server -> {
+				var w = dev.jolly.JollyRegistry.WHEEL.getDefaultInstance();
+				var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
+					w, new ItemStack(Items.GLASS_PANE), w.copy(),
+					new ItemStack(Items.IRON_INGOT), new ItemStack(dev.jolly.JollyRegistry.ENGINE), new ItemStack(Items.IRON_INGOT),
+					w.copy(), new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.RED)), w.copy()));
+				var made = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, server.overworld())
+					.map(r -> r.value().assemble(input).getItem()).orElse(null);
+				StringBuilder missing = new StringBuilder();
+				for (dev.jolly.entity.Car.Kind k : dev.jolly.entity.Car.Kind.values()) {
+					var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, dev.jolly.JollyMod.id(k.id));
+					if (server.getRecipeManager().byKey(key).isEmpty()) missing.append(k.id).append(' ');
+				}
+				return (made == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R.item ? "civic ok" : "civic pattern made " + made) + ", missing: [" + missing + "]";
+			});
+			System.out.println("CARS recipes: " + recipes);
+			if (!recipes.equals("civic ok, missing: []")) throw new AssertionError("car recipes: " + recipes);
+
+			// the lineup, every car parked side by side facing you
+			int i = 0;
+			for (dev.jolly.entity.Car.Kind k : dev.jolly.entity.Car.Kind.values()) {
+				int x = (i % 4) * 5 - 7, z = (i / 4) * 7;
+				sp.getServer().runCommand("summon jollymod:car " + x + ".5 100 " + z + ".5 {Kind:\"" + k.id + "\",Rotation:[160f,0f]}");
+				i++;
+			}
+			ctx.waitTicks(30);
+			sp.getConnection().waitForChunksRender();
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("cars_01_lineup");
+			int parked = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, // (a wild car may have parked nearby)
+				c -> Math.abs(c.getX()) < 12 && c.getZ() > -2 && c.getZ() < 10 && Math.abs(c.getY() - 100) < 1).size());
+			if (parked != dev.jolly.entity.Car.Kind.values().length) throw new AssertionError(parked + " cars parked");
+			// the car items: their own 3D models in the hotbar and in your hand
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var kinds = dev.jolly.entity.Car.Kind.values();
+				for (int slot = 0; slot < kinds.length; slot++) p.getInventory().setItem(slot, new ItemStack(kinds[kinds.length - 1 - slot].item));
+				p.getInventory().setSelectedSlot(0);
+			});
+			ctx.waitTicks(30); // switching to it raises it into your hand
+			ctx.takeScreenshot("cars_01b_items");
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getInventory().clearContent());
+
+			// get in the Civic and hold W for 3 seconds
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R).getFirst().snapTo(0.5, 100, 30.5, 0, 0);
+			});
+			ctx.waitTicks(10); // let the move reach the client before it takes the wheel
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.startRiding(server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R).getFirst(), true, true);
+			});
+			ctx.waitFor(mc -> myCar(mc) != null, 40);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			double startZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
+			String unheard = ctx.computeOnClient(mc -> { // every engine has a sound event and its file is in the mod
+				StringBuilder b = new StringBuilder();
+				var names = new java.util.ArrayList<>(List.of("engine_start", "tire_screech"));
+				for (var k : dev.jolly.entity.Car.Kind.values()) names.add("engine_" + k.sound);
+				for (String name : names) {
+					var sounds = mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("jollymod", "car." + name));
+					boolean file = mc.getResourceManager().getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("jollymod", "sounds/car/" + name + ".ogg")).isPresent();
+					if (sounds == null || sounds.getWeight() == 0 || !file) b.append(name).append(' ');
+				}
+				return b.toString();
+			});
+			if (!unheard.isEmpty()) throw new AssertionError("no engine sound for: " + unheard);
+			// it starts in first; scrolling the mouse wheel shifts (and doesn't change the hotbar slot)
+			int slot0 = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+			System.out.println("CARS before scrolling: " + ctx.computeOnClient(mc -> "driving " + (dev.jolly.client.CarGears.driving() != null) + " screen " + mc.gui.screen() + " gear " + myCar(mc).gear() + " local " + myCar(mc).localGear));
+			ctx.runOnClient(mc -> ((net.minecraft.client.MouseHandler) mc.mouseHandler).onScroll(mc.getWindow().handle(), 0, 1));
+			ctx.waitTicks(2);
+			int scrolledGear = ctx.computeOnClient(mc -> myCar(mc).gear());
+			int slot1 = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+			ctx.runOnClient(mc -> ((net.minecraft.client.MouseHandler) mc.mouseHandler).onScroll(mc.getWindow().handle(), 0, -1));
+			ctx.waitTicks(2);
+			System.out.println("CARS scroll up: gear " + scrolledGear + ", hotbar slot " + slot0 + " -> " + slot1);
+			if (scrolledGear != 2 || slot0 != slot1) throw new AssertionError("the scroll wheel did not shift gears: gear " + scrolledGear + ", slot " + slot0 + " -> " + slot1);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			// the engine: its pitch climbs in each gear and drops when the driver shifts up
+			float[] pitch = new float[60];
+			double firstGearTop = dev.jolly.entity.Car.Kind.CIVIC_TYPE_R.gearTop(1), firstGearFastest = 0;
+			for (int t = 0; t < 60; t++) {
+				ctx.waitTick();
+				if (t < 22) firstGearFastest = Math.max(firstGearFastest, ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance()));
+				if (t == 22 || t == 37 || t == 50) ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), myCar(mc).gear() + 1));
+				pitch[t] = ctx.computeOnClient(mc -> myCar(mc).engineSound instanceof dev.jolly.client.CarEngineSound s ? s.pitch() : -1F);
+			}
+			int gearNow = ctx.computeOnClient(mc -> myCar(mc).gear());
+			int serverGear = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R).getFirst().gear());
+			System.out.printf(java.util.Locale.ROOT, "CARS first gear held it to %.0f km/h (its top %.0f); now in gear %d (server: %d)%n", firstGearFastest * dev.jolly.entity.Car.KMH, firstGearTop * dev.jolly.entity.Car.KMH, gearNow, serverGear);
+			if (firstGearFastest > firstGearTop + 0.01) throw new AssertionError("first gear went faster than its top speed");
+			if (gearNow != 4 || serverGear != 4) throw new AssertionError("the gears did not shift: " + gearNow + "/" + serverGear);
+			boolean engineOn = ctx.computeOnClient(mc -> myCar(mc).engineSound instanceof dev.jolly.client.CarEngineSound s && mc.getSoundManager().isActive(s));
+			int shifts = 0;
+			float low = Float.MAX_VALUE, high = 0;
+			StringBuilder curve = new StringBuilder();
+			for (int t = 0; t < 60; t++) {
+				if (t > 20 && pitch[t] < pitch[t - 1] - 0.04F && pitch[t - 1] >= pitch[t - 2]) shifts++;
+				if (t >= 20) { low = Math.min(low, pitch[t]); high = Math.max(high, pitch[t]); } // after the starter (16 ticks)
+				if (t % 5 == 4) curve.append(String.format(java.util.Locale.ROOT, "%.2f ", pitch[t]));
+			}
+			System.out.println("CARS engine playing: " + engineOn + ", pitch every 5 ticks: " + curve + "-> " + shifts + " gear changes");
+			if (!engineOn) throw new AssertionError("the Civic's engine is silent");
+			if (high - low < 0.1F || shifts < 2) throw new AssertionError("the engine did not rev through the gears: " + curve);
+			double sedanSpeed = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+			ctx.takeScreenshot("cars_02_driving");
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setXRot(8);
+			});
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("cars_02b_driver_view");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			double drove = ctx.computeOnClient(mc -> myCar(mc).getZ()) - startZ;
+			System.out.printf(java.util.Locale.ROOT, "CARS civic drove %.1f blocks in 3 s, now %.0f km/h%n", drove, sedanSpeed * dev.jolly.entity.Car.KMH);
+			if (drove < 10) throw new AssertionError("the Civic only drove " + drove + " blocks");
+
+			// handbrake drift: W + A + Space, the car turns and its motion slides out from where it points
+			ctx.getInput().holdKey(o -> o.keyLeft);
+			ctx.getInput().holdKey(o -> o.keyJump);
+			double maxSlip = 0;
+			float screech = 0;
+			float yaw0 = ctx.computeOnClient(mc -> myCar(mc).getYRot());
+			for (int t = 0; t < 14; t++) {
+				ctx.waitTick();
+				maxSlip = Math.max(maxSlip, ctx.computeOnClient(mc -> {
+					var car = myCar(mc);
+					var v = car.getDeltaMovement();
+					if (v.horizontalDistance() < 0.05) return 0.0;
+					double moving = Math.toDegrees(Math.atan2(-v.x, v.z));
+					return (double) Math.abs(net.minecraft.util.Mth.wrapDegrees(moving - car.getYRot()));
+				}));
+				screech = Math.max(screech, ctx.computeOnClient(mc -> myCar(mc).screechSound instanceof dev.jolly.client.CarScreechSound s && mc.getSoundManager().isActive(s) ? s.volume() : 0F));
+				if (t == 9) ctx.takeScreenshot("cars_03_drift");
+			}
+			float turned = ctx.computeOnClient(mc -> myCar(mc).getYRot()) - yaw0;
+			ctx.getInput().releaseKey(o -> o.keyLeft);
+			ctx.getInput().releaseKey(o -> o.keyJump);
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.printf(java.util.Locale.ROOT, "CARS drift: turned %.0f degrees, slid up to %.0f degrees off its heading, tyres screeching at volume %.2f%n", turned, maxSlip, screech);
+			if (screech < 0.2F) throw new AssertionError("the tyres did not screech in the drift: " + screech);
+			if (turned > -20) throw new AssertionError("A did not turn left: " + turned);
+			if (maxSlip < 10) throw new AssertionError("no drift, slip " + maxSlip);
+
+			// hypercar top speed down the runway
+			ctx.getInput().holdKey(o -> o.keyShift);
+			ctx.waitTicks(5);
+			ctx.getInput().releaseKey(o -> o.keyShift);
+			ctx.waitFor(mc -> myCar(mc) == null, 40);
+			ctx.waitFor(mc -> { // nobody at the wheel: the engine dies away
+				for (var e : mc.level.entitiesForRendering())
+					if (e instanceof dev.jolly.entity.Car c && c.kind() == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R) return c.engineSound == null;
+				return false;
+			}, 40);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				// the sedan was left wherever the drift ended: park it off the runway first
+				server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.CIVIC_TYPE_R).getFirst().snapTo(-10.5, 100, -30.5, 0, 0);
+				server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.JESKO).getFirst().snapTo(0.5, 100, 20.5, 0, 0);
+			});
+			ctx.waitTicks(10); // let the move reach the client before it takes the wheel
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.startRiding(server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.JESKO).getFirst(), true, true); // straight after getting out there is a boarding cooldown
+			});
+			ctx.waitFor(mc -> myCar(mc) != null && myCar(mc).kind() == dev.jolly.entity.Car.Kind.JESKO, 40);
+			ctx.waitTicks(3);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			for (int t = 0; t < 80; t++) { // up through the gears
+				ctx.waitTick();
+				if (t % 14 == 13 && t < 60) ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), myCar(mc).gear() + 1));
+			}
+			double hyperSpeed = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+			ctx.takeScreenshot("cars_04_hypercar");
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setXRot(8);
+				mc.player.setYRot(myCar(mc).getYRot()); // look where it is going (getting in doesn't turn you)
+				mc.player.setYHeadRot(myCar(mc).getYRot());
+			});
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("cars_04b_hypercar_driver_view");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			ctx.getInput().holdKey(o -> o.keyDown);
+			ctx.waitTicks(40);
+			ctx.getInput().releaseKey(o -> o.keyDown);
+			double serverZ = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == dev.jolly.entity.Car.Kind.JESKO).getFirst().getZ());
+			System.out.printf(java.util.Locale.ROOT, "CARS Jesko %.0f km/h after 4 s (Civic %.0f), the server has it at z %.0f%n", hyperSpeed * dev.jolly.entity.Car.KMH, sedanSpeed * dev.jolly.entity.Car.KMH, serverZ);
+			if (hyperSpeed < sedanSpeed * 1.5) throw new AssertionError("the Jesko is not much faster than the Civic");
+			if (serverZ < 80) throw new AssertionError("the server did not follow the hypercar: z " + serverZ);
+			ctx.getInput().holdKey(o -> o.keyShift);
+			ctx.waitTicks(5);
+			ctx.getInput().releaseKey(o -> o.keyShift);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+
+			// passengers: the Cybertruck takes five (a driver and four more), the Maybach four; one more is turned away
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(), 0.5, 102, -9, java.util.Set.of(), 0, 18, true));
+			ctx.waitTicks(40); // back where the cars are parked, so they are loaded again
+			String seated = sp.getServer().computeOnServer(server -> {
+				var level = server.overworld();
+				StringBuilder out = new StringBuilder();
+				for (var kind : new dev.jolly.entity.Car.Kind[] {dev.jolly.entity.Car.Kind.CYBERTRUCK, dev.jolly.entity.Car.Kind.MAYBACH}) {
+					var car = level.getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == kind).getFirst();
+					int got = 0;
+					for (int n = 0; n <= kind.seats; n++) {
+						var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						villager.setNoAi(true);
+						villager.snapTo(car.getX(), car.getY(), car.getZ(), 0, 0);
+						level.addFreshEntity(villager);
+						if (villager.startRiding(car, false, true)) got++;
+						else villager.discard();
+					}
+					java.util.Set<String> spots = new java.util.HashSet<>();
+					for (var e : car.getPassengers()) {
+						car.positionRider(e);
+						spots.add(String.format(java.util.Locale.ROOT, "%.1f,%.1f", e.getX() - car.getX(), e.getZ() - car.getZ()));
+						if (e.distanceTo(car) > 2) out.append(kind.id).append(" passenger outside the car ");
+					}
+					out.append(kind.id).append(' ').append(got).append('/').append(kind.seats).append(" seats in ").append(spots.size()).append(" places; ");
+				}
+				return out.toString();
+			});
+			System.out.println("CARS passengers: " + seated);
+			if (!seated.equals("cybertruck 5/5 seats in 5 places; maybach 4/4 seats in 4 places; ")) throw new AssertionError("passengers: " + seated);
+			ctx.waitTicks(10);
+			sp.getConnection().waitForChunksRender();
+			ctx.takeScreenshot("cars_04c_passengers");
+			sp.getServer().runCommand("kill @e[type=minecraft:villager]");
+
+			// cars parked in new land
+			int before = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).size());
+			for (int far = 1; far <= 3; far++) {
+				int x = far * 2000;
+				sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().teleportTo(x, 180, 0));
+				ctx.waitTicks(200);
+			}
+			String found = sp.getServer().computeOnServer(server -> {
+				var counts = new java.util.TreeMap<String, Integer>();
+				for (var c : server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true)) counts.merge(c.kind().id, 1, Integer::sum);
+				return counts.toString();
+			});
+			int after = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).size());
+			System.out.println("CARS new chunks picked: " + dev.jolly.feature.Cars.picked + ", cars parked: " + dev.jolly.feature.Cars.parked + ", loaded cars now " + found);
+			if (dev.jolly.feature.Cars.parked == 0) throw new AssertionError("no car was parked in new land");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var at = dev.jolly.feature.Cars.lastParked;
+				p.teleportTo(server.overworld(), at.getX() + 5.5, at.getY() + 3, at.getZ() + 5.5, java.util.Set.of(), 135, 25, true);
+			});
+			ctx.waitTicks(60);
+			sp.getConnection().waitForChunksRender();
+			ctx.takeScreenshot("cars_07_found_in_the_wild");
+			carsMore(ctx, sp);
+		}
+	}
+
+	/** Fuel and coal, plants it breaks, a crash with parts flying off, a gas station and a garage with their Jabbas. */
+	/** The car carsMore drives (wild ones may park nearby). */
+	private static final java.util.UUID[] TEST_CAR = new java.util.UUID[1];
+
+	private static void carsMore(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		// a test strip high up in the air: a stone road, bamboo and flowers on it, and a wall at the end (no wild cars here)
+		dev.jolly.JollyMod.config.naturalCars = false;
+		sp.getServer().runOnServer(server -> {
+			var level = server.overworld();
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.teleportTo(level, 9000.5, 201, 0.5, java.util.Set.of(), 0, 10, true);
+		});
+		ctx.waitTicks(60);
+		sp.getServer().runCommand("fill 8990 199 -10 9010 199 80 minecraft:stone");
+		sp.getServer().runCommand("fill 8990 200 -10 9010 210 80 minecraft:air");
+		sp.getServer().runCommand("fill 8997 200 15 9003 200 15 minecraft:bamboo");
+		sp.getServer().runCommand("fill 8997 201 15 9003 201 15 minecraft:bamboo");
+		sp.getServer().runCommand("fill 8997 200 18 9003 200 18 minecraft:poppy");
+		sp.getServer().runCommand("fill 8994 200 45 9006 203 45 minecraft:obsidian");
+		String car = sp.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var c = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			c.setKind(dev.jolly.entity.Car.Kind.MUSTANG);
+			c.snapTo(9000.5, 200, 2.5, 0, 0);
+			level.addFreshEntity(c);
+			TEST_CAR[0] = c.carId();
+			// out of fuel: coal puts an eighth of a tank in
+			c.setFuel(0);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 4));
+			c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, c.position());
+			float coal = c.fuel();
+			c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, c.position());
+			p.getInventory().clearContent();
+			return String.format(java.util.Locale.ROOT, "%.3f %.3f", coal, c.fuel());
+		});
+		System.out.println("CARS fuel from coal: " + car);
+		if (!car.equals("0.125 0.250")) throw new AssertionError("coal did not fuel the car: " + car);
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.startRiding(server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.carId().equals(TEST_CAR[0])).getFirst(), true, true);
+		});
+		ctx.waitFor(mc -> myCar(mc) != null, 40);
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			dev.jolly.client.CarGears.shift(myCar(mc), 4);
+		});
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		boolean crashed = false;
+		for (int t = 0; t < 140 && !crashed; t++) {
+			ctx.waitTick();
+			if (t == 22) ctx.takeScreenshot("cars_08_through_the_bamboo");
+			crashed = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.carId().equals(TEST_CAR[0])).getFirst().lost() != 0);
+		}
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		double hitZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
+		ctx.waitTicks(4);
+		ctx.takeScreenshot("cars_09_crash");
+		ctx.waitTicks(10);
+		double bouncedZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
+		System.out.printf(java.util.Locale.ROOT, "CARS bounced back from z %.1f to %.1f%n", hitZ, bouncedZ);
+		if (hitZ - bouncedZ < 0.5) throw new AssertionError("the car did not bounce back off the wall: " + hitZ + " -> " + bouncedZ);
+		String after = sp.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			var c = level.getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst();
+			int bamboo = 0;
+			for (int x = 8997; x <= 9003; x++) for (int y = 200; y <= 201; y++) if (level.getBlockState(new net.minecraft.core.BlockPos(x, y, 15)).is(net.minecraft.world.level.block.Blocks.BAMBOO)) bamboo++;
+			return String.format(java.util.Locale.ROOT, "z %.1f wear %.2f lost %s bamboo left %d fuel %.3f owner %s", c.getZ(), c.wear(), Integer.toBinaryString(c.lost()), bamboo, c.fuel(), c.owner() != null);
+		});
+		int debris = ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.jolly.entity.Car c && c.debrisPart >= 0) n++;
+			return n;
+		});
+		System.out.println("CARS crash: " + after + ", parts flying: " + debris);
+		if (!crashed || debris == 0) throw new AssertionError("the crash broke nothing off: " + after + ", " + debris + " flying");
+		if (!after.contains("bamboo left 0") && !after.contains("bamboo left 1 ") && !after.contains("bamboo left 2 ")) throw new AssertionError("the car did not drive through the bamboo: " + after);
+		ctx.waitTicks(25);
+		ctx.takeScreenshot("cars_10_parts_on_the_ground");
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+
+		// a gas station and a garage, built next to each other on the road
+		sp.getServer().runCommand("fill 8960 199 60 9040 199 120 minecraft:grass_block");
+		sp.getServer().runCommand("fill 8960 200 60 9040 215 120 minecraft:air");
+		// the gas station by the op command, which builds it just north of you: from here its corner is 8970 200 70
+		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(), 8980.5, 200, 89.5, java.util.Set.of(), 180, 0, true));
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> mc.player.connection.sendCommand("jolly spawn gas_station"));
+		ctx.waitTicks(10);
+		sp.getServer().runOnServer(server -> {
+			var level = server.overworld();
+			dev.jolly.feature.Roadside.build(level, new net.minecraft.core.BlockPos(9000, 200, 70), dev.jolly.feature.Roadside.Kind.GARAGE);
+			server.getPlayerList().getPlayers().getFirst().teleportTo(level, 8988, 209, 100, java.util.Set.of(), 160, 28, true);
+		});
+		ctx.waitTicks(40);
+		sp.getConnection().waitForChunksRender();
+		ctx.takeScreenshot("cars_11_gas_station_and_garage");
+		String workers = sp.getServer().computeOnServer(server -> {
+			StringBuilder b = new StringBuilder();
+			for (var w : server.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, w -> true)) b.append(w.role()).append(' ');
+			return b.toString();
+		});
+		System.out.println("CARS workers: " + workers);
+		if (!workers.contains("ATTENDANT") || !workers.contains("MECHANIC")) throw new AssertionError("workers missing: " + workers);
+		// close up on the attendant in his cap, by the counter
+		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(), 8976.5, 200, 74.5, java.util.Set.of(), 140, 15, true));
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("cars_12_attendant");
+		// his screen, and the shop
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var w = server.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, k -> k.role() == dev.jolly.entity.JabbaWorker.Role.ATTENDANT).getFirst();
+			w.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+		});
+		ctx.waitFor(mc -> mc.gui.screen() instanceof dev.jolly.client.WorkerScreen, 40);
+		ctx.takeScreenshot("cars_13_attendant_screen");
+		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var w = server.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, k -> k.role() == dev.jolly.entity.JabbaWorker.Role.ATTENDANT).getFirst();
+			w.act(p, dev.jolly.net.Net.SHOP, "");
+		});
+		ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen, 40);
+		ctx.takeScreenshot("cars_14_shop");
+		ctx.runOnClient(mc -> mc.player.closeContainer());
+		// he fills up the player's car: the Mustang, parked by the pumps
+		sp.getServer().runOnServer(server -> {
+			var level = server.overworld();
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var c = level.getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst();
+			c.snapTo(8985.5, 200, 81.5, 90, 0);
+			c.setFuel(0.1);
+			var w = level.getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, k -> k.role() == dev.jolly.entity.JabbaWorker.Role.ATTENDANT).getFirst();
+			w.act(p, dev.jolly.net.Net.FILL_UP, "");
+		});
+		float filled = 0;
+		for (int t = 0; t < 400 && filled < 0.99F; t += 20) {
+			ctx.waitTicks(20);
+			if (t == 60) ctx.takeScreenshot("cars_15_filling_up");
+			filled = sp.getServer().computeOnServer(server -> server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst().fuel());
+		}
+		System.out.println("CARS the attendant filled it to " + filled);
+		if (filled < 0.99F) throw new AssertionError("the attendant did not fill up the car: " + filled);
+
+		// the store's aisle: every good twice, in fixed glow frames. Left-click one: no emeralds, no candy; 3 emeralds buy 4 candy canes
+		String frames = sp.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			var all = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(8968, 198, 68, 8980, 206, 84), f -> dev.jolly.feature.Shop.good(f.getItem()) != null);
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.getInventory().clearContent();
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			p.teleportTo(level, 8971.5, 200, 75.5, java.util.Set.of(), -90, 8, true);
+			return all.size() + "";
+		});
+		System.out.println("CARS shop frames: " + frames);
+		if (!frames.equals("20")) throw new AssertionError("the store shelves should hold 20 goods: " + frames);
+		ctx.waitTicks(20);
+		String looking = ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult h && h.getEntity() instanceof net.minecraft.world.entity.decoration.ItemFrame f
+			? f.getItem().getHoverName().getString() : String.valueOf(mc.hitResult));
+		System.out.println("CARS looking at: " + looking);
+		ctx.takeScreenshot("cars_15b_aisle_too_poor");
+		java.util.function.Supplier<String> click = () -> {
+			ctx.runOnClient(mc -> {
+				if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult h) mc.gameMode.attack(mc.player, h.getEntity());
+			});
+			ctx.waitTicks(8);
+			return sp.getServer().computeOnServer(server -> {
+				var inv = server.getPlayerList().getPlayers().getFirst().getInventory();
+				int candy = 0, em = 0;
+				for (int i = 0; i < inv.getContainerSize(); i++) {
+					if (inv.getItem(i).is(net.minecraft.world.item.Items.EMERALD)) em += inv.getItem(i).getCount();
+					else if (!inv.getItem(i).isEmpty()) candy += inv.getItem(i).getCount();
+				}
+				return candy + " bought, " + em + " emeralds left";
+			});
+		};
+		String poor = click.get();
+		sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3)));
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("cars_15c_aisle_can_buy");
+		String rich = click.get();
+		System.out.println("CARS shop: with none: " + poor + "; with 3: " + rich);
+		if (!poor.equals("0 bought, 0 emeralds left") || !rich.equals("4 bought, 2 emeralds left")) throw new AssertionError("shopping went wrong: " + poor + " / " + rich);
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.getInventory().clearContent();
+			p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+		});
+
+		// the mechanic: his list, then he fetches the crashed Mustang into his bay and fixes it in 20 s
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.teleportTo(server.overworld(), 9004.5, 200, 81.5, java.util.Set.of(), 160, 15, true);
+			var w = server.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, k -> k.role() == dev.jolly.entity.JabbaWorker.Role.MECHANIC).getFirst();
+			w.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+		});
+		ctx.waitFor(mc -> mc.gui.screen() instanceof dev.jolly.client.WorkerScreen, 40);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("cars_16_mechanic_screen");
+		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+		String fetched = sp.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var c = level.getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst();
+			var w = level.getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, k -> k.role() == dev.jolly.entity.JabbaWorker.Role.MECHANIC).getFirst();
+			w.act(p, dev.jolly.net.Net.REPAIR, c.carId().toString());
+			var all = level.getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0]) && !k.isRemoved());
+			var now = all.getFirst();
+			return all.size() + " " + now.blockPosition().toShortString() + " locked " + now.locked() + " bay " + w.bay().toShortString();
+		});
+		System.out.println("CARS the mechanic fetched it: " + fetched);
+		if (!fetched.startsWith("1 ") || !fetched.contains("locked true")) throw new AssertionError("the mechanic did not take the car: " + fetched);
+		ctx.waitTicks(80);
+		ctx.takeScreenshot("cars_17_mechanic_at_work");
+		String fixed = "";
+		for (int t = 0; t < 900; t += 20) {
+			ctx.waitTicks(20);
+			fixed = sp.getServer().computeOnServer(server -> {
+				var c = server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst();
+				return String.format(java.util.Locale.ROOT, "wear %.2f lost %d locked %s", c.wear(), c.lost(), c.locked());
+			});
+			if (fixed.equals("wear 0.00 lost 0 locked false")) break;
+		}
+		System.out.println("CARS after the mechanic: " + fixed);
+		if (!fixed.equals("wear 0.00 lost 0 locked false")) throw new AssertionError("the mechanic did not fix the car: " + fixed);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("cars_18_fixed_in_the_bay");
+		// the player gets in and drives it out
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.startRiding(server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst(), true, true);
+		});
+		ctx.waitFor(mc -> myCar(mc) != null, 40);
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			dev.jolly.client.CarGears.shift(myCar(mc), 1);
+		});
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		ctx.waitTicks(50);
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		double outZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
+		ctx.takeScreenshot("cars_19_driven_out");
+		// the handbrake: rolling in neutral, holding Space stops the car much sooner than rolling would
+		ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), 0));
+		ctx.waitTicks(2);
+		double rolling = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+		ctx.getInput().holdKey(o -> o.keyJump);
+		ctx.waitTicks(10);
+		ctx.getInput().releaseKey(o -> o.keyJump);
+		double braked = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+		System.out.printf(java.util.Locale.ROOT, "CARS handbrake: %.0f km/h -> %.0f km/h in half a second%n", rolling * dev.jolly.entity.Car.KMH, braked * dev.jolly.entity.Car.KMH);
+		if (rolling < 0.1 || braked > rolling * 0.5) throw new AssertionError("the handbrake did not slow the car: " + rolling + " -> " + braked);
+		// the phone's Roadside app: the nearest gas station and garage (the ones just built)
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		ctx.waitTicks(25);
+		String roadside = ctx.computeOnClient(mc -> {
+			var r = dev.jolly.client.phone.PhoneState.roadside;
+			return r == null ? "none" : r.gas() + " " + r.gasX() + "," + r.gasZ() + " " + r.garage() + " " + r.garageX() + "," + r.garageZ();
+		});
+		System.out.println("CARS phone Roadside: " + roadside);
+		if (!roadside.equals("true 8980,78 true 9007,77")) throw new AssertionError("the phone does not know the nearest stations: " + roadside);
+		ctx.setScreen(PhoneScreen::open);
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> {
+			PhoneScreen phone = (PhoneScreen) mc.gui.screen();
+			phone.launch(phone.find(dev.jolly.client.phone.apps.RoadsideApp.class));
+		});
+		ctx.waitTicks(15);
+		ctx.takeScreenshot("cars_20_phone_roadside");
+		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+		System.out.printf(java.util.Locale.ROOT, "CARS drove out of the garage to z %.1f%n", outZ);
+		if (outZ < 84) throw new AssertionError("the car did not get out of the garage: z " + outZ);
 	}
 
 	private static int choice(net.minecraft.world.level.block.Block block) {

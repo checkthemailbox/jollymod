@@ -36,7 +36,18 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 	private static final Vector3f EYES = new Vector3f(0.02F, 1.33F, 0.5F);
 	private final ItemModelResolver items;
 
+	/** The caps working Jabbas wear (blender/build_roadside.py): the gas station attendant's and the mechanic's. Set by the client. */
+	private JollyEntityModel[] caps = new JollyEntityModel[0];
+	public static final JollyModel[] CAP_MODELS = {JollyModel.load("cap_attendant"), JollyModel.load("cap_mechanic")};
+	public static final net.minecraft.client.model.geom.ModelLayerLocation[] CAP_LAYERS = {
+		new net.minecraft.client.model.geom.ModelLayerLocation(JollyMod.id("cap_attendant"), "main"),
+		new net.minecraft.client.model.geom.ModelLayerLocation(JollyMod.id("cap_mechanic"), "main")};
+	/** The top of his head in the mesh: x, y, z and its width. */
+	private static final float[] HEAD_TOP = MESH.top(HEAD);
+
 	public static class State extends EntityRenderState {
+		/** Which cap he wears (a JabbaWorker's role), or -1. */
+		int cap = -1;
 		float yaw, walk, speed, headYaw, headPitch, spit, death, scale;
 		boolean hurt, sitting;
 		final ItemStackRenderState weapon = new ItemStackRenderState(), tool = new ItemStackRenderState(), goggles = new ItemStackRenderState();
@@ -46,6 +57,8 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 		super(ctx);
 		this.shadowRadius = 0.8F;
 		this.items = ctx.getItemModelResolver();
+		caps = new JollyEntityModel[CAP_MODELS.length];
+		for (int i = 0; i < caps.length; i++) caps[i] = new JollyEntityModel(ctx.bakeLayer(CAP_LAYERS[i]), CAP_MODELS[i], false);
 	}
 
 	@Override
@@ -66,6 +79,7 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 		s.hurt = j.hurtTime > 0 || j.deathTime > 0;
 		s.sitting = j.isInSittingPose();
 		s.scale = j.isBaby() ? 0.45F : 1;
+		s.cap = j instanceof dev.jolly.entity.JabbaWorker w ? w.role().ordinal() : -1;
 		items.updateForLiving(s.goggles, j.hasGoggles() ? j.getItemBySlot(EquipmentSlot.HEAD) : ItemStack.EMPTY, ItemDisplayContext.NONE, j);
 		items.updateForLiving(s.weapon, j.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, j);
 		items.updateForLiving(s.tool, j.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, j);
@@ -108,6 +122,18 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 					s.goggles.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);
 					pose.popPose();
 				}
+			}
+			if (s.cap >= 0 && s.cap < caps.length && bones.length > HEAD && s.death == 0) {
+				// on top of his head, turning and nodding with it; the cap is built in pixels with its brim towards -z
+				pose.pushPose();
+				pose.mulPose(bones[HEAD]);
+				pose.translate(HEAD_TOP[0], HEAD_TOP[1] - 0.14F, HEAD_TOP[2] + 0.04F); // sits down on the dome of his head
+				pose.rotate(Axis.YP.rotationDegrees(180));
+				pose.rotate(Axis.XP.rotationDegrees(-8)); // tipped back a little, the brim up
+				float size = Mth.clamp(HEAD_TOP[3] * 1.05F, 0.9F, 1.3F);
+				pose.scale(size, size, size);
+				collector.submitModel(caps[s.cap], JollyEntityModel.Anim.NONE, pose, CAP_MODELS[s.cap].texture, s.lightCoords, overlay, s.outlineColor);
+				pose.popPose();
 			}
 			pose.popPose();
 		}

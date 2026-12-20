@@ -439,5 +439,85 @@
         "name": "jollymod:jabba/crawl4"
       }
     ]
+  },
+  "car.engine_start": {
+    "subtitle": "subtitles.jollymod.car.engine_start",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_start"
+      }
+    ]
+  },
+  "car.engine_i4_turbo": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_i4_turbo"
+      }
+    ]
+  },
+  "car.engine_v8_classic": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_v8_classic"
+      }
+    ]
+  },
+  "car.engine_electric": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_electric"
+      }
+    ]
+  },
+  "car.engine_v8": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_v8"
+      }
+    ]
+  },
+  "car.engine_i6": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_i6"
+      }
+    ]
+  },
+  "car.engine_v12_lux": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_v12_lux"
+      }
+    ]
+  },
+  "car.engine_v12": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_v12"
+      }
+    ]
+  },
+  "car.engine_v8_hyper": {
+    "subtitle": "subtitles.jollymod.car.engine",
+    "sounds": [
+      {
+        "name": "jollymod:car/engine_v8_hyper"
+      }
+    ]
+  },
+  "car.tire_screech": {
+    "subtitle": "subtitles.jollymod.car.tire_screech",
+    "sounds": [
+      {
+        "name": "jollymod:car/tire_screech"
+      }
+    ]
   }
 }

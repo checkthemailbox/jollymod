@@ -417,6 +417,14 @@ public final class Ui {
 				circle(g, x + s * 0.62F, y + s * 0.37F, s * 0.03F, 0xFF000000);
 				line(g, x + s * 0.32F, y + s * 0.56F, x + s * 0.68F, y + s * 0.56F, s * 0.04F, 0xFFD9C48A);
 			}
+			case "roadside" -> { // a fuel pump with its hose and a drop
+				round(g, x + s * 0.24F, y + s * 0.22F, s * 0.34F, s * 0.6F, s * 0.05F, w);
+				g.fill(x + s * 0.3F, y + s * 0.3F, x + s * 0.52F, y + s * 0.44F, 0xFF2E9E4F);
+				g.fill(x + s * 0.18F, y + s * 0.8F, x + s * 0.64F, y + s * 0.86F, w);
+				line(g, x + s * 0.58F, y + s * 0.34F, x + s * 0.72F, y + s * 0.4F, s * 0.05F, w);
+				line(g, x + s * 0.72F, y + s * 0.4F, x + s * 0.72F, y + s * 0.66F, s * 0.05F, w);
+				line(g, x + s * 0.72F, y + s * 0.66F, x + s * 0.64F, y + s * 0.72F, s * 0.05F, w);
+			}
 			case "jabbabag" -> {
 				round(g, x + s * 0.34F, y + s * 0.14F, s * 0.32F, s * 0.3F, s * 0.1F, 0xFF5A3A22);
 				round(g, x + s * 0.18F, y + s * 0.26F, s * 0.64F, s * 0.6F, s * 0.14F, 0xFF9A6A3C);
