@@ -2,8 +2,6 @@ package dev.jolly.client.phone.apps;
 
 import dev.jolly.client.phone.Canvas;
 import dev.jolly.client.phone.PhoneApp;
-import dev.jolly.client.phone.PhoneScreen;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import dev.jolly.client.phone.PhoneState;
 import dev.jolly.client.phone.Ui;
 import dev.jolly.net.Net;
@@ -20,17 +18,6 @@ public class JabbaApp extends PhoneApp {
 		super("Jabbas", "jabba", 0xFF6B8E3A);
 	}
 
-	/** The Bring button, top right: teleports every following Jabba to you. */
-	private static final int BTN_W = 44, BTN_H = 18, BTN_Y = PhoneScreen.STATUS_H + 16;
-
-	@Override
-	public boolean click(double mx, double my, int button) {
-		if (!Ui.in(mx, my, PhoneScreen.W - BTN_W - 10, BTN_Y, BTN_W, BTN_H)) return false;
-		if (ClientPlayNetworking.canSend(Net.JabbaSummonC2S.TYPE)) ClientPlayNetworking.send(Net.JabbaSummonC2S.INSTANCE);
-		PhoneState.click();
-		return true;
-	}
-
 	@Override
 	public boolean scroll(double mx, double my, double amount) {
 		first -= (int) Math.signum(amount);
@@ -42,9 +29,6 @@ public class JabbaApp extends PhoneApp {
 		var me = Minecraft.getInstance().player;
 		if (me == null) return;
 		int y = header(g, w, "Jabbas", null);
-		boolean hover = Ui.in(mx, my, w - BTN_W - 10, BTN_Y, BTN_W, BTN_H);
-		Ui.round(g, w - BTN_W - 10, BTN_Y, BTN_W, BTN_H, 9, hover ? 0xFF3D8BFF : Ui.BLUE);
-		Ui.centered(g, "Bring", w - BTN_W / 2 - 10, BTN_Y + 5, 0xFFFFFFFF, 0.7F);
 		List<Net.JabbaEntry> jabbas = PhoneState.jabbas;
 		if (jabbas.isEmpty()) Ui.text(g, "You have no Jabba. Tame one with green apples.", 12, y, Ui.sub(), 0.65F);
 		first = Math.max(0, Math.min(first, jabbas.size() - (h - y - 20) / ROW));
