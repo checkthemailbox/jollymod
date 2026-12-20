@@ -112,9 +112,65 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 - **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. Armor, weapons and tools wear out like yours. If he dies, he drops everything.
 - **Health:** hurt ones eat any food you hand them, eat food from their own pack, and slowly heal by themselves without any (1 health every 4 seconds).
 - **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. He comes back to you, wherever you are then, when his tools are used up, his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If you are offline or in another dimension, he waits where he started.
-- **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. With none picked he takes any ore, tree or sand, gravel, clay and mud.
+- **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. He never gives up looking: if there is none where he gets to, he moves on, as far as it takes, to the edge of the world. His screen shows how far away he is. With none picked he takes any ore, tree or sand, gravel, clay and mud.
 - He only works in the Overworld, and 8 Jabbas can be out at once on a server.
 
+### Cars
+Eight real cars, rebuilt block by block in Blender at real size (1 block = 1 metre) from their real dimensions and photos: wheels spin, the front wheels steer, and the body leans when it slides. The windows are clear glass with a glint, like glass blocks, so you can see who is inside.
+
+- **Driving:** right-click a car to get in. **W** gas, **S** brake, **A/D** steer, **Space** handbrake (tap it for a quick pull, hold it to keep it on), **Shift** get out.
+- **Manual gearbox:** while you drive, the **scroll wheel** shifts gears instead of changing your hotbar slot: scroll up to go R → N → 1 → 2 → 3 → 4 → 5, down to come back. Each gear has its own top speed (1st about a quarter of the car's top speed, 5th all of it), and low gears pull hardest. In **N** the engine just revs. In **R**, W drives backwards. Shift down at speed and the engine brakes you down to that gear's speed. A dashboard at the bottom right shows your speed, the gear, the fuel and the car's condition.
+- **Fuel:** cars run on fuel. A full tank lasts roughly 1,400 to 3,200 blocks depending on the car (the Jesko is thirstiest). Right-click a car with **coal or charcoal** to add an eighth of a tank, or a **block of coal** for a full tank and a bit. With an empty tank it won't drive. Cars found in the wild have some fuel left, plus a few dents.
+- **Breaking things in your way:** small things don't stop a car. It drives straight through bamboo, cactus, sugar cane, flowers, grass, saplings, bushes, cobwebs, mushrooms, vines, dripleaves and dripstone, and breaks them (they drop as items). Crops and anything solid still stop it.
+- **Crashes:** hit a wall or another car hard and the car takes damage, and parts break off and fly away: bumpers with their lights, mirrors, the glass (it shatters), the wing, scoop or star, and in a big crash even a wheel. The faster you go, the more comes off, and the car bounces back off whatever it hit. They stay missing until a mechanic fixes the car. People inside get hurt in a hard crash. A badly damaged car smokes, and a wrecked one (or one missing a wheel) burns and won't drive.
+- **Ownership:** the first player to drive a car (or to park one from an item) owns it. A picked-up car keeps its fuel, damage and owner on the item.
+- **Passengers:** right-click a car someone is already in to take the next free seat. Players and mobs can ride along. The first one in drives. If the driver gets out, the next passenger takes the wheel. Everyone gets out beside their own seat.
+- **Drifting:** hold Space while you steer at speed. The back loses grip and slides out, with tyre smoke and screeching tyres that get louder the harder you slide. Let go of Space to grip again. The handbrake also slows the car, a little less than the foot brake.
+- **Engine sounds:** every car has its own engine: the Civic's buzzy turbo four, the Trans Am's lumpy old V8, the Mustang's burbling V8, the Supra's straight six, the Maybach's hushed V12, the Revuelto's smooth V12 and the Jesko's hard twin-turbo V8. The Cybertruck has no engine: its motors hum and need no starter. They are all tuned deep and soft, so long drives don't grate. The engine cranks and starts when someone takes the wheel, and dies away when they get out. The revs climb with your speed in each gear, drop when you shift up, run free in neutral, fall off when you lift off the gas and flare in a drift.
+- Cars climb one block, don't take fall damage, and hit mobs in the way, harder the faster you go. Punch one about 16 times (or once in creative) to pick it up as an item. Use the item on the ground to park it.
+- **Finding them:** about one new overworld chunk in 22 has a car parked in it. Usually a Civic, Trans Am or Cybertruck, sometimes a Mustang, Supra or Maybach, very rarely the Revuelto or the Jesko. `"naturalCars": false` in `config/jollymod-server.json` turns this off.
+
+| Car | Class | Top speed | Seats | Engine (crafting) |
+|---|---|---|---|---|
+| Honda Civic Type R | Normal | 56 km/h | 4 | Engine |
+| 1981 Pontiac Firebird Trans Am | Normal | 50 km/h | 4 | Engine |
+| Tesla Cybertruck | Normal | 53 km/h | 5 | Engine |
+| Ford Mustang GT | Sports car | 76 km/h | 4 | Turbo Engine |
+| 2026 Toyota GR Supra | Sports car | 79 km/h | 2 | Turbo Engine |
+| Mercedes-Maybach S 680 | Sports car | 72 km/h | 4 | Turbo Engine |
+| Lamborghini Revuelto | Supercar | 112 km/h | 2 | V12 Engine |
+| Koenigsegg Jesko | Hypercar | 140 km/h | 2 | V12 Engine |
+
+**Crafting** (all shaped, in a crafting table):
+- **Wheel** ×4: coal or charcoal on the 4 sides of an iron ingot.
+- **Engine:** `iron iron iron` / `piston furnace piston` / `iron redstone iron`.
+- **Turbo Engine:** `gold, redstone block, gold` / `blaze powder, engine, blaze powder` / `gold, redstone block, gold`.
+- **V12 Engine:** `diamond, blaze rod, diamond` / `ender pearl, turbo engine, ender pearl` / `diamond, blaze rod, diamond`.
+- **Every car:** `wheel, glass pane, wheel` / `iron, ENGINE, iron` / `wheel, EXTRA, wheel`, with the engine and extra item below.
+
+| Car | Engine | Extra (bottom middle) |
+|---|---|---|
+| Honda Civic Type R | Engine | Red dye |
+| 1981 Pontiac Firebird Trans Am | Engine | Gold ingot |
+| Tesla Cybertruck | Engine | Block of iron |
+| Ford Mustang GT | Turbo Engine | Blue dye |
+| 2026 Toyota GR Supra | Turbo Engine | Redstone |
+| Mercedes-Maybach S 680 | Turbo Engine | Block of gold |
+| Lamborghini Revuelto | V12 Engine | Diamond |
+| Koenigsegg Jesko | V12 Engine | Netherite ingot |
+
+### Gas stations and garages
+Now and then flat land in new overworld chunks gets a roadside place, far apart from others of its kind (`"naturalCars": false` turns these off too).
+- **Jolly Gas station:** two pumps under a green canopy, a big Jolly Gas sign and a store with an aisle. Right-click a **pump** to fill up the car parked nearest to it, for free. Or right-click **Jabba**, the attendant in his Jolly Gas cap, and choose:
+  - **Fill up my car:** he crawls out to your car (the one you're in, or your nearest one) and fills it up, free.
+  - **Shop:** a normal trading screen. For emeralds he sells candy canes, peppermints and gumdrops (4 for 1), gingerbread cookies (3 for 1), hot cocoa and the new **Hot Coffee** (2 for 1, Haste), star cookies (1 for 2), golden walnuts (1 for 3), green apples, and coal (8 for 1).
+- **The store's aisle:** a shelf of goods on show in glow item frames, the same goods Jabba sells, each on both sides. Look at one to see what it is and its price; **left-click** it to buy it. It takes the emeralds from your inventory, or says no if you don't have enough (the price tag under your crosshair turns red and tells you how many you have). The frames can't be turned, emptied or broken, except in creative by sneaking while you hit them.
+- **Garage:** a stone-brick workshop with a wide door, a marked bay and a workbench. Right-click **Jabba the Mechanic** (black cap) to see all your cars, how damaged each is and how many parts are missing. Click one and it is brought into his bay, wherever it was, even far away or in unloaded land. He crawls over, works on it for 20 seconds (sparks, clanking), and then it is like new. He doesn't hand it to you: walk to the bay, get in and drive it out. Repairs are free. Only one car at a time, and only once the bay is clear.
+- The working Jabbas stay at their posts, can't be tamed or hurt (except in creative), and never lay eggs. The pump, the Jolly Gas sign and the garage sign are blocks too (in the creative tab).
+
+**Spawning one (ops only):** `/jolly spawn gas_station` or `/jolly spawn garage` (also `/jolly spawn mechanic`) builds one right where you are, opening toward you, just north of where you stand. It comes with its Jabba, and the phone's Roadside app finds it.
+
+**Finding them:** the phone's **Roadside** app shows the nearest gas station and the nearest garage: how far away each is, an arrow that points the way (it turns as you turn), the compass direction and the coordinates. It only knows places that have already been built in new land, so explore to find more. They are only in the Overworld.
 ### Green apples
 - Leaves of any tree sometimes drop Green Apple Seeds (5%), both when you break them and when they decay. Plant the seeds on farmland.
 - The plant grows in three stages. A fully grown one gives 5 green apples and 1 or 2 seeds; breaking it early gives the seed back. Bone meal works.
@@ -159,7 +215,7 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, or `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone.
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, a bounce off the wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
@@ -169,5 +225,12 @@ The Christmas animals and monsters, their drops and the green apple plant are bu
 blender --background blender/jolly_models.blend --python blender/build_mobs.py
 ```
 Jabba is a downloaded model (see `CREDITS.md`), bent, reduced and rigged by `blender/rig_jabba.py`, then made lighter by `blender/lighten_jabba.py`.
+
+The eight cars are built by `blender/build_cars.py` (source: `blender/jolly_cars.blend`, preview: `blender/cars_preview.png`), and their engine and tyre sounds are synthesised by `blender/build_car_sounds.py`:
+```bash
+blender --background blender/jolly_cars.blend --python blender/build_cars.py
+blender --background --python blender/build_car_sounds.py
+blender --background blender/jolly_models.blend --python blender/build_roadside.py
+```
 
 The phone, the TV, the duck, the elf, the graphics card and the Santa sleigh (with Santa, 5 reindeer and Rudolph) were modelled and animated in Blender. Source: `blender/jolly_models.blend`. They are exported as box models to `assets/jollymod/jollymodels/*.json`, and the mod builds their geometry, texture and the 20-frame flying animation at runtime.

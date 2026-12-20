@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "IEI",
+    "WXW"
+  ],
+  "key": {
+    "W": "jollymod:wheel",
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "E": "jollymod:engine",
+    "X": "minecraft:red_dye"
+  },
+  "result": {
+    "id": "jollymod:civic_type_r",
+    "count": 1
+  }
+}

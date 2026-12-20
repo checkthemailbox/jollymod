@@ -12,7 +12,8 @@
 		"ItemStackRepairMixin",
 		"LivingEntityGlideMixin",
 		"InventoryMenuMixin",
-		"CreativeSlotMixin"
+		"CreativeSlotMixin",
+		"ItemFrameAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

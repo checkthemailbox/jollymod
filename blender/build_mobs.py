@@ -856,6 +856,7 @@ def items():
         block_model(b, "item", "jollymod:item/christmas_item")
 
 
-for make in (penguin, reindeer, hedgehog, walrus, gingerbread, snowman, nutcracker, tree, apple_plant, items, save_palette):
-    make()
-bpy.ops.wm.save_mainfile()
+if __name__ == "__main__":  # blender/build_cars.py imports Build from here without rebuilding the mobs
+    for make in (penguin, reindeer, hedgehog, walrus, gingerbread, snowman, nutcracker, tree, apple_plant, items, save_palette):
+        make()
+    bpy.ops.wm.save_mainfile()

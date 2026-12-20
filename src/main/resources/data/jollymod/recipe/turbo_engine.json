@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GRG",
+    "BEB",
+    "GRG"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone_block",
+    "B": "minecraft:blaze_powder",
+    "E": "jollymod:engine"
+  },
+  "result": {
+    "id": "jollymod:turbo_engine",
+    "count": 1
+  }
+}

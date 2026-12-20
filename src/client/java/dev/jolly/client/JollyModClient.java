@@ -71,6 +71,26 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.JABBA, dev.jolly.client.render.JabbaRenderer::new);
+		// working Jabbas at gas stations and garages: Jabba in his job's cap
+		for (int i = 0; i < dev.jolly.client.render.JabbaRenderer.CAP_LAYERS.length; i++)
+			ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.JabbaRenderer.CAP_LAYERS[i], dev.jolly.client.render.JabbaRenderer.CAP_MODELS[i]::createLayer);
+		EntityRendererRegistry.register(JollyRegistry.JABBA_WORKER, dev.jolly.client.render.JabbaRenderer::new);
+		ClientPlayNetworking.registerGlobalReceiver(Net.WorkerS2C.TYPE, (p, c) -> WorkerScreen.open(p));
+		// crashes the driver's game feels go to the server; parts that break off fly away here
+		dev.jolly.entity.Car.clientCrash = (car, impact, dir, victim) -> ClientPlayNetworking.send(
+			new Net.CarCrashC2S(car.getId(), (float) impact, (float) dir.x, (float) dir.z, victim == null ? -1 : victim.getId()));
+		dev.jolly.entity.Car.clientDebris = CarDebris::breakOff;
+		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
+		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));
+		dev.jolly.client.render.CarRenderer.init(); // the blocky cars from blender/build_cars.py
+		EntityRendererRegistry.register(JollyRegistry.CAR, dev.jolly.client.render.CarRenderer::new);
+		dev.jolly.entity.Car.clientSounds = car -> {
+			CarEngineSound.tick(car);
+			CarScreechSound.tick(car);
+		};
+		dev.jolly.client.render.CarItemRenderer.register();
+		// the driver's own game moves the car, from the keys it reads here
+		dev.jolly.entity.Car.clientInput = p -> p instanceof net.minecraft.client.player.LocalPlayer lp ? lp.input.keyPresses : net.minecraft.world.entity.player.Input.EMPTY;
 		net.minecraft.client.gui.screens.MenuScreens.register(JollyRegistry.JABBA_MENU, JabbaScreen::new);
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
@@ -100,6 +120,8 @@ public class JollyModClient implements ClientModInitializer {
 			dev.jolly.client.render.DuckRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.GpuItemRenderer.MODEL.registerTexture();
+			dev.jolly.client.render.CarRenderer.registerTextures();
+			for (var cap : dev.jolly.client.render.JabbaRenderer.CAP_MODELS) cap.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
 			if (BrowserApp.AVAILABLE) {
 				dev.jolly.client.phone.web.McefWebView.status();
@@ -124,6 +146,7 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.santaZ = p.santaZ();
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
+		ClientPlayNetworking.registerGlobalReceiver(Net.RoadsideS2C.TYPE, (p, c) -> PhoneState.roadside = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.GoreS2C.TYPE, (p, c) -> dev.jolly.client.gore.Gibs.onGore(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.TpaPromptS2C.TYPE, (p, c) -> {
@@ -135,6 +158,7 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> {
 			PhoneState.reset();
 			MapArtClient.reset();
+			PhoneState.roadside = null;
 			dev.jolly.client.gore.Gibs.clear();
 			if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.clear();
 			BrowserApp.shutdown();
@@ -168,6 +192,8 @@ public class JollyModClient implements ClientModInitializer {
 		BrowserApp.clientTick(open);
 		if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.tick();
 		dev.jolly.client.gore.Gibs.tick();
+		CarDebris.tick();
+		CarHud.tick(mc);
 		if (!open) PhoneState.tick(false, false);
 		if (mc.player == null) return;
 		while (PHONE_KEY.consumeClick()) {

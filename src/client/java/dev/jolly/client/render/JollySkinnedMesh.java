@@ -81,6 +81,24 @@ public final class JollySkinnedMesh {
 		}
 	}
 
+	/**
+	 * The top of what a bone carries, in model space: x and z of its middle, the highest y, and its width (from the
+	 * vertices mostly weighted to it). For a hat on a head.
+	 */
+	public float[] top(int bone) {
+		float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+		for (int v = 0; v < weight.length; v++) {
+			if (bone0[v] != bone || weight[v] < 0.6F) continue;
+			minX = Math.min(minX, pos[v * 3]);
+			maxX = Math.max(maxX, pos[v * 3]);
+			maxY = Math.max(maxY, pos[v * 3 + 1]);
+			minZ = Math.min(minZ, pos[v * 3 + 2]);
+			maxZ = Math.max(maxZ, pos[v * 3 + 2]);
+		}
+		if (maxY == -Float.MAX_VALUE) return new float[] {0, 1.5F, 0, 0.5F};
+		return new float[] {(minX + maxX) / 2, maxY, (minZ + maxZ) / 2, maxX - minX};
+	}
+
 	public int bones() {
 		return parent.length;
 	}

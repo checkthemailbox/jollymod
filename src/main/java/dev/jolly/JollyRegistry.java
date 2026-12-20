@@ -88,6 +88,14 @@ public final class JollyRegistry {
 	private static final java.util.List<Item> CHRISTMAS_ITEMS = new java.util.ArrayList<>();
 	public static Block GREEN_APPLE_PLANT;
 	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL;
+	public static EntityType<dev.jolly.entity.Car> CAR;
+	/** The Jabbas at work at gas stations and garages (dev.jolly.feature.Roadside builds them). */
+	public static EntityType<dev.jolly.entity.JabbaWorker> JABBA_WORKER;
+	public static Block GAS_PUMP, JOLLY_GAS_SIGN, GARAGE_SIGN;
+	/** Car parts: wheels for every car, an engine for everyday cars, turbo for sports cars, V12 for supercars and hypercars. */
+	public static Item WHEEL, ENGINE, TURBO_ENGINE, V12_ENGINE;
+	private static final java.util.List<Item> CAR_ITEMS = new java.util.ArrayList<>();
+	public static SoundEvent CAR_ENGINE_START, CAR_TIRE_SCREECH;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
@@ -189,6 +197,7 @@ public final class JollyRegistry {
 		// monster drops
 		treat("gumdrop", 2, Consumables.defaultFood(), new MobEffectInstance(MobEffects.JUMP_BOOST, 400, 1));
 		treat("golden_walnut", 4, Consumables.defaultFood(), new MobEffectInstance(MobEffects.ABSORPTION, 1200));
+		treat("hot_coffee", 3, Consumables.defaultDrink(), new MobEffectInstance(MobEffects.HASTE, 1200)); // sold at gas stations
 		treat("star_cookie", 4, Consumables.defaultFood(), new MobEffectInstance(MobEffects.NIGHT_VISION, 1200));
 		FROSTBALL = item("frostball", dev.jolly.item.Frostball::new, new Item.Properties().stacksTo(16));
 
@@ -217,6 +226,45 @@ public final class JollyRegistry {
 		JABBA_MENU = Registry.register(BuiltInRegistries.MENU, JollyMod.id("jabba"), new net.minecraft.world.inventory.MenuType<>(dev.jolly.entity.JabbaMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 		JABBA_EGG = item("jabba_egg", Jabba.Egg::new, new Item.Properties().stacksTo(16));
 		item("jabba_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(JABBA));
+	}
+
+	private static Item plainItem(String name, Item.Properties props) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, JollyMod.id(name));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, new Item(props.setId(key)));
+		CAR_ITEMS.add(item);
+		return item;
+	}
+
+	private static void cars() {
+		ResourceKey<EntityType<?>> carKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("car"));
+		CAR = Registry.register(BuiltInRegistries.ENTITY_TYPE, carKey, EntityType.Builder.<dev.jolly.entity.Car>of(dev.jolly.entity.Car::new, MobCategory.MISC)
+			.sized(2.0F, 1.5F).clientTrackingRange(10).updateInterval(1).build(carKey));
+		CAR_ENGINE_START = sound("car.engine_start");
+		CAR_TIRE_SCREECH = sound("car.tire_screech");
+		for (dev.jolly.entity.Car.Kind kind : dev.jolly.entity.Car.Kind.values()) kind.engine = sound("car.engine_" + kind.sound);
+		JABBA_WORKER = mob("jabba_worker", dev.jolly.entity.JabbaWorker::new, 0.95F, 1.6F);
+		FabricDefaultAttributeRegistry.register(JABBA_WORKER, Jabba.createAttributes());
+		BlockBehaviour.Properties metal = BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(2F, 6F).sound(SoundType.METAL).noOcclusion();
+		GAS_PUMP = block("gas_pump", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.PUMP, p), metal.lightLevel(s -> 6));
+		JOLLY_GAS_SIGN = block("jolly_gas_sign", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.GAS_SIGN, p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(2F, 6F).sound(SoundType.METAL).noOcclusion());
+		GARAGE_SIGN = block("garage_sign", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.GARAGE_SIGN, p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2F, 6F).sound(SoundType.METAL).noOcclusion());
+		CAR_ITEMS.add(blockItem("gas_pump", GAS_PUMP));
+		CAR_ITEMS.add(blockItem("jolly_gas_sign", JOLLY_GAS_SIGN));
+		CAR_ITEMS.add(blockItem("garage_sign", GARAGE_SIGN));
+		WHEEL = plainItem("wheel", new Item.Properties());
+		ENGINE = plainItem("engine", new Item.Properties().stacksTo(16));
+		TURBO_ENGINE = plainItem("turbo_engine", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+		V12_ENGINE = plainItem("v12_engine", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
+		for (dev.jolly.entity.Car.Kind kind : dev.jolly.entity.Car.Kind.values()) {
+			ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, JollyMod.id(kind.id));
+			Item.Properties props = new Item.Properties().setId(key).stacksTo(1);
+			if (kind.tier == dev.jolly.entity.Car.Tier.SUPER) props.rarity(net.minecraft.world.item.Rarity.RARE);
+			if (kind.tier == dev.jolly.entity.Car.Tier.HYPER) props.rarity(net.minecraft.world.item.Rarity.EPIC);
+			kind.item = Registry.register(BuiltInRegistries.ITEM, key, new dev.jolly.item.CarItem(kind, props));
+			CAR_ITEMS.add(kind.item);
+		}
 	}
 
 	public static void register() {
@@ -279,6 +327,7 @@ public final class JollyRegistry {
 		NUKE = Registry.register(BuiltInRegistries.ENTITY_TYPE, nukeKey, EntityType.Builder.<dev.jolly.entity.Nuke>of(dev.jolly.entity.Nuke::new, MobCategory.MISC)
 			.sized(4F, 20F).noSave().fireImmune().clientTrackingRange(32).updateInterval(1).build(nukeKey));
 		dev.jolly.entity.Nuke.init();
+		cars();
 
 		ResourceKey<CreativeModeTab> tabKey = ResourceKey.create(Registries.CREATIVE_MODE_TAB, JollyMod.id("jolly"));
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tabKey, FabricCreativeModeTab.builder()
@@ -292,6 +341,7 @@ public final class JollyRegistry {
 				out.accept(GREEN_PRESENT_ITEM);
 				out.accept(BLUE_PRESENT_ITEM);
 				CHRISTMAS_ITEMS.forEach(out::accept);
+				CAR_ITEMS.forEach(out::accept);
 			})
 			.build());
 	}

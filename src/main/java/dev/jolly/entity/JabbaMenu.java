@@ -44,7 +44,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 			@Override
 			public int get(int i) {
 				if (i >= 3) return IntStream.range(0, BITS).map(b -> b + (i - 3) * BITS).filter(jabba.job::picked).map(b -> 1 << b % BITS).sum();
-				return i == 0 ? jabba.job.kind().ordinal() : i == 1 ? jabba.job.phase().ordinal() : Math.min(jabba.job.distanceFromHome(), Short.MAX_VALUE);
+				return i == 0 ? jabba.job.kind().ordinal() : i == 1 ? jabba.job.phase().ordinal() : distance(jabba.job.distanceFromHome());
 			}
 
 			@Override
@@ -55,6 +55,16 @@ public class JabbaMenu extends AbstractContainerMenu {
 				return NUMBERS;
 			}
 		});
+	}
+
+	/** Numbers reach the screen as shorts: farther than that the distance goes in thousands of blocks, as a negative number. */
+	private static int distance(int blocks) {
+		return blocks <= Short.MAX_VALUE ? blocks : -Math.min(blocks / 1000, -Short.MIN_VALUE);
+	}
+
+	/** The distance {@link #distance} sent, as words. */
+	public static String distanceText(int sent) {
+		return sent >= 0 ? sent + " blocks" : String.format(java.util.Locale.ROOT, "%,d", -sent * 1000) + "+ blocks";
 	}
 
 	private JabbaMenu(int id, Inventory inventory, @Nullable Jabba jabba, Container storage, ContainerData job) {

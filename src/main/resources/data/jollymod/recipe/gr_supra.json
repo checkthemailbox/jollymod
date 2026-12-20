@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "IEI",
+    "WXW"
+  ],
+  "key": {
+    "W": "jollymod:wheel",
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "E": "jollymod:turbo_engine",
+    "X": "minecraft:redstone"
+  },
+  "result": {
+    "id": "jollymod:gr_supra",
+    "count": 1
+  }
+}
