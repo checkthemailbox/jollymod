@@ -36,6 +36,14 @@ public final class Net {
 		@Override public Type<JabbaFetchC2S> type() { return TYPE; }
 	}
 
+	/** From the phone: teleports all of the sender's following Jabbas to them. */
+	public record JabbaSummonC2S() implements CustomPacketPayload {
+		public static final JabbaSummonC2S INSTANCE = new JabbaSummonC2S();
+		public static final Type<JabbaSummonC2S> TYPE = t("jabba_summon_c2s");
+		public static final StreamCodec<ByteBuf, JabbaSummonC2S> CODEC = StreamCodec.unit(INSTANCE);
+		@Override public Type<JabbaSummonC2S> type() { return TYPE; }
+	}
+
 	/** Asks what a Jabba carries. */
 	public record JabbaBagC2S(UUID jabba) implements CustomPacketPayload {
 		public static final Type<JabbaBagC2S> TYPE = t("jabba_bag_c2s");
@@ -214,6 +222,7 @@ public final class Net {
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
 		c2s.register(JabbaFetchC2S.TYPE, JabbaFetchC2S.CODEC);
 		c2s.register(JabbaBagC2S.TYPE, JabbaBagC2S.CODEC);
+		c2s.register(JabbaSummonC2S.TYPE, JabbaSummonC2S.CODEC);
 		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);
 		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);
 		c2s.register(PocketSwapC2S.TYPE, PocketSwapC2S.CODEC);
