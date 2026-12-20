@@ -34,6 +34,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			jabbaRules(ctx);
 			return;
 		}
+		if ("carspawn".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			carSpawns(ctx);
+			return;
+		}
 		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			cars(ctx);
 			return;
@@ -730,6 +734,30 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	}
 
 	/** A schematic in Litematica's own format goes to Jabba, who gets the materials, comes back, and builds it turned and in a hill. */
+	/** Quick: makes a lot of new land and counts the cars in it. */
+	private static void carSpawns(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var made = new java.util.concurrent.atomic.AtomicInteger();
+			net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+				if (generated) made.incrementAndGet();
+			});
+			int spots = 10, radius = 10, wanted = spots * (2 * radius + 1) * (2 * radius + 1);
+			int pickedBefore = dev.jolly.feature.Cars.picked, parkedBefore = dev.jolly.feature.Cars.parked, picked = 0, parked = 0;
+			long end = System.nanoTime() + 40_000_000_000L;
+			while ((made.get() < wanted || parked < picked) && System.nanoTime() < end) {
+				sp.getServer().runOnServer(server -> {
+					for (int i = 0; i < spots; i++) server.overworld().getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.ENDER_PEARL, new net.minecraft.world.level.ChunkPos(200 + i * 60, 0), radius);
+				});
+				ctx.waitTicks(10);
+				picked = dev.jolly.feature.Cars.picked - pickedBefore;
+				parked = dev.jolly.feature.Cars.parked - parkedBefore;
+			}
+			System.out.println("CARSPAWN " + made + " new chunks, " + picked + " picked, " + parked + " cars parked");
+			// about 22 are expected; 1 in 22 would be 200
+			if (made.get() < wanted || picked < 5 || picked > 50 || parked < picked / 2) throw new AssertionError("wild cars: " + picked + " picked, " + parked + " parked in " + made + " chunks");
+		}
+	}
+
 	/** Quick: what a Jabba may get, his trips through portals, one for each player, a build torn down again, and cars that drive over mobs. */
 	private static void jabbaRules(ClientGameTestContext ctx) {
 		int far = dev.jolly.entity.JabbaJob.far;

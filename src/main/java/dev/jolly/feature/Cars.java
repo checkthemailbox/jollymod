@@ -26,7 +26,7 @@ public final class Cars {
 	private Cars() {}
 
 	/** About one new chunk in this many gets a car. */
-	private static final int CHUNKS_PER_CAR = 22;
+	private static final int CHUNKS_PER_CAR = 200;
 	/** Chosen chunks still waiting for their car (oldest first; the oldest are dropped past 512). */
 	private static final java.util.LinkedHashSet<Long> pending = new java.util.LinkedHashSet<>();
 	/** How many chunks were picked and how many cars were parked since the server started (for the game test). */
