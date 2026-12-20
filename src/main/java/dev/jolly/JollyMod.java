@@ -7,7 +7,6 @@ import dev.jolly.feature.PhoneServer;
 import dev.jolly.feature.Pockets;
 import dev.jolly.feature.Tpa;
 import dev.jolly.feature.Tv;
-import dev.jolly.feature.Gore;
 import dev.jolly.feature.UpdateNotes;
 import dev.jolly.net.Net;
 import net.fabricmc.api.ModInitializer;
@@ -43,7 +42,6 @@ public class JollyMod implements ModInitializer {
 		AntiSnoop.init();
 		Christmas.init();
 		Tv.init();
-		Gore.init();
 		dev.jolly.feature.FallingApples.init();
 		dev.jolly.entity.JabbaTrips.init();
 		dev.jolly.feature.Cars.init();

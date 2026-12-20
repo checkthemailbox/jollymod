@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class AvatarRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
 	private void jolly$extract(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
+		state.y += dev.jolly.client.world.Stride.lag(entity, partialTicks);
 		JollyAvatarData data = state.getData(JollyAvatarData.KEY);
 		if (data == null) {
 			data = new JollyAvatarData();

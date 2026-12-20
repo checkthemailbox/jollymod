@@ -2,6 +2,7 @@ package dev.jolly.feature;
 
 import dev.jolly.JollyMod;
 import dev.jolly.block.JollyPortalBlock;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.minecraft.core.BlockPos;
@@ -11,11 +12,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -67,7 +71,19 @@ public final class Dimensions {
 	/** The biggest portal, in blocks; how far an existing one is looked for; how far out room for a new one; and how far land, if that is on open water. */
 	private static final int BIGGEST = 21 * 21, SEARCH = 64, ROOM = 16, SHORE = 44; // ROOM + SHORE < SEARCH, or the way back would not find the first portal
 
+	/** Lets players walk up a whole block: the land looks smooth there, so having to jump feels wrong. */
+	private static final AttributeModifier STRIDE = new AttributeModifier(JollyMod.id("stride"), 0.5, AttributeModifier.Operation.ADD_VALUE);
+
 	public static void init() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+				var step = p.getAttribute(Attributes.STEP_HEIGHT);
+				boolean here = ALL.stream().anyMatch(place -> place.level == p.level().dimension());
+				if (here == step.hasModifier(STRIDE.id())) continue;
+				if (here) step.addTransientModifier(STRIDE);
+				else step.removeModifier(STRIDE.id());
+			}
+		});
 		for (Place place : ALL) {
 			ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, JollyMod.id(place.name + "_portal"));
 			Block portal = Registry.register(BuiltInRegistries.BLOCK, key, new JollyPortalBlock(BlockBehaviour.Properties.of().setId(key).noCollision().noLootTable()

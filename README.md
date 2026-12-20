@@ -58,6 +58,7 @@ Build a portal frame like a nether portal (any size with room for 2 x 3 blocks i
 
 - Land, trees, ruins, plants, skies and creatures are all made in Blender. The land is drawn as a smooth surface, but you mine and build with it block by block as usual.
 - It is never day there, so monsters come at any time. They wind up before they strike: step back and they miss. Bosses also leap and strike the ground (jump, or get 7 blocks away), and call for help at half health. They are rare, and drop diamonds, netherite and more.
+- You walk up single blocks there without jumping.
 - **Bonfires** heal you, and you come back there when you die. You can craft one: an iron sword over bone, coal, bone over three stones.
 - **Coffins** hold treasure, and sometimes an Ash Wraith.
 - Every world has its own iron, gold, diamond and soul ore (soul ore gives bottles of experience). Its wood makes planks and its rock works as cobblestone.
@@ -199,11 +200,6 @@ Now and then flat land in new overworld chunks gets a roadside place, far apart 
 - Green apples can be eaten, like red ones.
 - Say "Green Apple" in chat and a 36-second video plays full screen, only for you. Press Enter to skip it. If you have a menu open, it waits until you close it.
 
-### Gore
-- Kill a mob or animal with a sword or axe and it either loses its head or is cut in half, with blood.
-- The pieces fly, tumble and lie on the ground for 30 seconds. They are client-side only, so they cost the server nothing.
-- Players and bosses are never cut.
-
 ### Anti-snoop (server side)
 - **Anti-invsee:** a server mod or plugin cannot open another player's inventory or ender chest. Attempts are blocked and announced.
 - **Anti-vanish:**
@@ -238,7 +234,7 @@ JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
 Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, `JOLLY_TEST_NEW_ONLY=build` for a schematic, `JOLLY_TEST_NEW_ONLY=dims` for the portals and Krampus, `JOLLY_TEST_NEW_ONLY=worlds` for what is in the dimensions, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, a bounce off the wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
 
-This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
+This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 
 ### Models
 The Christmas animals and monsters, their drops and the green apple plant are built, animated and exported by a script:

@@ -152,7 +152,6 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBagS2C.TYPE, (p, c) -> PhoneState.jabbaBag = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
 		ClientPlayNetworking.registerGlobalReceiver(Net.RoadsideS2C.TYPE, (p, c) -> PhoneState.roadside = p);
-		ClientPlayNetworking.registerGlobalReceiver(Net.GoreS2C.TYPE, (p, c) -> dev.jolly.client.gore.Gibs.onGore(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.TpaPromptS2C.TYPE, (p, c) -> {
 			PhoneState.pendingTpaFrom = p.from();
@@ -164,7 +163,6 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.reset();
 			MapArtClient.reset();
 			PhoneState.roadside = null;
-			dev.jolly.client.gore.Gibs.clear();
 			if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.clear();
 			BrowserApp.shutdown();
 		}));
@@ -196,9 +194,9 @@ public class JollyModClient implements ClientModInitializer {
 		boolean open = mc.gui.screen() instanceof PhoneScreen;
 		BrowserApp.clientTick(open);
 		if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.tick();
-		dev.jolly.client.gore.Gibs.tick();
 		CarDebris.tick();
 		CarHud.tick(mc);
+		dev.jolly.client.world.Stride.tick(mc);
 		if (!open) PhoneState.tick(false, false);
 		if (mc.player == null) return;
 		while (PHONE_KEY.consumeClick()) {

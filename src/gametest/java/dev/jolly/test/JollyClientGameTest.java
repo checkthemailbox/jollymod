@@ -161,7 +161,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("jolly_09_photos");
 			ctx.setScreen(() -> null);
 
-			tvAndGore(ctx, sp);
+			tv(ctx, sp);
 			duckAndElf(ctx, sp);
 			gpuEggsAndPhotos(ctx, sp);
 			tvMenuAndBomb(ctx, sp);
@@ -187,7 +187,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void tvAndGore(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+	private static void tv(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		// a TV three blocks north of the player, screen towards them, playing a video
 		sp.getServer().runOnServer(server -> {
 			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
@@ -219,35 +219,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(300);
 		ctx.takeScreenshot("jolly_10c_tv_page");
 		sp.getServer().runCommand("execute as @p at @p rotated 180 5 run tv stop");
-
-		// gore: a cow and a zombie killed with a sword
-		sp.getServer().runOnServer(server -> {
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
-			var level = p.level();
-			level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard); // wild animals would be counted too
-			int i = 0;
-			for (var type : java.util.List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.ZOMBIE)) {
-				var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-				mob.snapTo(p.getX() - 1.5 + 3 * i++, p.getY(), p.getZ() - 4, 0, 0);
-				((net.minecraft.world.entity.Mob) mob).setNoAi(true);
-				level.addFreshEntity(mob);
-			}
-		});
-		ctx.waitTicks(10);
-		sp.getServer().runOnServer(server -> {
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			for (var e : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(8)))
-				e.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
-		});
-		ctx.waitTicks(4);
-		ctx.runOnClient(mc -> mc.player.setXRot(30));
-		ctx.takeScreenshot("jolly_11_gore_hit");
-		ctx.waitTicks(30);
-		long pieces = ctx.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
-			.filter(e -> e.getId() < -999_000).count());
-		if (pieces != 4) throw new AssertionError("gore: expected 4 body pieces, got " + pieces);
-		ctx.takeScreenshot("jolly_12_gore_pieces");
 	}
 
 	/** A duck hands over its graphics card (which repairs a sword), and an elf gives one present per day. */
