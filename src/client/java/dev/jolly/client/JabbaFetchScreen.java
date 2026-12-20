@@ -24,15 +24,18 @@ public class JabbaFetchScreen extends Screen {
 	private final int menu;
 	private final Button[] steps = new Button[STEPS.length];
 	private String search = "";
-	private List<Item> found = JabbaFetch.items();
+	private final List<Item> items;
+	private List<Item> found;
 	private Item picked;
 	private int count = 1, row, left, top;
 	private Button send;
 
-	public JabbaFetchScreen(Screen parent, int menu) {
+	/** @param end whether he knows a way to the End; its blocks are not on the list otherwise */
+	public JabbaFetchScreen(Screen parent, int menu, boolean end) {
 		super(Component.literal("What should Jabba get?"));
 		this.parent = parent;
 		this.menu = menu;
+		items = found = JabbaFetch.items().stream().filter(i -> end || !JabbaFetch.end(i)).toList();
 	}
 
 	@Override
@@ -45,7 +48,7 @@ public class JabbaFetchScreen extends Screen {
 		box.setResponder(s -> {
 			search = s;
 			String wanted = s.strip().toLowerCase(Locale.ROOT);
-			found = JabbaFetch.items().stream().filter(i -> new ItemStack(i).getItemName().getString().toLowerCase(Locale.ROOT).contains(wanted)).toList();
+			found = items.stream().filter(i -> new ItemStack(i).getItemName().getString().toLowerCase(Locale.ROOT).contains(wanted)).toList();
 			row = 0;
 		});
 		addRenderableWidget(box);
@@ -128,7 +131,7 @@ public class JabbaFetchScreen extends Screen {
 			g.item(new ItemStack(picked), left + 8, top + 154);
 			g.text(font, font.plainSubstrByWidth(new ItemStack(picked).getItemName().getString(), W - 40), left + 28, top + 153, 0xFF404040, false);
 			int seconds = JabbaFetch.seconds(picked) * count;
-			g.text(font, (seconds < 60 ? seconds + " s" : (seconds + 30) / 60 + " min") + (JabbaFetch.nether(picked) ? " plus a trip through a Nether portal." : " plus the trip. Most: " + JabbaFetch.most(picked)), left + 28, top + 164, 0xFF606060, false);
+			g.text(font, (seconds < 60 ? seconds + " s" : (seconds + 30) / 60 + " min") + (JabbaFetch.nether(picked) ? " plus a trip through a Nether portal." : JabbaFetch.end(picked) ? " plus a trip through an End portal." : " plus the trip. Most: " + JabbaFetch.most(picked)), left + 28, top + 164, 0xFF606060, false);
 			g.centeredText(font, "" + count, left + GRID_X + 65, top + 188, 0xFFFFFFFF);
 		}
 		if (hover != null) g.setTooltipForNextFrame(font, new ItemStack(hover), mouseX, mouseY);

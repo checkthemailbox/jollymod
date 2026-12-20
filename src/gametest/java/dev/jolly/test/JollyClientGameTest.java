@@ -19,6 +19,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -29,6 +30,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		if ("rules".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaRules(ctx);
+			return;
+		}
 		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			cars(ctx);
 			return;
@@ -725,6 +730,128 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	}
 
 	/** A schematic in Litematica's own format goes to Jabba, who gets the materials, comes back, and builds it turned and in a hill. */
+	/** Quick: what a Jabba may get, his trips through portals, one for each player, a build torn down again, and cars that drive over mobs. */
+	private static void jabbaRules(ClientGameTestContext ctx) {
+		int far = dev.jolly.entity.JabbaJob.far;
+		dev.jolly.entity.JabbaJob.far = 48;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamerule spawn_mobs false");
+			sp.getServer().runCommand("difficulty peaceful");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var level = p.level();
+				var names = dev.jolly.entity.JabbaFetch.items().stream().map(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath()).toList();
+				System.out.println("RULES " + names.size() + " blocks on the list");
+				for (String wanted : new String[] {"oak_planks", "stone_bricks", "glass", "bone_block", "quartz_block", "end_stone", "purpur_block"}) if (!names.contains(wanted)) throw new AssertionError("not on the list: " + wanted);
+				for (String name : names) if (name.matches(".*(sword|bow|pickaxe|_axe|shovel|helmet|chestplate|leggings|boots|netherite|diamond|_ore|ingot|apple|seeds).*|trident|mace|shield|elytra|redstone|string|bone_meal|tnt|beacon|anvil|hopper|.*_egg")) throw new AssertionError("on the list: " + name);
+
+				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+				j.tame(p);
+				fastForward(server, 25); // until he is remembered
+				for (Item item : new Item[] {Items.QUARTZ_BLOCK, Items.END_STONE}) {
+					String refused = j.job.fetch(item, 1);
+					if (refused == null || !refused.contains("portal")) throw new AssertionError("goes for " + item + " without a portal: " + refused);
+				}
+				// one for each player
+				var second = (dev.jolly.entity.Jabba) put(p, "jabba", 2, 3, false);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.GREEN_APPLE, 64));
+				for (int i = 0; i < 30; i++) second.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+				if (second.isTame()) throw new AssertionError("tamed a second Jabba");
+				second.discard();
+
+				// both portals, and a block from behind each
+				var gate = p.blockPosition().offset(12, 0, 0);
+				for (int x = -1; x <= 2; x++) for (int y = -1; y <= 3; y++)
+					if (x < 0 || x > 1 || y < 0 || y > 2) level.setBlockAndUpdate(gate.offset(x, y, 0), Blocks.OBSIDIAN.defaultBlockState());
+				for (int x = 0; x <= 1; x++) for (int y = 0; y <= 2; y++) level.setBlock(gate.offset(x, y, 0), Blocks.NETHER_PORTAL.defaultBlockState(), 18);
+				level.setBlockAndUpdate(p.blockPosition().offset(-12, 0, 0), Blocks.END_PORTAL.defaultBlockState());
+				for (Item item : new Item[] {Items.QUARTZ_BLOCK, Items.END_STONE}) {
+					j = workers(server).getFirst();
+					String refused = j.job.fetch(item, 2);
+					if (refused != null) throw new AssertionError(refused);
+					var been = new java.util.TreeSet<String>();
+					long end = System.nanoTime() + 15_000_000_000L; // by the clock: the land over there is made while the ticks fly by
+					while (System.nanoTime() < end) {
+						fastForward(server, 10);
+						java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+						if (workers(server).isEmpty()) continue;
+						j = workers(server).getFirst();
+						been.add(j.level().dimension().identifier().getPath());
+						if (!j.job.active()) break;
+					}
+					System.out.println("RULES " + item + " " + been + " " + report(j));
+					if (j.job.active() || been.size() != 2 || j.level() != level || j.storage.countItem(item) != 2) throw new AssertionError("no trip for " + item + ": " + been + " " + report(j));
+				}
+
+				// builds four blocks, and takes back those that are still his
+				var tag = new net.minecraft.nbt.CompoundTag();
+				tag.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
+				tag.put("size", ints(2, 2, 1));
+				var state = new net.minecraft.nbt.CompoundTag();
+				state.putString("Name", "minecraft:bricks");
+				var palette = new net.minecraft.nbt.ListTag();
+				palette.add(state);
+				tag.put("palette", palette);
+				var blocks = new net.minecraft.nbt.ListTag();
+				for (int i = 0; i < 4; i++) {
+					var block = new net.minecraft.nbt.CompoundTag();
+					block.put("pos", ints(i % 2, i / 2, 0));
+					block.putInt("state", 0);
+					blocks.add(block);
+				}
+				tag.put("blocks", blocks);
+				try {
+					var out = new java.io.ByteArrayOutputStream();
+					net.minecraft.nbt.NbtIo.writeCompressed(tag, out);
+					String refused = j.job.build(dev.jolly.entity.JabbaPlan.read(out.toByteArray()), "wall", out.toByteArray());
+					if (refused != null) throw new AssertionError(refused);
+				} catch (java.io.IOException e) {
+					throw new AssertionError(e);
+				}
+				for (int i = 0; i < 100 && j.job.phase() != dev.jolly.entity.JabbaJob.Phase.READY; i++) fastForward(server, 20);
+				var at = p.blockPosition().offset(0, 0, 8);
+				String refused = j.job.place(p, at, 0);
+				if (refused != null) throw new AssertionError(refused);
+				for (int i = 0; i < 100 && j.job.active(); i++) fastForward(server, 10);
+				if (!level.getBlockState(at.offset(1, 1, 0)).is(Blocks.BRICKS) || j.job.builds().size() != 1) throw new AssertionError("not built or not remembered: " + report(j));
+				level.setBlockAndUpdate(at, Blocks.GOLD_BLOCK.defaultBlockState());
+				refused = j.job.destroy(p, j.job.builds().getFirst().id());
+				if (refused != null) throw new AssertionError(refused);
+				for (int i = 0; i < 100 && j.job.active(); i++) fastForward(server, 10);
+				if (!level.getBlockState(at).is(Blocks.GOLD_BLOCK) || !level.getBlockState(at.east()).isAir() || !level.getBlockState(at.above()).isAir() || !j.job.builds().isEmpty() || j.storage.countItem(Items.BRICKS) != 3)
+					throw new AssertionError("not torn down right: " + report(j));
+				System.out.println("RULES built and torn down");
+
+				// at 0.7 blocks a tick, a bit under what the slowest car can do
+				var road = p.blockPosition().offset(0, 0, -30);
+				var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				cow.snapTo(road.getX() + 0.5, road.getY(), road.getZ() + 0.5 + 5, 0, 0);
+				cow.setNoAi(true);
+				level.addFreshEntity(cow);
+				var wild = (dev.jolly.entity.Jabba) put(p, "jabba", 0, -30 + 10, false);
+				var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				car.snapTo(road.getX() + 0.5, road.getY(), road.getZ() + 0.5, 0, 0);
+				level.addFreshEntity(car);
+				fastForward(server, 2);
+				double start = car.getZ();
+				for (int i = 0; i < 24; i++) {
+					car.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, 0, 0.7));
+					fastForward(server, 1);
+				}
+				System.out.println("RULES car went " + (car.getZ() - start) + ", cow " + cow.getHealth() + ", Jabba " + wild.getHealth());
+				if (car.getZ() - start < 16 || cow.isAlive() || wild.getHealth() > 15) throw new AssertionError("the car does not run them over");
+			});
+		} finally {
+			dev.jolly.entity.JabbaJob.far = far;
+		}
+	}
+
+	private static net.minecraft.nbt.ListTag ints(int... values) {
+		var list = new net.minecraft.nbt.ListTag();
+		for (int v : values) list.add(net.minecraft.nbt.IntTag.valueOf(v));
+		return list;
+	}
+
 	private static void jabbaBuilds(ClientGameTestContext ctx) {
 		// 3 x 3 x 3 given from its far corner: stone floor, walls with a door, a bed, a torch on the wall, a double slab, water, and a command block that must be left out
 		var tag = new net.minecraft.nbt.CompoundTag();
@@ -2187,6 +2314,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				long end = System.nanoTime() + 20_000_000L;
 				do { // loads land; wait for it when somebody is in a part that is not ready
 					while ((boolean) poll.invoke(server));
+					for (var level : server.getAllLevels()) while (level.getChunkSource().pollTask()); // the server leaves these for later when it is behind, as it is here
 				} while (workers(server).size() < dev.jolly.entity.JabbaTrips.get(server).size() && System.nanoTime() < end);
 			}
 		} catch (ReflectiveOperationException e) {
@@ -2221,7 +2349,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 	private static List<dev.jolly.entity.Jabba> workers(net.minecraft.server.MinecraftServer server) {
 		var found = new java.util.ArrayList<dev.jolly.entity.Jabba>();
-		for (var e : server.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isTame() && j.isAlive()) found.add(j);
+		for (var level : server.getAllLevels()) for (var e : level.getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isTame() && j.isAlive()) found.add(j);
 		return found;
 	}
 
@@ -2232,6 +2360,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 	/** In a world of its own: refuses without a good tool, then one mines, one chops and one digs far away, over a restart. */
 	private static void jabbaJobs(ClientGameTestContext ctx) {
+		dev.jolly.entity.JabbaJob.each = 3;
 		var kinds = new dev.jolly.entity.JabbaJob.Kind[] {dev.jolly.entity.JabbaJob.Kind.MINE, dev.jolly.entity.JabbaJob.Kind.CHOP, dev.jolly.entity.JabbaJob.Kind.DIG};
 		var tools = new net.minecraft.world.item.Item[] {Items.IRON_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL};
 		var uses = new int[] {130, 30, 30};

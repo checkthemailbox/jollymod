@@ -32,7 +32,9 @@ public class JabbaMenu extends AbstractContainerMenu {
 	public static final int WEAPON = 4, TOOL = 5, GEAR = 6, SIZE = GEAR + Jabba.STORAGE;
 	/** Button ids: the ordinal of a {@link JabbaJob.Kind}, this one, or from PICK on one of the {@link JabbaJob#CHOICES}. */
 	public static final int COME_HOME = 0, PICK = 10;
-	private static final int NUMBERS = 6, BITS = 15;
+	private static final int NUMBERS = 7, BITS = 15;
+	/** The number that says whether he knows a lit End portal. */
+	public static final int END = 6;
 	static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 	private static final Identifier[] ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
 		InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS, Identifier.withDefaultNamespace("container/slot/sword"), Identifier.withDefaultNamespace("container/slot/pickaxe")};
@@ -49,6 +51,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 		this(id, inventory, jabba, jabba.storage, new ContainerData() {
 			@Override
 			public int get(int i) {
+				if (i == END) return JabbaTrips.get(((ServerPlayer) inventory.player).level().getServer()).knowsEndPortal() ? 1 : 0;
 				if (i >= 3) return IntStream.range(0, BITS).map(b -> b + (i - 3) * BITS).filter(jabba.job::picked).map(b -> 1 << b % BITS).sum();
 				return i == 0 ? jabba.job.kind().ordinal() : i == 1 ? jabba.job.phase().ordinal() : distance(jabba.job.distanceFromHome());
 			}

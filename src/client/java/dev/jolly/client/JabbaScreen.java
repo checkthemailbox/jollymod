@@ -44,8 +44,8 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 			jobs[i] = addRenderableWidget(Button.builder(Component.literal(label), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
 				.bounds(leftPos + 7 + column * 33, topPos + 39, 31, 16).tooltip(Tooltip.create(Component.literal(NEEDS[i] + trip))).build());
 		}
-		fetch = addRenderableWidget(Button.builder(Component.literal("Items"), b -> minecraft.gui.setScreen(new JabbaFetchScreen(this, menu.containerId)))
-			.bounds(leftPos + 136, topPos + 18, 34, 16).tooltip(Tooltip.create(Component.literal("Send him out to find or craft ordinary items. Needs no tool. For things from the Nether he needs a Nether portal near here."))).build());
+		fetch = addRenderableWidget(Button.builder(Component.literal("Items"), b -> minecraft.gui.setScreen(new JabbaFetchScreen(this, menu.containerId, menu.job.get(JabbaMenu.END) != 0)))
+			.bounds(leftPos + 136, topPos + 18, 34, 16).tooltip(Tooltip.create(Component.literal("Send him out for building blocks. Needs no tool. For blocks from the Nether he needs a Nether portal near here, and for those from the End a lit End portal."))).build());
 		build = addRenderableWidget(Button.builder(Component.literal("Build"), b -> {
 			if (ready()) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, JabbaJob.Kind.BUILD.ordinal());
 			else minecraft.gui.setScreen(new JabbaBuildScreen(this, menu.containerId));

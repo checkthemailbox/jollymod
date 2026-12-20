@@ -99,7 +99,12 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 			}
 		});
 		goalSelector.addGoal(1, new TamableAnimalPanicGoal(1.2, DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES));
-		goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+		goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
+			@Override
+			public boolean canUse() { // pets also sit down while their owner is offline or in another dimension
+				return !job.busy() && super.canUse();
+			}
+		});
 		goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, 20, 12) {
 			@Override
 			public boolean canUse() {
@@ -258,11 +263,16 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		}
 		if (isFood(stack) && !isTame()) {
 			if (level() instanceof ServerLevel level) {
+				if (player instanceof ServerPlayer p && JabbaTrips.get(level.getServer()).has(p)) {
+					p.sendOverlayMessage(Component.literal("You already have a Jabba, and nobody can have two."));
+					return InteractionResult.SUCCESS;
+				}
 				stack.consume(1, player);
 				playEatingSound();
 				boolean tamed = random.nextInt(3) == 0;
 				if (tamed) {
 					tame(player);
+					JabbaTrips.get(level.getServer()).seen(this);
 					navigation.stop();
 					setTarget(null);
 				}
@@ -301,7 +311,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	public void aiStep() {
 		super.aiStep();
 		if (level() instanceof ServerLevel level) {
-			if (job.busy() && !isRemoved() && (level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER)) JabbaTrips.get(level.getServer()).at(this);
+			if (job.busy() && !isRemoved() && JabbaTrips.WORK.contains(level.dimension())) JabbaTrips.get(level.getServer()).at(this);
 			else if (job.busy() && !isRemoved() && tickCount % 20 == 0) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunkPosition(), JabbaTrips.RADIUS); // builds in another dimension
 			if (isTame() && isAlive() && tickCount % 20 == 0) JabbaTrips.get(level.getServer()).seen(this);
 			if (isTame() && isAlive() && getHealth() < getMaxHealth() && tickCount % 40 == 0 && !eatFromPack(level) && tickCount % 80 == 0) heal(1);

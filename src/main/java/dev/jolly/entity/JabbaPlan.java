@@ -270,6 +270,10 @@ public final class JabbaPlan {
 		return items.keySet().stream().anyMatch(JabbaFetch::nether);
 	}
 
+	public boolean end() {
+		return items.keySet().stream().anyMatch(JabbaFetch::end);
+	}
+
 	/** How long he is busy getting it all: common things in ten minutes at most, rare ones one after the other. */
 	public int gatherTicks() {
 		long common = 0, rare = 0;

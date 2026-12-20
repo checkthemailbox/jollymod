@@ -502,7 +502,7 @@ public class Car extends VehicleEntity {
 
 	@Override
 	public boolean canCollideWith(Entity other) {
-		return AbstractBoat.canVehicleCollide(this, other);
+		return !(other instanceof LivingEntity) && AbstractBoat.canVehicleCollide(this, other); // it drives over those
 	}
 
 	@Override
@@ -782,13 +782,14 @@ public class Car extends VehicleEntity {
 	/** Mobs and players in the way get hit, harder the faster you go. */
 	private void ram(ServerLevel level, Vec3 moved) {
 		double speed = moved.horizontalDistance();
-		if (speed < 0.35 || speed > 5) return; // more than 5 blocks in a tick is a teleport, not driving
+		if (speed < 0.15 || speed > 5) return; // more than 5 blocks in a tick is a teleport, not driving
 		LivingEntity driver = getControllingPassenger();
 		DamageSource source = driver instanceof Player p ? damageSources().playerAttack(p) : driver != null ? damageSources().mobAttack(driver) : damageSources().generic();
 		Vec3 dir = moved.normalize();
-		for (Entity e : level.getEntities(this, getBoundingBox().inflate(0.3, 0, 0.3), e -> e instanceof LivingEntity && !hasPassenger(e) && e.isAlive())) {
+		for (Entity e : level.getEntities(this, getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(-moved.x, 0, -moved.z), e -> e instanceof LivingEntity && !hasPassenger(e) && e.isAlive())) {
 			LivingEntity target = (LivingEntity) e;
-			if (target.hurtServer(level, source, (float) ((speed - 0.25) * 14))) {
+			double damage = target instanceof Player ? (speed - 0.25) * 14 : speed * 40; // a cow is dead at a quarter of a block per tick
+			if (damage > 0 && target.hurtServer(level, source, (float) damage)) {
 				target.knockback(Math.min(3, speed * 2), -dir.x, -dir.z, source, 0);
 			}
 		}

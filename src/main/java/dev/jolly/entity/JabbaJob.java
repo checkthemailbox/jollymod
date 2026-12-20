@@ -15,6 +15,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
@@ -35,7 +36,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -122,6 +123,8 @@ public class JabbaJob extends Goal {
 
 	/** Blocks he goes at least before he starts; the game test shortens it. */
 	public static int far = 800;
+	/** How many Jabbas of one player can be out at once; the game test raises it. */
+	public static int each = 1;
 	/** Ticks he works at most (ten minutes). */
 	private static final int SHIFT = 12000;
 	/** Players were near this chunk for longer than this many ticks in all: it may be somebody's base. */
@@ -156,8 +159,8 @@ public class JabbaJob extends Goal {
 	/** What he was asked to get, how many, and how many he has. */
 	private @Nullable Item fetch;
 	private int fetchCount, fetched;
-	/** This trip goes through a portal to the Nether, where he gets what he was sent for. */
-	private boolean nether;
+	/** This trip goes through a portal to here (the Nether or the End), where he gets what he was sent for. */
+	private @Nullable ResourceKey<Level> away;
 	/** What he builds; read from his file again after a restart. */
 	private @Nullable JabbaPlan plan;
 	private String planName = "";
@@ -331,9 +334,10 @@ public class JabbaJob extends Goal {
 		if (build == null) return "Jabba does not remember that.";
 		if (build.at.dimension() != level.dimension()) return "That is in another dimension. Take Jabba there first.";
 		JabbaTrips trips = JabbaTrips.get(level.getServer());
+		if (trips.out(jabba) >= each) return "Only one of your Jabbas can work at a time.";
 		if (level.dimension() == Level.OVERWORLD && trips.size() >= JabbaTrips.MAX) return "Too many Jabbas are out working already.";
 		kind = Kind.DESTROY;
-		nether = false;
+		away = null;
 		wreck = id;
 		planName = build.name;
 		planTurn = build.turn;
@@ -404,7 +408,7 @@ public class JabbaJob extends Goal {
 		if (problem != null) return problem;
 		corner = at.immutable();
 		planTurn = turn;
-		nether = false;
+		away = null;
 		stage = cursor = repaired = 0;
 		phase = Phase.BUILDING;
 		home = corner;
@@ -425,11 +429,15 @@ public class JabbaJob extends Goal {
 		if (job == Kind.FETCH ? fetch == null : job == Kind.NONE) return "Jabba needs to know what to get.";
 		if (job.tools != null && !takeTool(job)) return "Jabba needs " + (job == Kind.MINE ? "a pickaxe" : job == Kind.CHOP ? "an axe" : "a shovel") + (picks(job).isEmpty() ? " for that." : " that is good enough for what you picked.");
 		JabbaTrips trips = JabbaTrips.get(level.getServer());
+		if (trips.out(jabba) >= each) return "Only one of your Jabbas can work at a time.";
 		if (trips.size() >= JabbaTrips.MAX) return "Too many Jabbas are out working already.";
 		List<Choice> picks = picks(job);
-		nether = job == Kind.FETCH ? JabbaFetch.nether(fetch) : job == Kind.BUILD && plan.nether();
-		BlockPos goal = nether ? portal(level) : farAway(level, jabba.blockPosition(), picks.isEmpty() ? null : picks.getFirst());
-		if (nether && goal == null) return "Jabba needs a Nether portal within " + PORTAL + " blocks for " + (job == Kind.FETCH ? "that." : "the Nether blocks in it.");
+		boolean nether = job == Kind.FETCH ? JabbaFetch.nether(fetch) : job == Kind.BUILD && plan.nether(), end = job == Kind.FETCH ? JabbaFetch.end(fetch) : job == Kind.BUILD && plan.end();
+		BlockPos netherPortal = nether ? portal(level) : null, endPortal = end ? trips.endPortal(level, jabba.blockPosition()) : null;
+		away = end ? Level.END : nether ? Level.NETHER : null; // for a schematic with blocks of both he needs both portals, and goes to the End
+		BlockPos goal = end ? endPortal : nether ? netherPortal : farAway(level, jabba.blockPosition(), picks.isEmpty() ? null : picks.getFirst());
+		if (end && endPortal == null) return "Jabba needs a lit End portal for " + (job == Kind.FETCH ? "that." : "the End blocks in it.") + " If there is one, go near it once so that he knows the way.";
+		if (nether && netherPortal == null) return "Jabba needs a Nether portal within " + PORTAL + " blocks for " + (job == Kind.FETCH ? "that." : "the Nether blocks in it.");
 		if (goal == null) goal = farAway(level, jabba.blockPosition(), null); // he goes on from there until he finds the right land
 		if (goal == null) return "Jabba can't get out of here.";
 		home = jabba.blockPosition();
@@ -445,7 +453,7 @@ public class JabbaJob extends Goal {
 		jabba.dropLeash();
 		jabba.setOrderedToSit(false);
 		jabba.setPersistenceRequired();
-		if (nether) tell("sets off to the Nether portal at " + site.getX() + " " + site.getY() + " " + site.getZ() + ".");
+		if (away != null) tell("sets off to the " + (end ? "End" : "Nether") + " portal at " + site.getX() + " " + site.getY() + " " + site.getZ() + ".");
 		else tell("sets off to " + job.label.toLowerCase(java.util.Locale.ROOT) + " far away from here.");
 		return null;
 	}
@@ -462,14 +470,15 @@ public class JabbaJob extends Goal {
 	}
 
 	private boolean abroad() {
-		return nether && jabba.level().dimension() == Level.NETHER;
+		return away != null && jabba.level().dimension() == away;
 	}
 
 	/** Through the portal at his site. The game makes a new Jabba on the other side, who carries on from there. False if there is no way. */
 	private boolean cross(ServerLevel level, Phase then) {
-		var to = level.getServer().getLevel(then == Phase.BACK ? Level.OVERWORLD : Level.NETHER);
+		var to = level.getServer().getLevel(then == Phase.BACK ? Level.OVERWORLD : away);
 		if (to == null || then != Phase.BACK && !level.isAllowedToEnterPortal(to)) return false;
-		TeleportTransition way = ((NetherPortalBlock) Blocks.NETHER_PORTAL).getPortalDestination(level, jabba, site);
+		boolean end = away == Level.END; // from there the game would send him to where the world began
+		TeleportTransition way = end && then == Phase.BACK ? null : ((Portal) (end ? Blocks.END_PORTAL : Blocks.NETHER_PORTAL)).getPortalDestination(level, jabba, site);
 		if (way == null && then == Phase.BACK) way = new TeleportTransition(to, Vec3.atBottomCenterOf(home), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING);
 		if (way == null) return false;
 		letGo();
@@ -501,7 +510,7 @@ public class JabbaJob extends Goal {
 		double blocks = owner != null && owner.level() == jabba.level() ? jabba.distanceTo(owner) : distanceFromHome();
 		patience = 1200 + (int) (blocks * 6); // a minute, and 0.3 seconds for each block: 5 minutes from 800 blocks away
 		forget();
-		tell(why + (abroad() ? " Coming home from the Nether." : " Coming home from " + distanceFromHome() + " blocks away."));
+		tell(why + (abroad() ? " Coming home from the " + (away == Level.END ? "End." : "Nether.") : " Coming home from " + distanceFromHome() + " blocks away."));
 	}
 
 	private void forget() {
@@ -566,7 +575,7 @@ public class JabbaJob extends Goal {
 		ServerLevel level = (ServerLevel) jabba.level();
 		switch (phase) {
 			case OUT -> {
-				if (overland(level, site) && (!nether || step(Vec3.atBottomCenterOf(site)))) arrive(level);
+				if (overland(level, site) && (away == null || step(Vec3.atBottomCenterOf(site)))) arrive(level);
 			}
 			case WORK -> {
 				if (kind == Kind.FETCH) get(level);
@@ -609,9 +618,9 @@ public class JabbaJob extends Goal {
 			forget();
 			return;
 		}
-		if (nether) {
-			if (!level.getBlockState(site).is(Blocks.NETHER_PORTAL)) recall("found the Nether portal gone.");
-			else if (!cross(level, Phase.WORK)) recall("can't get into the Nether.");
+		if (away != null) {
+			if (!level.getBlockState(site).is(away == Level.END ? Blocks.END_PORTAL : Blocks.NETHER_PORTAL)) recall("found the portal gone.");
+			else if (!cross(level, Phase.WORK)) recall("can't get through the portal.");
 			return;
 		}
 		BlockPos ground = new BlockPos(site.getX(), surface(level, site.getX(), site.getZ()), site.getZ());
@@ -735,7 +744,7 @@ public class JabbaJob extends Goal {
 
 	/** Looks around and crafts; every item takes its time. */
 	private void get(ServerLevel level) {
-		if (abroad()) step(Vec3.atBottomCenterOf(site)); // stays by the portal: there is lava everywhere
+		if (abroad()) step(Vec3.atBottomCenterOf(site)); // stays where he came out: there is lava everywhere, or nothing at all
 		else letGo();
 		if (worked % 60 == 0 && !abroad()) {
 			jabba.getNavigation().moveTo(site.getX() + level.getRandom().nextInt(21) - 10, site.getY(), site.getZ() + level.getRandom().nextInt(21) - 10, 1);
@@ -1145,7 +1154,7 @@ public class JabbaJob extends Goal {
 		if (!active()) return;
 		out.putString("job", kind.name());
 		out.putString("job_phase", phase.name());
-		out.putBoolean("job_nether", nether);
+		out.storeNullable("job_away", Level.RESOURCE_KEY_CODEC, away);
 		out.store("job_home", BlockPos.CODEC, home);
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
@@ -1188,7 +1197,7 @@ public class JabbaJob extends Goal {
 		turn = n[7];
 		broken = n[8];
 		patience = n.length > 10 ? n[10] : 6000;
-		nether = in.getBooleanOr("job_nether", false);
+		away = in.read("job_away", Level.RESOURCE_KEY_CODEC).orElse(in.getBooleanOr("job_nether", false) ? Level.NETHER : null); // 1.14.0 knew only the Nether
 		fetch = in.read("job_fetch", BuiltInRegistries.ITEM.byNameCodec()).filter(JabbaFetch.items()::contains).orElse(null);
 		fetchCount = n.length > 12 ? n[11] : 0;
 		fetched = n.length > 12 ? n[12] : 0;
