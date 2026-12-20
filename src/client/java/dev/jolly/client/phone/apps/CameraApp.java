@@ -1,8 +1,5 @@
 package dev.jolly.client.phone.apps;
 
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.jolly.client.phone.CameraFeed;
 import dev.jolly.client.phone.Canvas;
 import dev.jolly.client.phone.PhoneApp;
@@ -57,15 +54,10 @@ public class CameraApp extends PhoneApp {
 
 	@Override
 	public void drawGpu(GuiGraphicsExtractor g, int w, int h) {
-		TextureTarget feed = CameraFeed.target();
-		if (feed == null || feed.getColorTextureView() == null) return;
 		long since = System.currentTimeMillis() - flashAt;
 		if (since >= 0 && since < 300) return; // white flash covers the viewfinder
 		int vfBottom = h - VF_BOTTOM_GAP;
-		// centre-crop the world view to the viewfinder's shape
-		float feedAspect = feed.width / (float) feed.height, a = aspect();
-		float u = feedAspect > a ? (1 - a / feedAspect) / 2 : 0, v = feedAspect > a ? 0 : (1 - feedAspect / a) / 2;
-		g.blit(feed.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), 0, VF_TOP, w, vfBottom, u, 1 - u, 1 - v, v); // render targets are stored bottom-up
+		if (!CameraFeed.draw(g, 0, VF_TOP, w, vfBottom)) return;
 		for (int i = 1; i < 3; i++) {
 			g.fill(w * i / 3, VF_TOP, w * i / 3 + 1, vfBottom, 0x40FFFFFF);
 			g.fill(0, VF_TOP + (vfBottom - VF_TOP) * i / 3, w, VF_TOP + (vfBottom - VF_TOP) * i / 3 + 1, 0x40FFFFFF);

@@ -24,7 +24,7 @@ An iPhone-style phone that opens from a keybind. It is not an inventory item. Ot
 - **Holding it:** the phone comes up in both hands in first person, and the hotbar and health bars hide while it is out. The UI is drawn with smooth, anti-aliased shapes and your system font at full screen resolution.
 - **Browser:** a real Chromium browser (Google by default) drawn inside the game, with a URL bar, back/forward, bookmarks and reload. It never opens an external browser. Powered by the bundled MCEF.
 - **Settings:** works like iOS. Airplane mode, notifications, Do Not Disturb, sounds and haptics, dark mode, brightness, phone size, 6 wallpapers, 6 frame colours, lock screen with Face ID, battery percentage, 24-hour clock, homepage, and device name.
-- **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Jabbas (where each of your Jabbas is, what he is doing and which way to go), Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
+- **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Jabbas (where each of your Jabbas is, what he is doing and which way to go), Jabba Cam (see through the goggles of your Jabba), Jabba Bag (what your Jabba wears and carries, and his health), Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
 - Notifications appear in the Dynamic Island and as a banner on your HUD while the phone is put away.
 
 ### Elytra slot
@@ -46,8 +46,7 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Players with the mod see each map at 512×512 HD. Players without the mod see a dithered vanilla map.
 
 ### Christmas world
-- Every overworld biome snows. Snow piles up to 3 layers on the ground and falls faster near players.
-- Water in the open will slowly freeze over, the same as in vanilla cold biomes.
+- It snows instead of raining, as often as it normally rains. Snow lies at most one layer deep, and water only freezes in snowy biomes. Deep snow and lake ice that older versions left in warm biomes disappear around players.
 - Trees near players get twinkling Christmas lights in 4 styles: multicolour, warm white, red/green and blue/white. You can also place lights yourself from the "Jolly Mod" creative tab.
 - **Santa:**
   - Each night there is a chance (30% by default) that Santa visits. On Dec 24 and 25 he always comes.
@@ -100,19 +99,20 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 | Monster | Attack | Drops |
 |---|---|---|
 | Gingerbread Man | Fast, weak punches | Gumdrop (Jump Boost) |
-| Frostbite Snowman | Throws frostballs that freeze and slow you | Frostball (throw it yourself) |
 | Nutcracker | Sabre | Golden Walnut (Absorption) |
 | Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
 
 ### Jabba the Hutt
-- Lives where sheep or pigs live, and in deserts, but is rare. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
+- Lives where sheep or pigs live, and in deserts. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
 - Use a Jabba Egg on the ground to hatch a little Jabba, which stays little.
 - Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. Two grown tame ones fed with green apples make an egg.
 - Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. The spit does not hurt you or your other pets.
-- **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. Armor, weapons and tools wear out like yours. If he dies, he drops everything.
+- **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. If he dies, he drops everything.
+- **Goggles:** craft Jabba Goggles (leather, redstone, leather over glass pane, iron ingot, glass pane; the recipe unlocks when you first use something on a Jabba) and right-click your Jabba with them, or put them in his helmet slot. The phone's Jabba Cam app then shows what he sees, also when he works far away. You have to stand on the ground in the same dimension, and the picture stops when something hurts you.
 - **Health:** hurt ones eat any food you hand them, eat food from their own pack, and slowly heal by themselves without any (1 health every 4 seconds).
-- **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. He comes back to you, wherever you are then, when his tools are used up, his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If you are offline or in another dimension, he waits where he started.
-- **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. He never gives up looking: if there is none where he gets to, he moves on, as far as it takes, to the edge of the world. His screen shows how far away he is. With none picked he takes any ore, tree or sand, gravel, clay and mud.
+- **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. He comes back to you, wherever you are then, when his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If he takes too long on his way back, he is teleported to you: after 1 minute plus 0.3 seconds for each block he is away, so 5 minutes from 800 blocks. If you are offline or in another dimension, he waits where he started.
+- **Get items:** press Items in the same screen, search for almost anything in the game, choose how many and press Send. He crawls far out, finds or crafts it there and brings it back. He needs no tool; better things take him longer (2 seconds for common ones, 4 minutes for netherite), at most ten minutes for one trip plus the way.
+- **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. With none picked he takes any ore, tree or sand, gravel, clay and mud.
 - He only works in the Overworld, and 8 Jabbas can be out at once on a server.
 
 ### Cars
@@ -202,7 +202,7 @@ When a newer Jolly Mod is out, the title screen asks whether to install it. "Ins
 - Players still need the same version on their own game, so send them the new jar.
 
 ## Configuration
-- `config/jollymod-server.json` (server): turn each feature on or off, plus snow depth, light density, Santa chance, presents per player, TPA warm-up and expiry, map-art limits and auto-update.
+- `config/jollymod-server.json` (server): turn each feature on or off, plus light density, Santa chance, presents per player, TPA warm-up and expiry, map-art limits and auto-update.
 - `config/jollymod-phone.json` (client): the phone's settings. They are saved automatically.
 
 ## Building
@@ -215,7 +215,8 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, a bounce off the wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, a bounce off the wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
+
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 

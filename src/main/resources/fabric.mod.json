@@ -3,7 +3,7 @@
 	"id": "jollymod",
 	"version": "${version}",
 	"name": "Jolly Mod",
-	"description": "Christmas friend-server mod: JollyPhone, pockets, /tpa, /png2map HD map art, anti-invsee, anti-vanish, snowy world, Christmas lights and Santa.",
+	"description": "Christmas friend-server mod: JollyPhone, pockets, /tpa, /png2map HD map art, anti-invsee, anti-vanish, Christmas lights and Santa.",
 	"authors": ["You & Claude"],
 	"license": "MIT",
 	"icon": "assets/jollymod/icon.png",

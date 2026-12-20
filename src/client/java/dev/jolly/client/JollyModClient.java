@@ -93,6 +93,7 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.entity.Car.clientInput = p -> p instanceof net.minecraft.client.player.LocalPlayer lp ? lp.input.keyPresses : net.minecraft.world.entity.player.Input.EMPTY;
 		net.minecraft.client.gui.screens.MenuScreens.register(JollyRegistry.JABBA_MENU, JabbaScreen::new);
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
+		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.phone.JabbaCam::tick);
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
 		dev.jolly.client.render.GpuItemRenderer.MODEL = JollyModel.load("gpu");
@@ -145,6 +146,8 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.santaX = p.santaX();
 			PhoneState.santaZ = p.santaZ();
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaCamS2C.TYPE, (p, c) -> dev.jolly.client.phone.JabbaCam.onReply(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBagS2C.TYPE, (p, c) -> PhoneState.jabbaBag = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
 		ClientPlayNetworking.registerGlobalReceiver(Net.RoadsideS2C.TYPE, (p, c) -> PhoneState.roadside = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.GoreS2C.TYPE, (p, c) -> dev.jolly.client.gore.Gibs.onGore(p));

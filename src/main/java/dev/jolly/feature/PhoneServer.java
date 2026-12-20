@@ -25,6 +25,11 @@ public final class PhoneServer {
 
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneMsgC2S.TYPE, (pkt, ctx) -> onMessage(ctx.server(), ctx.player(), pkt.to(), pkt.text()));
+		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaFetchC2S.TYPE, (pkt, ctx) -> {
+			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.fetch(ctx.player(), pkt.item(), pkt.count());
+		});
+		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaSummonC2S.TYPE, (pkt, ctx) -> dev.jolly.entity.JabbaTrips.get(ctx.server()).summon(ctx.player()));
+		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaBagC2S.TYPE, (pkt, ctx) -> ctx.responseSender().sendPacket(dev.jolly.entity.JabbaTrips.get(ctx.server()).bag(ctx.player(), pkt.jabba())));
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneImageC2S.TYPE, (pkt, ctx) -> onImage(ctx.server(), ctx.player(), pkt.to(), pkt.jpeg()));
 		ServerTickEvents.END_SERVER_TICK.register(s -> {
 			if (s.getTickCount() % 40 == 0) broadcastRoster(s);

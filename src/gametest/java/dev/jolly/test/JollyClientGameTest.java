@@ -33,6 +33,14 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			cars(ctx);
 			return;
 		}
+		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaJobs(ctx);
+			return;
+		}
+		if ("goggles".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaGoggles(ctx);
+			return;
+		}
 		if ("track".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaTracked(ctx);
 			return;
@@ -44,7 +52,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		jabbaTracked(ctx);
 		jabbaJobs(ctx);
-		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 			s.setSeed("jolly");
@@ -669,9 +676,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				p.setHealth(p.getMaxHealth());
 				p.setTicksFrozen(0);
-				put(p, name, 0, name.equals("frostbite_snowman") ? 7 : 4, true);
+				put(p, name, 0, 4, true);
 				// a present in the way: they have to walk round it
-				if (!name.equals("frostbite_snowman")) p.level().setBlock(p.blockPosition().offset(0, 0, 2), dev.jolly.JollyRegistry.RED_PRESENT.defaultBlockState(), 3);
+				p.level().setBlock(p.blockPosition().offset(0, 0, 2), dev.jolly.JollyRegistry.RED_PRESENT.defaultBlockState(), 3);
 			});
 			boolean hit = false, frozen = false;
 			for (int i = 0; i < 500 && !hit; i++) {
@@ -689,7 +696,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(3);
 			ctx.takeScreenshot("jolly_35_attack_" + name);
 			frozen = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().isFullyFrozen());
-			if (name.equals("frostbite_snowman") && !frozen) throw new AssertionError("the frostball did not freeze the player");
 			clearMobs(sp);
 			ctx.waitTicks(25);
 		}
@@ -1514,16 +1520,43 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				sp.getServer().runCommand("execute at @p run fill " + wall + " stone");
 			int away = sp.getServer().computeOnServer(server -> {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
-				j.tame(p);
-				j.storage.addItem(new ItemStack(Items.IRON_PICKAXE));
-				String refused = j.job.begin(dev.jolly.entity.JabbaJob.Kind.MINE);
-				if (refused != null) throw new AssertionError(refused);
-				fastForward(server, 900);
-				System.out.println("JABBA after 45 seconds in a walled yard: " + report(j));
-				return j.job.distanceFromHome();
+				int least = Integer.MAX_VALUE;
+				for (int i = 0; i < 12; i++) { // each goes another way
+					var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+					j.tame(p);
+					j.storage.addItem(new ItemStack(Items.IRON_PICKAXE));
+					String refused = j.job.begin(dev.jolly.entity.JabbaJob.Kind.MINE);
+					if (refused != null) throw new AssertionError(refused);
+					fastForward(server, 900);
+					System.out.println("JABBA after 45 seconds in a walled yard: " + report(j));
+					least = Math.min(least, j.job.distanceFromHome());
+					if (i < 11) j.discard();
+				}
+				return least;
 			});
 			if (away < 20) throw new AssertionError("Jabba is stuck behind a wall, " + away + " blocks from home");
+			String late = sp.getServer().computeOnServer(server -> { // called, but something keeps him from coming
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var j = workers(server).getFirst();
+				var stuck = p.position().add(40, 0, 0); // far enough out, and on land that is loaded for sure
+				j.setPos(stuck);
+				j.job.recall("heard you.");
+				int limit = 1200 + (int) (j.distanceTo(p) * 6), ticks = 0;
+				for (; j.job.active() && ticks < limit + 200; ticks += 20) {
+					j.setPos(stuck);
+					fastForward(server, 20);
+				}
+				System.out.println("JABBA called from " + (int) stuck.distanceTo(p.position()) + " blocks, teleported after " + ticks + " ticks of " + limit + ", now " + j.distanceTo(p) + " from his owner");
+				boolean sitting = j.isOrderedToSit();
+				boolean wrong = j.job.active() || sitting || j.distanceTo(p) > 8 || ticks < limit - 20;
+				j.setOrderedToSit(true);
+				j.setPos(p.getX() + 20, p.getY(), p.getZ()); // out of the way
+				if (!knowsGoggles(p)) return "the owner of a Jabba did not get the recipe for goggles";
+				return wrong ? "a Jabba who was called and got stuck was not teleported in time" : null;
+			});
+			if (late != null) throw new AssertionError(late);
+			ctx.waitTicks(5);
+			if (sp.getServer().computeOnServer(server -> !workers(server).getFirst().isOrderedToSit())) throw new AssertionError("Jabba came home twice and got up again");
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				((dev.jolly.entity.Jabba) put(p, "jabba", 2, 4, true)).tame(p);
@@ -1555,6 +1588,149 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			System.out.println("JABBA killed: bodies " + bodies + ", still tracked " + tracked);
 			if (bodies != 1 || tracked != 1) throw new AssertionError("bodies " + bodies + ", tracked " + tracked);
 		}
+	}
+
+	/** Goggles: the recipe unlocks, he wears them, and the phone shows what he sees from near by and from land that is not loaded. */
+	private static void jabbaGoggles(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			thaw(sp);
+			sp.getServer().runCommand("time set noon");
+			sp.getServer().runCommand("execute at @p run fill ~-3 ~-1 ~-3 ~3 ~-1 ~8 stone"); // firm ground
+			sp.getServer().runCommand("execute at @p run fill ~-3 ~ ~-3 ~3 ~4 ~8 air");
+			int id = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+				j.tame(p);
+				j.setOrderedToSit(true);
+				j.storage.addItem(new ItemStack(Items.DIAMOND, 12));
+				var worn = new ItemStack(Items.DIAMOND_PICKAXE);
+				for (int i = 0; i < 1600; i++) worn.hurtAndBreak(1, j, net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+				System.out.println("WORN " + worn.getDamageValue() + " after 1600 uses");
+				if (worn.getDamageValue() != 0) throw new AssertionError("worn " + worn.getDamageValue());
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.JollyRegistry.JABBA_GOGGLES));
+				if (knowsGoggles(p)) throw new AssertionError("the recipe is known before meeting a Jabba");
+				return j.getId();
+			});
+			ctx.waitTicks(20);
+			ctx.runOnClient(mc -> {
+				var j = mc.level.getEntity(id);
+				mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, j.getEyePosition());
+				mc.gameMode.interact(mc.player, j, new net.minecraft.world.phys.EntityHitResult(j), net.minecraft.world.InteractionHand.MAIN_HAND);
+			});
+			ctx.waitTicks(60); // the phone hears of his goggles every two seconds
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				if (!((dev.jolly.entity.Jabba) p.level().getEntity(id)).hasGoggles()) throw new AssertionError("he does not wear the goggles");
+				if (!p.getMainHandItem().isEmpty()) throw new AssertionError("the goggles are still in hand");
+				if (!knowsGoggles(p)) throw new AssertionError("the recipe did not unlock");
+			});
+			ctx.takeScreenshot("jolly_63_jabba_goggles");
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> {
+				PhoneScreen s = (PhoneScreen) mc.gui.screen();
+				s.launch(s.find(dev.jolly.client.phone.apps.JabbaBagApp.class));
+				s.current().click(60, PhoneScreen.STATUS_H + 40, 0);
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("jolly_67_jabba_bag");
+			if (!ctx.computeOnClient(mc -> dev.jolly.client.phone.PhoneState.jabbaBag.items().getFirst().is(dev.jolly.JollyRegistry.JABBA_GOGGLES))) throw new AssertionError("the bag app does not show his goggles");
+			ctx.setScreen(() -> null);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var j = (dev.jolly.entity.Jabba) p.level().getEntity(id);
+				p.openMenu(new net.minecraft.world.SimpleMenuProvider((m, inv, q) -> new dev.jolly.entity.JabbaMenu(m, inv, j), j.getDisplayName()));
+			});
+			ctx.waitForScreen(dev.jolly.client.JabbaScreen.class);
+			ctx.takeScreenshot("jolly_68_jabba_screen");
+			ctx.clickScreenButton("Items");
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				var s = mc.gui.screen();
+				var click = new net.minecraft.client.input.MouseButtonEvent((s.width - 190) / 2 + 30, (s.height - 208) / 2 + 50, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				s.mouseClicked(click, false);
+			});
+			ctx.clickScreenButton("+1");
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_69_jabba_fetch");
+			dev.jolly.entity.JabbaJob.far = 30;
+			ctx.clickScreenButton("Send");
+			String fetched = "";
+			for (int i = 0; i < 60 && !fetched.startsWith("done"); i++) {
+				ctx.waitTicks(20);
+				fetched = sp.getServer().computeOnServer(server -> {
+					var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+					return (j.job.active() ? "out " : "done ") + j.storage.getItems().stream().filter(x -> !x.isEmpty()).toList();
+				});
+			}
+			dev.jolly.entity.JabbaJob.far = 800;
+			System.out.println("FETCHED " + fetched);
+			if (!fetched.startsWith("done") || !fetched.contains(",")) throw new AssertionError(fetched);
+			sp.getServer().runOnServer(server -> {
+				var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+				j.setOrderedToSit(true);
+				j.setPos(server.getPlayerList().getPlayers().getFirst().position().add(0, 0, 3)); // so that he does not push the player
+			});
+			ctx.waitTicks(20);
+			watchThroughGoggles(ctx, "near");
+			sp.getServer().runCommand("execute at @p run tp @p ~600 ~ ~"); // the test world is flat
+			ctx.waitTicks(400);
+			if (sp.getServer().computeOnServer(server -> server.overworld().getEntity(id) != null)) throw new AssertionError("he is still loaded, so this tests nothing");
+			watchThroughGoggles(ctx, "far");
+		}
+	}
+
+	/** Snow and ice from older versions melt in warm land, and it snows there one layer deep, without ice. */
+	private static void thaw(TestSingleplayerContext sp) {
+		sp.getServer().runCommand("execute at @p run fill ~5 ~ ~5 ~7 ~ ~5 snow[layers=3]");
+		sp.getServer().runCommand("execute at @p run setblock ~5 ~-2 ~7 water");
+		sp.getServer().runCommand("execute at @p run setblock ~5 ~-1 ~7 ice");
+		sp.getServer().runOnServer(server -> {
+			var p = server.getPlayerList().getPlayers().getFirst();
+			var at = p.blockPosition().offset(5, 0, 5);
+			dev.jolly.feature.Christmas.thaw(p.level(), p.level().getChunkAt(at));
+			dev.jolly.feature.Christmas.thaw(p.level(), p.level().getChunkAt(at.offset(2, 0, 0)));
+			String now = p.level().getBlockState(at) + " " + p.level().getBlockState(at.offset(2, 0, 0)) + " " + p.level().getBlockState(at.offset(0, -1, 2)) + " " + p.level().getBiome(at).value().getPrecipitationAt(at, p.level().getSeaLevel());
+			System.out.println("THAW " + now);
+			p.level().getServer().setWeatherParameters(0, 6000, true, false);
+			for (int i = 0; i < 5; i++) p.level().setRainLevel(1);
+			p.level().setBlockAndUpdate(at.offset(0, -1, 4), Blocks.WATER.defaultBlockState());
+			for (int i = 0; i < 50; i++) for (int z : new int[] {1, 4}) p.level().tickPrecipitation(at.offset(0, 0, z));
+			String snowed = p.level().getBlockState(at.offset(0, 0, 1)) + " " + p.level().getBlockState(at.offset(0, -1, 4));
+			System.out.println("SNOWED " + snowed);
+			if (!snowed.contains("layers=1") || !snowed.contains("water")) throw new AssertionError(snowed);
+			p.level().getServer().setWeatherParameters(6000, 0, false, false);
+			if (now.contains("snow") || now.contains("ice") || !now.endsWith("SNOW")) throw new AssertionError(now);
+		});
+	}
+
+	private static boolean knowsGoggles(ServerPlayer p) {
+		return p.getRecipeBook().contains(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, dev.jolly.JollyMod.id("jabba_goggles")));
+	}
+
+	private static void watchThroughGoggles(ClientGameTestContext ctx, String name) {
+		var before = ctx.computeOnClient(mc -> mc.player.position());
+		ctx.setScreen(PhoneScreen::open);
+		ctx.waitTicks(40);
+		ctx.runOnClient(mc -> {
+			PhoneScreen s = (PhoneScreen) mc.gui.screen();
+			s.launch(s.find(dev.jolly.client.phone.apps.JabbaCamApp.class));
+		});
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("jolly_64_jabba_cam_list_" + name);
+		ctx.runOnClient(mc -> ((PhoneScreen) mc.gui.screen()).current().click(60, PhoneScreen.STATUS_H + 40, 0));
+		for (int i = 0; i < 40 && !ctx.computeOnClient(mc -> dev.jolly.client.phone.JabbaCam.live()); i++) ctx.waitTicks(10);
+		if (!ctx.computeOnClient(mc -> dev.jolly.client.phone.JabbaCam.live())) throw new AssertionError("no picture: " + dev.jolly.client.phone.JabbaCam.status());
+		ctx.waitTicks(80);
+		ctx.takeScreenshot("jolly_65_jabba_cam_" + name);
+		System.out.println("GOGGLES " + name + ": " + ctx.computeOnClient(mc -> "camera " + mc.getCameraEntity() + ", player moved " + mc.player.position().distanceTo(before) + ", chunks " + mc.level.getChunkSource().getLoadedChunksCount()));
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(100);
+		ctx.takeScreenshot("jolly_66_jabba_cam_after_" + name);
+		double moved = ctx.computeOnClient(mc -> mc.player.position().distanceTo(before));
+		boolean own = ctx.computeOnClient(mc -> mc.getCameraEntity() == mc.player);
+		System.out.println("GOGGLES " + name + " after: own view " + own + ", moved " + moved);
+		if (!own || moved > 0.2) throw new AssertionError("own view " + own + ", moved " + moved);
 	}
 
 	/** The question on the title screen, and a real download that replaces a stand-in for the installed jar. */
@@ -1773,7 +1949,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				}
 				if (!seen && sp.getServer().computeOnServer(server -> { // a look at him at work
 					for (var j : workers(server)) {
-						if (j.job.kind() != dev.jolly.entity.JabbaJob.Kind.MINE || j.job.phase() != dev.jolly.entity.JabbaJob.Phase.WORK || j.getOffhandItem().getDamageValue() < j.getOffhandItem().getMaxDamage() - 90) continue;
+						if (j.job.kind() != dev.jolly.entity.JabbaJob.Kind.MINE || j.job.phase() != dev.jolly.entity.JabbaJob.Phase.WORK) continue;
 						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 						p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
 						p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2000));
@@ -1803,7 +1979,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					double away = Math.hypot(j.getX() - 40, j.getZ() - 40);
 					System.out.println("JABBA is " + away + " from where his owner went");
 					if (away > 30) return "he did not come back to his owner";
-					if (!j.getOffhandItem().isEmpty()) return "the tool is not used up";
 					for (int i = 0; i < kinds.length; i++) {
 						var only = brings.get(i);
 						if (!j.storage.isEmpty() && !j.storage.hasAnyMatching(s -> !s.isEmpty() && !only.contains(s.getItem()))) back[i] = true;
@@ -1870,7 +2045,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				var monsters = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.MONSTER);
 				System.out.println("SPAWNS " + biome + " " + time + " monsters " + monsters);
 				if (time.equals("midnight") && !monsters.containsKey("minecraft:zombie")) throw new AssertionError("not even zombies spawned, so this proves nothing: " + monsters);
-				for (String name : new String[] {"gingerbread_man", "frostbite_snowman", "nutcracker", "evergrim"})
+				for (String name : new String[] {"gingerbread_man", "nutcracker", "evergrim"})
 					// too few monsters fit by the river to count on the rare ones, so there only noon is checked
 					if (monsters.containsKey("jollymod:" + name) != time.equals("midnight") && (time.equals("noon") || biome.isEmpty())) throw new AssertionError(name + " at " + time + ": " + monsters);
 			}

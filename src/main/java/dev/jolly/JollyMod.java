@@ -47,6 +47,7 @@ public class JollyMod implements ModInitializer {
 		dev.jolly.feature.Cars.init();
 		dev.jolly.feature.Roadside.init();
 		dev.jolly.feature.Shop.init();
+		dev.jolly.feature.JabbaCam.init();
 		UpdateNotes.init();
 		dev.jolly.feature.AutoUpdate.init();
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);

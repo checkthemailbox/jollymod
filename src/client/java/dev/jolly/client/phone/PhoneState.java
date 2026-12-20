@@ -30,6 +30,7 @@ public final class PhoneState {
 	public static List<Net.JabbaEntry> jabbas = List.of();
 	/** The nearest gas station and garage, from the server once a second (null until the first arrives). */
 	public static Net.RoadsideS2C roadside;
+	public static Net.JabbaBagS2C jabbaBag;
 	public static int santaState, santaX, santaZ;
 	public static final Deque<Notification> banners = new ArrayDeque<>();
 	public static final List<Notification> history = new ArrayList<>();
@@ -43,6 +44,7 @@ public final class PhoneState {
 		unread.clear();
 		roster = List.of();
 		jabbas = List.of();
+		jabbaBag = null;
 		banners.clear();
 		history.clear();
 		pendingTpaFrom = null;

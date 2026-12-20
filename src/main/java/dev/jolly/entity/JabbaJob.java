@@ -47,11 +47,11 @@ import java.util.stream.Stream;
 
 /**
  * A tame Jabba's job: he crawls far out into land nobody lives in, breaks real blocks there with the tools he was given
- * (which wear out), and carries what they drop back to his owner. {@link JabbaTrips} keeps the land around him loaded.
+ * and carries what they drop back to his owner. {@link JabbaTrips} keeps the land around him loaded.
  */
 public class JabbaJob extends Goal {
 	public enum Kind {
-		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS);
+		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS), FETCH("Get items", null);
 
 		public final String label;
 		public final @Nullable TagKey<Item> tools;
@@ -107,10 +107,8 @@ public class JabbaJob extends Goal {
 	private static final int SHIFT = 12000;
 	/** Players were near this chunk for longer than this many ticks in all: it may be somebody's base. */
 	private static final long LIVED_IN = 3600;
-	private static final double SPEED = 0.3;
-	private static final int REACH = 3, SITE = JabbaTrips.RADIUS * 16 - 8, LANE = 5;
-	/** How far around him he looks for the land he needs; where there is none, he moves on about this far and looks again. */
-	private static final int LOOK = 4000;
+	private static final double SPEED = 0.6;
+	private static final int REACH = 3, ORE_REACH = 6, SITE = JabbaTrips.RADIUS * 16 - 8, LANE = 11;
 
 	private static final Codec<List<Block>> PICKS = BuiltInRegistries.BLOCK.byNameCodec().listOf();
 
@@ -121,19 +119,22 @@ public class JabbaJob extends Goal {
 	private int worked, moves;
 	/** Bits of the {@link #CHOICES} his owner picked. None of a kind: whatever he finds. */
 	private long picked;
-	/** Which pick he is after now, the blocks he broke, and how many his tools were good for when he left. */
-	private int turn, broken, budget;
+	/** Which pick he is after now, the blocks he broke. */
+	private int turn, broken;
+	/** Ticks he still has to come home by himself; then he is teleported to his owner. */
+	private int patience;
+	/** What he was asked to get, how many, and how many he has. */
+	private @Nullable Item fetch;
+	private int fetchCount, fetched;
 	// mining: a shaft down, then tunnels side by side
 	private final List<BlockPos> trail = new ArrayList<>();
 	private Direction heading = Direction.NORTH;
 	private boolean deep, turnRight;
-	/** Climbing back out of a mine that led nowhere, to look somewhere else rather than come home. */
-	private boolean onward;
 	private int lane, stuck, aside;
 	// not saved: found again after a restart
 	private final List<BlockPos> queue = new ArrayList<>();
 	private @Nullable BlockPos breaking, next;
-	private int breakTicks, breakTime, check, climb, climbs;
+	private int breakTicks, breakTime, check, climb;
 	private double lastDistance;
 
 	JabbaJob(Jabba jabba) {
@@ -156,10 +157,12 @@ public class JabbaJob extends Goal {
 	/** For the tracker on the phone. */
 	String doing() {
 		if (!active()) return jabba.isOrderedToSit() ? "Sitting" : "Following you";
+		if (kind == Kind.FETCH && phase != Phase.BACK) return net.minecraft.util.StringUtil.truncateStringIfNecessary(
+			(phase == Phase.OUT ? "Going out for " : "Getting " + fetched + "/") + fetchCount + " " + new ItemStack(fetch).getItemName().getString(), 60, true);
 		return switch (phase) {
 			case OUT -> "Going out to " + kind.label.toLowerCase(java.util.Locale.ROOT);
 			case WORK -> "Working: " + kind.label.toLowerCase(java.util.Locale.ROOT);
-			case BACK -> onward ? "Moving on to " + kind.label.toLowerCase(java.util.Locale.ROOT) + " somewhere else" : "Coming back";
+			case BACK -> "Coming back";
 		};
 	}
 
@@ -187,23 +190,33 @@ public class JabbaJob extends Goal {
 		return picks.isEmpty() ? null : picks.get(Math.min(turn, picks.size() - 1));
 	}
 
+	/** Sends him off to find or craft something. Returns why not, or null when he goes. */
+	public @Nullable String fetch(Item item, int count) {
+		if (active()) return "Jabba is already working.";
+		if (!JabbaFetch.items().contains(item) || count < 1 || count > JabbaFetch.most(item)) return "Jabba can't get that.";
+		fetch = item;
+		fetchCount = count;
+		fetched = 0;
+		return begin(Kind.FETCH);
+	}
+
 	/** Sends him off. Returns why not, or null when he goes. */
 	public @Nullable String begin(Kind job) {
 		ServerLevel level = (ServerLevel) jabba.level();
 		if (active()) return "Jabba is already working.";
 		if (level.dimension() != Level.OVERWORLD) return "Jabba only works in the Overworld.";
-		if (!takeTool(job)) return "Jabba needs " + (job == Kind.MINE ? "a pickaxe" : job == Kind.CHOP ? "an axe" : "a shovel") + (picks(job).isEmpty() ? " for that." : " that is good enough for what you picked.");
+		if (job == Kind.FETCH ? fetch == null : job == Kind.NONE) return "Jabba needs to know what to get.";
+		if (job != Kind.FETCH && !takeTool(job)) return "Jabba needs " + (job == Kind.MINE ? "a pickaxe" : job == Kind.CHOP ? "an axe" : "a shovel") + (picks(job).isEmpty() ? " for that." : " that is good enough for what you picked.");
 		JabbaTrips trips = JabbaTrips.get(level.getServer());
 		if (trips.size() >= JabbaTrips.MAX) return "Too many Jabbas are out working already.";
 		List<Choice> picks = picks(job);
 		BlockPos goal = farAway(level, jabba.blockPosition(), picks.isEmpty() ? null : picks.getFirst());
-		if (goal == null) return "Jabba can't go any farther from here: the world ends.";
+		if (goal == null) return "Jabba knows no good place for that far away from here.";
 		home = jabba.blockPosition();
 		site = goal;
 		phase = Phase.OUT;
 		worked = moves = lane = stuck = aside = turn = broken = 0;
-		budget = Stream.concat(Stream.of(tool()), jabba.storage.getItems().stream()).filter(s -> fits(s, job)).mapToInt(s -> s.getMaxDamage() - s.getDamageValue()).sum();
-		deep = turnRight = onward = false;
+		deep = turnRight = false;
 		trail.clear();
 		forget();
 		kind = job;
@@ -218,10 +231,12 @@ public class JabbaJob extends Goal {
 
 	/** Stops working and comes home. */
 	public void recall(String why) {
-		if (!active() || phase == Phase.BACK && !onward) return;
+		if (!active() || phase == Phase.BACK) return;
 		if (breaking != null) jabba.level().destroyBlockProgress(jabba.getId(), breaking, -1);
 		phase = Phase.BACK;
-		onward = false;
+		ServerPlayer owner = owner();
+		double blocks = owner != null && owner.level() == jabba.level() ? jabba.distanceTo(owner) : distanceFromHome();
+		patience = 1200 + (int) (blocks * 6); // a minute, and 0.3 seconds for each block: 5 minutes from 800 blocks away
 		forget();
 		tell(why + " Coming home from " + distanceFromHome() + " blocks away.");
 	}
@@ -229,7 +244,7 @@ public class JabbaJob extends Goal {
 	private void forget() {
 		queue.clear();
 		breaking = next = null;
-		check = climb = climbs = 0;
+		check = climb = 0;
 		lastDistance = Double.MAX_VALUE;
 	}
 
@@ -253,14 +268,13 @@ public class JabbaJob extends Goal {
 			BlockPos pos = land(level, spot, pick);
 			if (pos != null && distance.applyAsDouble(pos) >= Math.min(far * 0.9, distance.applyAsDouble(spot))) return pos;
 		}
-		// the right land is nowhere near: he sets off anyway, the loneliest way, and keeps looking as he goes
-		return spots.isEmpty() ? null : spots.getFirst();
+		return null;
 	}
 
-	/** The nearest place with the land that a pick is found in, within {@link #LOOK} blocks; null if there is none so near. */
+	/** The nearest place with the land that a pick is found in. */
 	private static @Nullable BlockPos land(ServerLevel level, BlockPos from, @Nullable Choice pick) {
 		if (pick == null || pick.land == null || pick.land.test(level.getUncachedNoiseBiome(from.getX() >> 2, 16, from.getZ() >> 2))) return from;
-		var found = level.findClosestBiome3d(pick.land, from.atY(64), LOOK, 64, 128);
+		var found = level.findClosestBiome3d(pick.land, from.atY(64), 4000, 64, 128);
 		return found == null || !level.getWorldBorder().isWithinBounds(found.getFirst().getX(), found.getFirst().getZ(), 64) ? null : found.getFirst();
 	}
 
@@ -285,25 +299,31 @@ public class JabbaJob extends Goal {
 
 	@Override
 	public void tick() {
+		if (!active()) return; // goals are stopped only every other tick: without this he comes home twice
 		ServerLevel level = (ServerLevel) jabba.level();
 		switch (phase) {
 			case OUT -> {
 				if (overland(level, site)) arrive(level);
 			}
 			case WORK -> {
-				if (++worked > SHIFT) recall("worked long enough.");
+				if (kind == Kind.FETCH) get(level);
+				else if (++worked > SHIFT) recall("worked long enough.");
 				else work(level);
 			}
 			case BACK -> {
+				ServerPlayer owner = owner();
+				boolean there = owner != null && owner.level() == level && !owner.isSpectator();
+				if (--patience <= 0 && there) {
+					letGo();
+					jabba.tryToTeleportToOwner(); // finds no room while the owner flies or swims: then he crawls on and tries again
+					if (jabba.distanceToSqr(owner) < 64) {
+						finish(true);
+						return;
+					}
+				}
 				if (!trail.isEmpty()) {
 					if (step(Vec3.atBottomCenterOf(trail.getLast()))) trail.removeLast();
-				} else if (onward) { // out of the mine again: on to the next place
-					onward = false;
-					site = jabba.blockPosition();
-					goFarther(level, 96);
 				} else {
-					ServerPlayer owner = owner();
-					boolean there = owner != null && owner.level() == level && !owner.isSpectator();
 					if (overland(level, there ? owner.blockPosition() : home) && step(there && owner.onGround() ? owner.position() : Vec3.atBottomCenterOf(there ? standing(level) : home))) finish(there);
 				}
 			}
@@ -312,9 +332,7 @@ public class JabbaJob extends Goal {
 
 	private void arrive(ServerLevel level) {
 		BlockPos ground = new BlockPos(site.getX(), surface(level, site.getX(), site.getZ()), site.getZ());
-		Choice focus = focus();
-		boolean wrongLand = focus != null && focus.land != null && !focus.land.test(level.getUncachedNoiseBiome(site.getX() >> 2, 16, site.getZ() >> 2));
-		if (wrongLand || livedIn(level) || kind == Kind.MINE && !level.getFluidState(ground.below()).isEmpty()) {
+		if (livedIn(level) || kind == Kind.MINE && !level.getFluidState(ground.below()).isEmpty()) {
 			goFarther(level, 96);
 			return;
 		}
@@ -337,17 +355,12 @@ public class JabbaJob extends Goal {
 	private void goFarther(ServerLevel level, int blocks) {
 		trail.clear();
 		deep = false;
-		blocks += Math.min(moves, 16) * 32; // the same kind of land again would lead him back to the same spot
-		moves++;
+		blocks += moves * 32; // the same kind of land again would lead him back to the same spot
 		double x = site.getX() - home.getX(), z = site.getZ() - home.getZ(), d = Math.max(1, Math.hypot(x, z));
 		BlockPos on = site.offset((int) (x / d * blocks), 0, (int) (z / d * blocks));
-		BlockPos found = land(level, on, focus());
-		// none of that land anywhere near: on the same way, past where he looked, to look again there.
-		// He never gives up looking, however far it takes him; only the edge of the world stops him.
-		if (found == null) on = site.offset((int) (x / d * (blocks + LOOK * 3 / 4)), 0, (int) (z / d * (blocks + LOOK * 3 / 4)));
-		else on = found;
-		if (!level.getWorldBorder().isWithinBounds(on.getX(), on.getZ(), 64)) {
-			recall("reached the edge of the world.");
+		on = land(level, on, focus());
+		if (++moves > 20 || on == null || !level.getWorldBorder().isWithinBounds(on.getX(), on.getZ(), 64)) {
+			recall("found no good place.");
 			return;
 		}
 		site = on;
@@ -372,12 +385,10 @@ public class JabbaJob extends Goal {
 		if (check % 10 == 0 || jabba.getNavigation().isDone()) {
 			double ahead = Math.min(distance, 14);
 			int wx = Mth.floor(jabba.getX() + x * ahead), wz = Mth.floor(jabba.getZ() + z * ahead);
-			if (level.hasChunk(wx >> 4, wz >> 4)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 1.2);
+			if (level.hasChunk(wx >> 4, wz >> 4)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 2);
 		}
 		if (++check >= 40) { // hardly got anywhere in two seconds: a cliff, water or a wall
-			// stuck again right after a climb: a longer climb each time, so no cliff or wood holds him for ever
-			if (lastDistance - distance < 5) climb = 50 * Math.min(++climbs, 10);
-			else climbs = 0;
+			if (lastDistance - distance < 5) climb = 50;
 			lastDistance = distance;
 			check = 0;
 		}
@@ -390,8 +401,10 @@ public class JabbaJob extends Goal {
 		int cx = Mth.floor(to.x), cz = Mth.floor(to.z);
 		if (!level.hasChunk(cx >> 4, cz >> 4)) return; // still being made
 		double ground = surface(level, cx, cz);
-		if (ground > at.y + SPEED) step(new Vec3(at.x, ground, at.z));
-		else step(new Vec3(to.x, Math.max(ground, at.y - SPEED), to.z));
+		if (ground > at.y + SPEED) {
+			climb = Math.max(climb, 10); // all the way over the top, or he falls back down and starts again
+			step(new Vec3(at.x, ground, at.z));
+		} else step(new Vec3(to.x, Math.max(ground, at.y - SPEED), to.z));
 		jabba.setYRot((float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90);
 		jabba.setYBodyRot(jabba.getYRot());
 	}
@@ -432,6 +445,18 @@ public class JabbaJob extends Goal {
 
 	// ---------------------------------------------------------------- working
 
+	/** Looks around and crafts; every item takes its time. */
+	private void get(ServerLevel level) {
+		letGo();
+		if (worked % 60 == 0) {
+			jabba.getNavigation().moveTo(site.getX() + level.getRandom().nextInt(21) - 10, site.getY(), site.getZ() + level.getRandom().nextInt(21) - 10, 1);
+			jabba.swing(InteractionHand.MAIN_HAND, new net.minecraft.world.item.component.SwingAnimation(net.minecraft.world.item.SwingAnimationType.WHACK, 12), false);
+		}
+		if (++worked % (JabbaFetch.seconds(fetch) * 20) != 0) return;
+		if (!jabba.storage.addItem(new ItemStack(fetch)).isEmpty()) recall("can't carry any more.");
+		else if (++fetched >= fetchCount) recall("has everything you asked for.");
+	}
+
 	private void work(ServerLevel level) {
 		if (!takeTool(kind)) {
 			recall("has no tool left for this.");
@@ -445,7 +470,7 @@ public class JabbaJob extends Goal {
 			breakOn(level);
 			return;
 		}
-		int picks = picks(kind).size(), now = (int) (Math.max((double) worked / SHIFT, (double) broken / Math.max(1, budget)) * picks);
+		int picks = picks(kind).size(), now = (int) ((double) worked / SHIFT * picks);
 		if (now > turn && now < picks) { // on to the next pick: deeper down, or in another land
 			turn = now;
 			deep = false;
@@ -493,7 +518,7 @@ public class JabbaJob extends Goal {
 		ItemStack tool = tool();
 		BlockPos ore = null;
 		Choice focus = focus();
-		for (BlockPos p : BlockPos.betweenClosed(at.offset(-REACH, -REACH, -REACH), at.offset(REACH, REACH + 1, REACH)))
+		for (BlockPos p : BlockPos.betweenClosed(at.offset(-ORE_REACH, -ORE_REACH, -ORE_REACH), at.offset(ORE_REACH, ORE_REACH, ORE_REACH)))
 			if ((focus != null && focus.is.test(level.getBlockState(p)) || level.getBlockState(p).is(ConventionalBlockTags.ORES) && wanted(level.getBlockState(p))) && tool.isCorrectToolForDrops(level.getBlockState(p)) && safe(level, p)
 				&& (ore == null || p.distSqr(at) < ore.distSqr(at))) ore = p.immutable();
 		if (ore != null) {
@@ -534,13 +559,9 @@ public class JabbaJob extends Goal {
 
 	/** At the end of a tunnel: a few blocks sideways, then back the other way. */
 	private void turn(boolean end) {
-		if (end && ++stuck > 40) { // water and lava all round: he climbs back out and looks somewhere else
-			if (breaking != null) jabba.level().destroyBlockProgress(jabba.getId(), breaking, -1);
-			phase = Phase.BACK;
-			onward = true;
-			stuck = lane = aside = 0;
-			forget();
-			tell("can't get any further down here. Moving on to look somewhere else.");
+		if (end && ++stuck > 40) {
+			stuck = 0;
+			goFarther((ServerLevel) jabba.level(), 48);
 			return;
 		}
 		if (end && lane > 0) { // the way aside is blocked as well: the other side then
@@ -621,8 +642,8 @@ public class JabbaJob extends Goal {
 		BlockState state = level.getBlockState(pos);
 		boolean fits = !state.requiresCorrectToolForDrops() || tool().isCorrectToolForDrops(state);
 		breaking = pos;
-		breakTicks = 0; // as long as a player takes
-		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 30 : 100) / tool().getDestroySpeed(state)), 4, 200);
+		breakTicks = 0; // twice as fast as a player
+		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 15 : 50) / tool().getDestroySpeed(state)), 2, 100);
 	}
 
 	private void breakOn(ServerLevel level) {
@@ -701,7 +722,8 @@ public class JabbaJob extends Goal {
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
 		out.store("job_heading", Direction.CODEC, heading);
-		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, budget, onward ? 1 : 0});
+		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, 0, patience, fetchCount, fetched});
+		if (kind == Kind.FETCH) out.store("job_fetch", BuiltInRegistries.ITEM.byNameCodec(), fetch);
 	}
 
 	void load(ValueInput in) {
@@ -729,8 +751,11 @@ public class JabbaJob extends Goal {
 		aside = n[6];
 		turn = n[7];
 		broken = n[8];
-		budget = n[9];
-		onward = n.length > 10 && n[10] != 0;
+		patience = n.length > 10 ? n[10] : 6000;
+		fetch = in.read("job_fetch", BuiltInRegistries.ITEM.byNameCodec()).orElse(null);
+		fetchCount = n.length > 12 ? n[11] : 0;
+		fetched = n.length > 12 ? n[12] : 0;
+		if (kind == Kind.FETCH && fetch == null) phase = Phase.BACK; // the item is gone from the game
 		forget();
 		if (kind == Kind.MINE && phase == Phase.WORK) next = trail.isEmpty() ? site : trail.getLast();
 	}

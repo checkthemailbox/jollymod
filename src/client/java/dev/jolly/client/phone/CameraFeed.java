@@ -3,9 +3,12 @@ package dev.jolly.client.phone;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -28,10 +31,6 @@ public final class CameraFeed {
 		wantedUntil = System.currentTimeMillis() + 500;
 	}
 
-	public static @Nullable TextureTarget target() {
-		return target;
-	}
-
 	/** Called from GameRenderer right after the level render (see GameRendererMixin). */
 	public static void capture(RenderTarget main) {
 		if (System.currentTimeMillis() > wantedUntil) {
@@ -44,6 +43,15 @@ public final class CameraFeed {
 		if (target == null) target = new TextureTarget("jollymod camera", main.width, main.height, GpuFormat.RGBA8_UNORM, null);
 		else if (target.width != main.width || target.height != main.height) target.resize(main.width, main.height);
 		target.copyColorFrom(main);
+	}
+
+	/** Draws the feed upright in a box on the phone, centre-cropped to its shape. False if there is no picture yet. */
+	public static boolean draw(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+		if (target == null || target.getColorTextureView() == null) return false;
+		float feed = target.width / (float) target.height, box = (x1 - x0) / (float) (y1 - y0);
+		float u = feed > box ? (1 - box / feed) / 2 : 0, v = feed > box ? 0 : (1 - feed / box) / 2;
+		g.blit(target.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), x0, y0, x1, y1, u, 1 - u, 1 - v, v); // render targets are stored bottom-up
+		return true;
 	}
 
 	public static File photoDir() {

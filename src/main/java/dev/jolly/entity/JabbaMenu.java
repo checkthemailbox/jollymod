@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +28,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 	/** Button ids: the ordinal of a {@link JabbaJob.Kind}, this one, or from PICK on one of the {@link JabbaJob#CHOICES}. */
 	public static final int COME_HOME = 0, PICK = 10;
 	private static final int NUMBERS = 6, BITS = 15;
-	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+	static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 	private static final Identifier[] ICONS = {InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
 		InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS, Identifier.withDefaultNamespace("container/slot/sword"), Identifier.withDefaultNamespace("container/slot/pickaxe")};
 
@@ -101,7 +102,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 		if (slot == TOOL) return digger || stack.is(ItemTags.AXES);
 		if (slot == WEAPON) return stack.has(DataComponents.WEAPON) && !digger && !stack.is(ItemTags.HOES);
 		var wear = stack.get(DataComponents.EQUIPPABLE);
-		return wear != null && wear.slot() == SLOTS[slot] && wear.allowedEntities().isEmpty();
+		return wear != null && wear.slot() == SLOTS[slot] && (wear.allowedEntities().isEmpty() || stack.is(JollyRegistry.JABBA_GOGGLES));
 	}
 
 	public boolean picked(int choice) {
@@ -115,7 +116,7 @@ public class JabbaMenu extends AbstractContainerMenu {
 			jabba.job.toggle(button - PICK);
 			return true;
 		}
-		if (button >= JabbaJob.Kind.values().length) return false;
+		if (button >= JabbaJob.Kind.FETCH.ordinal()) return false;
 		if (button == COME_HOME) {
 			jabba.job.recall("stops working.");
 			return true;
@@ -124,6 +125,13 @@ public class JabbaMenu extends AbstractContainerMenu {
 		if (problem == null) owner.closeContainer();
 		else owner.sendSystemMessage(Component.literal(problem));
 		return true;
+	}
+
+	public void fetch(ServerPlayer owner, Item item, int count) {
+		if (jabba == null || !stillValid(owner)) return;
+		String problem = jabba.job.fetch(item, count);
+		if (problem == null) owner.closeContainer();
+		else owner.sendSystemMessage(Component.literal(problem));
 	}
 
 	@Override

@@ -48,7 +48,6 @@ Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0
 | `candy_cane_walrus/*` (sea lions) | [Lobo Marino Grunendo - Growling Sea Lion](https://freesound.org/people/Diim_1/sounds/849186/), [Sea Lion 1.wav](https://freesound.org/people/nifvimp/sounds/680733/), [Sea Lion 3.wav](https://freesound.org/people/nifvimp/sounds/680735/) | Diim_1, nifvimp |
 | `duck/*` | [Ducks](https://freesound.org/people/D4XX/sounds/607226/) | D4XX |
 | `gingerbread_man/*` | [Goblin_Various Laughs and Giggles.mp3](https://freesound.org/people/SnowFightStudios/sounds/643664/) | SnowFightStudios |
-| `frostbite_snowman/*` | [Ice cracking](https://freesound.org/people/timbreknight/sounds/342546/), [Ice break](https://freesound.org/people/humanoide9000/sounds/329744/) | timbreknight, humanoide9000 |
 | `nutcracker/*` | [Door Handle Wood Clack.aif](https://freesound.org/people/RutgerMuller/sounds/104019/), [wood noises](https://freesound.org/people/pinfire/sounds/583436/), [Crate Break 4.wav](https://freesound.org/people/kevinkace/sounds/66780/) | RutgerMuller, pinfire, kevinkace |
 | `evergrim/*` | [Creaking Tree in Liwa Forest](https://freesound.org/people/GirlWithSoundRecorder/sounds/441041/), [Crack of branch 3.wav](https://freesound.org/people/deleted_user_2104797/sounds/164472/), [Sampler Tree Falling.wav](https://freesound.org/people/jamesrodavidson/sounds/192361/) | GirlWithSoundRecorder, deleted_user_2104797, jamesrodavidson |
 
