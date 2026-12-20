@@ -238,12 +238,17 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public void setTarget(@Nullable LivingEntity target) {
-		super.setTarget(target instanceof Player ? null : target);
+		super.setTarget(target instanceof Player || job != null && job.abroad() ? null : target); // a fight over lava or the void would be his last
 	}
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		return super.hurtServer(level, source, damage * 0.75F);
+	}
+
+	@Override
+	public boolean fireImmune() { // he crawls through lava for what he needs in the Nether
+		return job != null && job.abroad() || super.fireImmune();
 	}
 
 	public boolean hasGoggles() {

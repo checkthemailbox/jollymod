@@ -793,22 +793,25 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					if (x < 0 || x > 1 || y < 0 || y > 2) level.setBlockAndUpdate(gate.offset(x, y, 0), Blocks.OBSIDIAN.defaultBlockState());
 				for (int x = 0; x <= 1; x++) for (int y = 0; y <= 2; y++) level.setBlock(gate.offset(x, y, 0), Blocks.NETHER_PORTAL.defaultBlockState(), 18);
 				level.setBlockAndUpdate(p.blockPosition().offset(-12, 0, 0), Blocks.END_PORTAL.defaultBlockState());
-				for (Item item : new Item[] {Items.QUARTZ_BLOCK, Items.END_STONE}) {
+				for (Item item : new Item[] {Items.DIRT, Items.QUARTZ_BLOCK, Items.END_STONE}) {
 					j = workers(server).getFirst();
-					String refused = j.job.fetch(item, 2);
+					String refused = j.job.fetch(item, item == Items.DIRT ? 12 : 2);
 					if (refused != null) throw new AssertionError(refused);
 					var been = new java.util.TreeSet<String>();
-					long end = System.nanoTime() + 15_000_000_000L; // by the clock: the land over there is made while the ticks fly by
+					var did = new java.util.TreeSet<String>();
+					int from = server.getTickCount();
+					long end = System.nanoTime() + 25_000_000_000L; // by the clock: the land over there is made while the ticks fly by
 					while (System.nanoTime() < end) {
 						fastForward(server, 10);
 						java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
 						if (workers(server).isEmpty()) continue;
 						j = workers(server).getFirst();
 						been.add(j.level().dimension().identifier().getPath());
+						did.add(doing(j));
 						if (!j.job.active()) break;
 					}
-					System.out.println("RULES " + item + " " + been + " " + report(j));
-					if (j.job.active() || been.size() != 2 || j.level() != level || j.storage.countItem(item) != 2) throw new AssertionError("no trip for " + item + ": " + been + " " + report(j));
+					System.out.println("RULES " + item + " in " + (server.getTickCount() - from) / 20 + " s " + been + " " + did + " " + report(j));
+					if (j.job.active() || been.size() != (item == Items.DIRT ? 1 : 2) || did.stream().noneMatch(d -> d.contains("Getting ")) || j.level() != level || j.storage.countItem(item) != (item == Items.DIRT ? 12 : 2)) throw new AssertionError("no trip for " + item + ": " + been + " " + report(j));
 				}
 
 				// builds four blocks, and takes back those that are still his
@@ -816,15 +819,18 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				tag.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
 				tag.put("size", ints(2, 2, 1));
 				var state = new net.minecraft.nbt.CompoundTag();
-				state.putString("Name", "minecraft:bricks");
+				state.putString("Name", "minecraft:netherrack");
 				var palette = new net.minecraft.nbt.ListTag();
 				palette.add(state);
+				var dirt = new net.minecraft.nbt.CompoundTag();
+				dirt.putString("Name", "minecraft:dirt"); // from the Overworld first, then on to the Nether
+				palette.add(dirt);
 				tag.put("palette", palette);
 				var blocks = new net.minecraft.nbt.ListTag();
 				for (int i = 0; i < 4; i++) {
 					var block = new net.minecraft.nbt.CompoundTag();
 					block.put("pos", ints(i % 2, i / 2, 0));
-					block.putInt("state", 0);
+					block.putInt("state", i == 1 ? 1 : 0);
 					blocks.add(block);
 				}
 				tag.put("blocks", blocks);
@@ -836,17 +842,26 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				} catch (java.io.IOException e) {
 					throw new AssertionError(e);
 				}
-				for (int i = 0; i < 100 && j.job.phase() != dev.jolly.entity.JabbaJob.Phase.READY; i++) fastForward(server, 20);
+				for (long end = System.nanoTime() + 25_000_000_000L; System.nanoTime() < end; ) {
+					fastForward(server, 10);
+					java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+					if (!workers(server).isEmpty() && (j = workers(server).getFirst()).job.phase() == dev.jolly.entity.JabbaJob.Phase.READY) break;
+				}
 				var at = p.blockPosition().offset(0, 0, 8);
+				int pack = j.storage.countItem(Items.DIRT);
+				level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()); // the land before
+				level.setBlockAndUpdate(at.above(), Blocks.OAK_LOG.defaultBlockState());
+				int from = server.getTickCount();
 				String refused = j.job.place(p, at, 0);
 				if (refused != null) throw new AssertionError(refused);
 				for (int i = 0; i < 100 && j.job.active(); i++) fastForward(server, 10);
-				if (!level.getBlockState(at.offset(1, 1, 0)).is(Blocks.BRICKS) || j.job.builds().size() != 1) throw new AssertionError("not built or not remembered: " + report(j));
+				if (!level.getBlockState(at.offset(1, 1, 0)).is(Blocks.NETHERRACK) || j.job.builds().size() != 1 || server.getTickCount() - from < 32) throw new AssertionError("not built or not remembered: " + report(j));
 				level.setBlockAndUpdate(at, Blocks.GOLD_BLOCK.defaultBlockState());
 				refused = j.job.destroy(p, j.job.builds().getFirst().id());
 				if (refused != null) throw new AssertionError(refused);
 				for (int i = 0; i < 100 && j.job.active(); i++) fastForward(server, 10);
-				if (!level.getBlockState(at).is(Blocks.GOLD_BLOCK) || !level.getBlockState(at.east()).isAir() || !level.getBlockState(at.above()).isAir() || !j.job.builds().isEmpty() || j.storage.countItem(Items.BRICKS) != 3)
+				if (!level.getBlockState(at).is(Blocks.STONE) || !level.getBlockState(at.east()).isAir() || !level.getBlockState(at.above()).is(Blocks.OAK_LOG) || !j.job.builds().isEmpty() || j.storage.countItem(Items.DIRT) != pack
+					|| j.storage.countItem(Items.NETHERRACK) + j.storage.countItem(Items.STONE) + j.storage.countItem(Items.COBBLESTONE) + j.storage.countItem(Items.OAK_LOG) != 0)
 					throw new AssertionError("not torn down right: " + report(j));
 				System.out.println("RULES built and torn down");
 
@@ -869,8 +884,21 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				System.out.println("RULES car went " + (car.getZ() - start) + ", cow " + cow.getHealth() + ", Jabba " + wild.getHealth());
 				if (car.getZ() - start < 16 || cow.isAlive() || wild.getHealth() > 15) throw new AssertionError("the car does not run them over");
 			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("rules_end");
 		} finally {
 			dev.jolly.entity.JabbaJob.far = far;
+		}
+	}
+
+	/** What the tracker on the phone says. */
+	private static String doing(dev.jolly.entity.Jabba j) {
+		try {
+			var m = dev.jolly.entity.JabbaJob.class.getDeclaredMethod("doing");
+			m.setAccessible(true);
+			return (String) m.invoke(j.job);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
 		}
 	}
 

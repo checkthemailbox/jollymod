@@ -266,27 +266,13 @@ public final class JabbaPlan {
 		return items.size();
 	}
 
-	public boolean nether() {
-		return items.keySet().stream().anyMatch(JabbaFetch::nether);
-	}
-
-	public boolean end() {
-		return items.keySet().stream().anyMatch(JabbaFetch::end);
-	}
-
-	/** How long he is busy getting it all: common things in ten minutes at most, rare ones one after the other. */
-	public int gatherTicks() {
-		long common = 0, rare = 0;
-		for (var e : items.entrySet()) {
-			int seconds = JabbaFetch.seconds(e.getKey());
-			if (seconds <= 2) common += e.getValue();
-			else rare += e.getValue() * seconds * 5L; // four times as fast as when he is sent for one thing alone
-		}
-		return (int) Math.min(Integer.MAX_VALUE / 2, Math.min(common, 12000) + rare + 100);
+	/** What he needs and how many, always in the same order. */
+	List<Map.Entry<Item, Integer>> items() {
+		return items.entrySet().stream().sorted(java.util.Comparator.comparingInt(e -> BuiltInRegistries.ITEM.getId(e.getKey()))).toList();
 	}
 
 	public static boolean rare(BlockState state) {
-		return JabbaFetch.seconds(state.getBlock().asItem()) > 2;
+		return JabbaFetch.seconds(state.getBlock().asItem()) >= 40;
 	}
 
 	// ---------------------------------------------------------------- where it goes

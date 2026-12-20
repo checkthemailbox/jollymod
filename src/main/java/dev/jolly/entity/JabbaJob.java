@@ -28,6 +28,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -125,6 +126,13 @@ public class JabbaJob extends Goal {
 	public static int far = 800;
 	/** How many Jabbas of one player can be out at once; the game test raises it. */
 	public static int each = 1;
+	/** One place he goes to: what he breaks there (null: nothing), how many, and the ticks he crafts then. */
+	private record Stop(ResourceKey<Level> level, @Nullable Choice choice, int need, int craft) {}
+
+	/** For a schematic he breaks at most this many of a kind himself; the rest only takes him time. Two hours of crafting at most. */
+	private static final int BY_HAND = 256, CRAFTING = 144_000;
+	/** Ticks for each block he builds, and for each he clears away or puts back. */
+	private static final int BUILD_PACE = 8, CLEAR_PACE = 4;
 	/** Ticks he works at most (ten minutes). */
 	private static final int SHIFT = 12000;
 	/** Players were near this chunk for longer than this many ticks in all: it may be somebody's base. */
@@ -158,7 +166,12 @@ public class JabbaJob extends Goal {
 	private int patience;
 	/** What he was asked to get, how many, and how many he has. */
 	private @Nullable Item fetch;
-	private int fetchCount, fetched;
+	private int fetchCount;
+	/** Where he goes for it all, worked out again after a restart. {@link #turn} is the stop he is at; blocks broken and ticks crafted there. */
+	private @Nullable List<Stop> stops;
+	private int fetched, crafted;
+	/** The Nether portal near where he set off. */
+	private @Nullable BlockPos gate;
 	/** This trip goes through a portal to here (the Nether or the End), where he gets what he was sent for. */
 	private @Nullable ResourceKey<Level> away;
 	/** What he builds; read from his file again after a restart. */
@@ -179,8 +192,10 @@ public class JabbaJob extends Goal {
 	private int lane, stuck, aside;
 	// not saved: found again after a restart
 	private final List<BlockPos> queue = new ArrayList<>();
-	private @Nullable BlockPos breaking, next;
-	private int breakTicks, breakTime, check, climb;
+	private @Nullable BlockPos breaking, next, roam;
+	/** What was there before the build he tears down, by cell of its plan. */
+	private BlockState @Nullable [] land;
+	private int pace, breakTicks, breakTime, check, climb;
 	private double lastDistance;
 
 	JabbaJob(Jabba jabba) {
@@ -209,11 +224,11 @@ public class JabbaJob extends Goal {
 	String doing() {
 		if (!active()) return jabba.isOrderedToSit() ? "Sitting" : "Following you";
 		if (kind == Kind.FETCH && phase != Phase.BACK) return net.minecraft.util.StringUtil.truncateStringIfNecessary(
-			(phase == Phase.OUT ? "Going out for " : "Getting " + fetched + "/") + fetchCount + " " + new ItemStack(fetch).getItemName().getString(), 60, true);
+			(phase == Phase.OUT ? "Going out for " : progress() + " for ") + fetchCount + " " + new ItemStack(fetch).getItemName().getString(), 60, true);
 		if (kind == Kind.BUILD && phase != Phase.BACK) return switch (phase) {
 			case READY -> "Waiting for a spot: " + planName;
 			case BUILDING -> "Building " + planName + (plan == null || stage > 1 ? "" : ", " + (int) (100L * cursor / Math.max(1, stage == 0 ? plan.clearing.length : plan.blocks)) + (stage == 0 ? "% cleared" : "%"));
-			default -> "Getting materials: " + planName + (plan == null ? "" : ", " + 100L * worked / plan.gatherTicks() + "%");
+			default -> net.minecraft.util.StringUtil.truncateStringIfNecessary((turn + 1) + "/" + stops().size() + " " + (phase == Phase.OUT ? "Going out" : progress()) + " for " + planName, 60, true);
 		};
 		if (kind == Kind.DESTROY && phase != Phase.BACK) return phase == Phase.OUT ? "Going to tear down " + planName : "Tearing down " + planName + (plan == null || stage > 0 ? "" : ", " + 100L * cursor / Math.max(1, plan.blocks) + "%");
 		return switch (phase) {
@@ -235,8 +250,62 @@ public class JabbaJob extends Goal {
 		if (!active()) picked ^= 1L << choice;
 	}
 
+	/** Sent for things, not for a kind of work: he needs no tool of his own, and goes from stop to stop. */
+	private static boolean errand(Kind job) {
+		return job == Kind.FETCH || job == Kind.BUILD;
+	}
+
+	/** The kind of work he does now. */
+	private Kind task() {
+		return !errand(kind) ? kind : leg().choice == null ? Kind.NONE : leg().choice.kind;
+	}
+
+	private Stop leg() {
+		return stops().get(Math.min(turn, stops().size() - 1));
+	}
+
+	private List<Stop> stops() {
+		if (stops == null) stops = stops(kind);
+		return stops;
+	}
+
+	/** Every block he has to break, each in its own land: first the Overworld, then the Nether, then the End. */
+	private List<Stop> stops(Kind job) {
+		List<Map.Entry<Item, Integer>> items = job == Kind.FETCH ? List.of(Map.entry(fetch, fetchCount)) : plan() == null ? List.of() : plan.items();
+		Map<Choice, Stop> mined = new LinkedHashMap<>();
+		Map<ResourceKey<Level>, Stop> found = new LinkedHashMap<>();
+		double craft = 0;
+		for (var e : items) craft += e.getValue() * JabbaFetch.seconds(e.getKey()) * (job == Kind.BUILD ? 5.0 : 20.0); // many things at once go faster
+		double share = job == Kind.BUILD && craft > CRAFTING ? CRAFTING / craft : 1;
+		for (var e : items) {
+			Item item = e.getKey();
+			var source = JabbaFetch.source(item);
+			int ticks = (int) (e.getValue() * JabbaFetch.seconds(item) * (job == Kind.BUILD ? 5.0 : 20.0) * share);
+			var level = JabbaFetch.end(item) ? Level.END : JabbaFetch.nether(item) ? Level.NETHER : Level.OVERWORLD;
+			if (source == null) found.merge(level, new Stop(level, null, 0, ticks), JabbaJob::add);
+			else mined.merge(source.choice(), new Stop(level, source.choice(), (int) Math.ceil(e.getValue() * source.each()), ticks), JabbaJob::add);
+		}
+		List<Stop> all = new ArrayList<>();
+		for (var level : JabbaTrips.WORK) {
+			for (Stop s : mined.values()) if (s.level == level) all.add(job == Kind.BUILD && s.need > BY_HAND ? new Stop(level, s.choice, BY_HAND, s.craft + Math.min(CRAFTING / 4, (s.need - BY_HAND) * 10)) : s);
+			if (found.containsKey(level)) all.add(found.get(level));
+		}
+		if (all.isEmpty()) all.add(new Stop(Level.OVERWORLD, null, 0, 100));
+		return all;
+	}
+
+	private static Stop add(Stop a, Stop b) {
+		return new Stop(a.level, a.choice, a.need + b.need, a.craft + b.craft);
+	}
+
+	private String progress() {
+		Stop stop = leg();
+		return fetched < stop.need ? "Getting " + fetched + "/" + stop.need + " " + stop.choice.icon.getName().getString() : "Crafting " + Math.max(0, (int) (100L * crafted / Math.max(1, stop.craft))) + "%";
+	}
+
 	/** What he was sent for, from the top down. */
 	private List<Choice> picks(Kind job) {
+		if (errand(job)) return leg().choice == null ? List.of() : List.of(leg().choice);
 		return IntStream.range(0, CHOICES.size()).filter(this::picked).mapToObj(CHOICES::get).filter(c -> c.kind == job)
 			.sorted(Comparator.comparingInt(c -> -c.depth)).toList();
 	}
@@ -244,7 +313,7 @@ public class JabbaJob extends Goal {
 	/** The pick he is after now: each gets the same share of his time and tools. Null if nothing was picked. */
 	private @Nullable Choice focus() {
 		List<Choice> picks = picks(kind);
-		return picks.isEmpty() ? null : picks.get(Math.min(turn, picks.size() - 1));
+		return picks.isEmpty() ? null : errand(kind) ? picks.getFirst() : picks.get(Math.min(turn, picks.size() - 1));
 	}
 
 	/** Sends him off to find or craft something. Returns why not, or null when he goes. */
@@ -253,7 +322,6 @@ public class JabbaJob extends Goal {
 		if (!JabbaFetch.items().contains(item) || count < 1 || count > JabbaFetch.most(item)) return "Jabba can't get that.";
 		fetch = item;
 		fetchCount = count;
-		fetched = 0;
 		return begin(Kind.FETCH);
 	}
 
@@ -276,8 +344,8 @@ public class JabbaJob extends Goal {
 			forgetPlan();
 			return problem;
 		}
-		int minutes = plan.gatherTicks() / 1200;
-		tell("needs " + plan.blocks + " blocks of " + plan.kinds() + " kinds for " + planName + ": " + (minutes < 1 ? "less than a minute" : "about " + minutes + " min") + " plus the trip."
+		int minutes = stops().stream().mapToInt(Stop::craft).sum() / 1200, mine = stops().stream().mapToInt(Stop::need).sum();
+		tell("needs " + plan.blocks + " blocks of " + plan.kinds() + " kinds for " + planName + ": " + mine + " blocks to break in " + stops().size() + " places, and " + (minutes < 1 ? "less than a minute" : "about " + minutes + " min") + " of crafting."
 			+ (plan.impossible == 0 ? "" : " He leaves out " + plan.impossible + " that nobody can have in survival, that are too precious, or that this server does not know."));
 		return null;
 	}
@@ -300,6 +368,7 @@ public class JabbaJob extends Goal {
 		Build build = new Build(UUID.randomUUID(), planName, GlobalPos.of(level.dimension(), corner), planTurn, plan.blocks);
 		try {
 			Files.copy(file(), file(build.id));
+			saveLand(level, build.id);
 		} catch (IOException e) {
 			JollyMod.LOG.warn("Could not keep a schematic", e);
 			tell("will not remember this one: the server could not save it.");
@@ -316,9 +385,44 @@ public class JabbaJob extends Goal {
 		builds.remove(build);
 		try {
 			Files.deleteIfExists(file(build.id));
+			Files.deleteIfExists(landFile(build.id));
 		} catch (IOException e) {
 			JollyMod.LOG.warn("Could not delete a schematic", e);
 		}
+	}
+
+	private Path landFile(UUID id) {
+		return file(id).resolveSibling(id + "_land.nbt");
+	}
+
+	/** Keeps what stands where he is going to build. Without what is in chests: that falls out when he clears the spot. */
+	private void saveLand(ServerLevel level, UUID id) throws IOException {
+		Map<BlockState, Integer> states = new LinkedHashMap<>();
+		int[] cells = new int[plan.clearing.length];
+		for (int cell = 0; cell < cells.length; cell++) {
+			BlockPos pos = plan.pos(corner, cell, planTurn);
+			cells[cell] = states.computeIfAbsent(level.getBlockState(pos), s -> states.size());
+		}
+		var palette = new net.minecraft.nbt.ListTag();
+		for (BlockState state : states.keySet()) palette.add(BlockState.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, state).getOrThrow());
+		var tag = new net.minecraft.nbt.CompoundTag();
+		tag.put("palette", palette);
+		tag.putIntArray("cells", cells);
+		net.minecraft.nbt.NbtIo.writeCompressed(tag, landFile(id));
+	}
+
+	/** Null if he does not know it: builds from before 1.16.0. */
+	private BlockState @Nullable [] land() {
+		if (land != null || !Files.exists(landFile(wreck))) return land;
+		try {
+			var tag = net.minecraft.nbt.NbtIo.readCompressed(landFile(wreck), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+			var palette = tag.getListOrEmpty("palette").stream().map(t -> BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t).result().orElse(Blocks.AIR.defaultBlockState())).toArray(BlockState[]::new);
+			int[] cells = tag.getIntArray("cells").orElse(new int[0]);
+			if (cells.length == plan.clearing.length) land = java.util.Arrays.stream(cells).mapToObj(i -> palette[i]).toArray(BlockState[]::new);
+		} catch (IOException | RuntimeException e) {
+			JollyMod.LOG.warn("Could not read what was there before a build", e);
+		}
+		return land;
 	}
 
 	/** He is dead or gone for good, and his memory with him. */
@@ -339,6 +443,7 @@ public class JabbaJob extends Goal {
 		kind = Kind.DESTROY;
 		away = null;
 		wreck = id;
+		land = null;
 		planName = build.name;
 		planTurn = build.turn;
 		corner = site = build.at.pos();
@@ -431,11 +536,14 @@ public class JabbaJob extends Goal {
 		JabbaTrips trips = JabbaTrips.get(level.getServer());
 		if (trips.out(jabba) >= each) return "Only one of your Jabbas can work at a time.";
 		if (trips.size() >= JabbaTrips.MAX) return "Too many Jabbas are out working already.";
+		turn = 0;
+		stops = errand(job) ? stops(job) : null;
 		List<Choice> picks = picks(job);
-		boolean nether = job == Kind.FETCH ? JabbaFetch.nether(fetch) : job == Kind.BUILD && plan.nether(), end = job == Kind.FETCH ? JabbaFetch.end(fetch) : job == Kind.BUILD && plan.end();
+		boolean nether = errand(job) && stops.stream().anyMatch(s -> s.level == Level.NETHER), end = errand(job) && stops.stream().anyMatch(s -> s.level == Level.END);
 		BlockPos netherPortal = nether ? portal(level) : null, endPortal = end ? trips.endPortal(level, jabba.blockPosition()) : null;
-		away = end ? Level.END : nether ? Level.NETHER : null; // for a schematic with blocks of both he needs both portals, and goes to the End
-		BlockPos goal = end ? endPortal : nether ? netherPortal : farAway(level, jabba.blockPosition(), picks.isEmpty() ? null : picks.getFirst());
+		away = errand(job) && leg().level != Level.OVERWORLD ? leg().level : null;
+		gate = netherPortal;
+		BlockPos goal = away == Level.END ? endPortal : away == Level.NETHER ? netherPortal : farAway(level, jabba.blockPosition(), picks.isEmpty() ? null : picks.getFirst());
 		if (end && endPortal == null) return "Jabba needs a lit End portal for " + (job == Kind.FETCH ? "that." : "the End blocks in it.") + " If there is one, go near it once so that he knows the way.";
 		if (nether && netherPortal == null) return "Jabba needs a Nether portal within " + PORTAL + " blocks for " + (job == Kind.FETCH ? "that." : "the Nether blocks in it.");
 		if (goal == null) goal = farAway(level, jabba.blockPosition(), null); // he goes on from there until he finds the right land
@@ -443,7 +551,7 @@ public class JabbaJob extends Goal {
 		home = jabba.blockPosition();
 		site = goal;
 		phase = Phase.OUT;
-		worked = moves = lane = stuck = aside = turn = broken = 0;
+		worked = moves = lane = stuck = aside = broken = fetched = crafted = 0;
 		deep = turnRight = false;
 		trail.clear();
 		forget();
@@ -453,7 +561,7 @@ public class JabbaJob extends Goal {
 		jabba.dropLeash();
 		jabba.setOrderedToSit(false);
 		jabba.setPersistenceRequired();
-		if (away != null) tell("sets off to the " + (end ? "End" : "Nether") + " portal at " + site.getX() + " " + site.getY() + " " + site.getZ() + ".");
+		if (away != null) tell("sets off to the " + (away == Level.END ? "End" : "Nether") + " portal at " + site.getX() + " " + site.getY() + " " + site.getZ() + ".");
 		else tell("sets off to " + job.label.toLowerCase(java.util.Locale.ROOT) + " far away from here.");
 		return null;
 	}
@@ -469,17 +577,17 @@ public class JabbaJob extends Goal {
 		return found;
 	}
 
-	private boolean abroad() {
+	boolean abroad() {
 		return away != null && jabba.level().dimension() == away;
 	}
 
 	/** Through the portal at his site. The game makes a new Jabba on the other side, who carries on from there. False if there is no way. */
 	private boolean cross(ServerLevel level, Phase then) {
-		var to = level.getServer().getLevel(then == Phase.BACK ? Level.OVERWORLD : away);
-		if (to == null || then != Phase.BACK && !level.isAllowedToEnterPortal(to)) return false;
+		var to = level.getServer().getLevel(then == Phase.WORK ? away : Level.OVERWORLD);
+		if (to == null || then == Phase.WORK && !level.isAllowedToEnterPortal(to)) return false;
 		boolean end = away == Level.END; // from there the game would send him to where the world began
-		TeleportTransition way = end && then == Phase.BACK ? null : ((Portal) (end ? Blocks.END_PORTAL : Blocks.NETHER_PORTAL)).getPortalDestination(level, jabba, site);
-		if (way == null && then == Phase.BACK) way = new TeleportTransition(to, Vec3.atBottomCenterOf(home), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING);
+		TeleportTransition way = end && then != Phase.WORK ? null : ((Portal) (end ? Blocks.END_PORTAL : Blocks.NETHER_PORTAL)).getPortalDestination(level, jabba, site);
+		if (way == null && then != Phase.WORK) way = new TeleportTransition(to, Vec3.atBottomCenterOf(home), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING);
 		if (way == null) return false;
 		letGo();
 		Phase before = phase;
@@ -515,7 +623,7 @@ public class JabbaJob extends Goal {
 
 	private void forget() {
 		queue.clear();
-		breaking = next = null;
+		breaking = next = roam = null;
 		check = climb = 0;
 		lastDistance = Double.MAX_VALUE;
 	}
@@ -578,8 +686,7 @@ public class JabbaJob extends Goal {
 				if (overland(level, site) && (away == null || step(Vec3.atBottomCenterOf(site)))) arrive(level);
 			}
 			case WORK -> {
-				if (kind == Kind.FETCH) get(level);
-				else if (kind == Kind.BUILD) gather();
+				if (errand(kind)) supply(level);
 				else if (++worked > SHIFT) recall("worked long enough.");
 				else work(level);
 			}
@@ -589,8 +696,8 @@ public class JabbaJob extends Goal {
 			}
 			case READY -> {}
 			case BACK -> {
-				if (abroad()) {
-					cross(level, Phase.BACK);
+				if (abroad()) { // back to where he came out
+					if (fly(level, Vec3.atBottomCenterOf(site)) || --patience <= 0) cross(level, Phase.BACK);
 					return;
 				}
 				ServerPlayer owner = owner();
@@ -629,14 +736,14 @@ public class JabbaJob extends Goal {
 			goFarther(level, 1000);
 			return;
 		}
-		if (livedIn(level) || kind == Kind.MINE && !level.getFluidState(ground.below()).isEmpty()) {
+		if (livedIn(level) || task() == Kind.MINE && !level.getFluidState(ground.below()).isEmpty()) {
 			goFarther(level, 96);
 			return;
 		}
 		site = ground;
 		phase = Phase.WORK;
 		forget();
-		if (kind == Kind.MINE) next = site;
+		if (task() == Kind.MINE) next = site;
 	}
 
 	private boolean livedIn(ServerLevel level) {
@@ -650,6 +757,10 @@ public class JabbaJob extends Goal {
 	}
 
 	private void goFarther(ServerLevel level, int blocks) {
+		if (errand(kind) && moves >= 12) {
+			settle();
+			return;
+		}
 		trail.clear();
 		deep = false;
 		blocks += moves * 32; // the same kind of land again would lead him back to the same spot
@@ -724,6 +835,12 @@ public class JabbaJob extends Goal {
 		return distance <= SPEED;
 	}
 
+	/** The same in the Nether and the End, where he has to wait for the land ahead. */
+	private boolean fly(ServerLevel level, Vec3 to) {
+		Vec3 ahead = jabba.position().add(to.subtract(jabba.position()).normalize().scale(16));
+		return step(level.hasChunk(Mth.floor(ahead.x) >> 4, Mth.floor(ahead.z) >> 4) ? to : jabba.position()) && jabba.position().distanceToSqr(to) < 1;
+	}
+
 	private void letGo() {
 		jabba.setNoGravity(false);
 		jabba.noPhysics = false;
@@ -742,34 +859,132 @@ public class JabbaJob extends Goal {
 
 	// ---------------------------------------------------------------- working
 
-	/** Looks around and crafts; every item takes its time. */
-	private void get(ServerLevel level) {
-		if (abroad()) step(Vec3.atBottomCenterOf(site)); // stays where he came out: there is lava everywhere, or nothing at all
-		else letGo();
-		if (worked % 60 == 0 && !abroad()) {
-			jabba.getNavigation().moveTo(site.getX() + level.getRandom().nextInt(21) - 10, site.getY(), site.getZ() + level.getRandom().nextInt(21) - 10, 1);
-			jabba.swing(InteractionHand.MAIN_HAND, new net.minecraft.world.item.component.SwingAnimation(net.minecraft.world.item.SwingAnimationType.WHACK, 12), false);
-		}
-		if (++worked % (JabbaFetch.seconds(fetch) * 20) != 0) return;
-		if (!jabba.storage.addItem(new ItemStack(fetch)).isEmpty()) recall("can't carry any more.");
-		else if (++fetched >= fetchCount) recall("has everything you asked for.");
-	}
-
-	private void gather() {
-		if (plan() == null) {
+	/** Breaks what he needs at this stop, crafts, and goes on to the next one. */
+	private void supply(ServerLevel level) {
+		if (kind == Kind.BUILD && plan() == null) {
 			recall("lost the schematic.");
 			return;
 		}
-		if (abroad()) step(Vec3.atBottomCenterOf(site));
-		else letGo();
-		if (worked % 60 == 0 && !abroad()) {
-			var random = jabba.getRandom();
-			jabba.getNavigation().moveTo(site.getX() + random.nextInt(21) - 10, site.getY(), site.getZ() + random.nextInt(21) - 10, 1);
-			jabba.swingForAttack(InteractionHand.MAIN_HAND);
+		Stop stop = leg();
+		if (fetched < stop.need) {
+			if (++worked > 2 * SHIFT) settle();
+			else if (abroad()) hunt(level);
+			else work(level);
+			return;
 		}
-		if (++worked < plan.gatherTicks()) return;
-		gathered = true;
-		recall("has everything for " + planName + ".");
+		if (abroad()) step(jabba.position());
+		else letGo();
+		if (crafted % 20 == 0) jabba.swingForAttack(InteractionHand.MAIN_HAND);
+		if (++crafted < stop.craft) return;
+		if (turn + 1 < stops().size()) {
+			onward(level);
+			return;
+		}
+		if (kind == Kind.BUILD) {
+			gathered = true;
+			recall("has everything for " + planName + ".");
+			return;
+		}
+		boolean room = true;
+		for (int left = fetchCount, most = fetch.getDefaultMaxStackSize(); left > 0; left -= most) room &= jabba.storage.addItem(new ItemStack(fetch, Math.min(left, most))).isEmpty();
+		recall(room ? "has everything you asked for." : "can't carry any more.");
+	}
+
+	private void onward(ServerLevel level) {
+		turn++;
+		worked = moves = lane = stuck = aside = broken = fetched = crafted = 0;
+		deep = turnRight = false;
+		trail.clear();
+		forget();
+		var to = leg().level;
+		if (to == level.dimension()) {
+			if (abroad()) return;
+			BlockPos at = jabba.blockPosition(), near = land(level, at, leg().choice);
+			site = near == null ? at : near;
+			phase = Phase.OUT;
+			return;
+		}
+		var overworld = level.getServer().overworld();
+		BlockPos portal = to == Level.END ? JabbaTrips.get(level.getServer()).endPortal(overworld, home) : gate;
+		if (portal == null) {
+			recall("does not find the portal any more.");
+			return;
+		}
+		if (!abroad()) {
+			away = to;
+			site = portal;
+			phase = Phase.OUT;
+		} else if (!cross(level, Phase.OUT)) recall("can't get through the portal.");
+		else if (overworld.getEntity(jabba.getUUID()) instanceof Jabba there) {
+			there.job.away = to;
+			there.job.site = portal;
+		}
+	}
+
+	/** He does not find enough here: he brings what that is good for, or for a schematic takes his time to get the rest elsewhere. */
+	private void settle() {
+		Stop stop = leg();
+		phase = Phase.WORK;
+		forget();
+		moves = 0;
+		if (kind == Kind.BUILD) {
+			crafted = -(stop.need - fetched) * 40;
+			fetched = stop.need;
+			return;
+		}
+		fetchCount = (int) ((long) fetchCount * fetched / stop.need);
+		if (fetchCount == 0) recall("did not find any " + stop.choice.icon.getName().getString() + ".");
+		else stops = null;
+	}
+
+	/** The Nether and the End: through rock and over lava to every block he wants. */
+	private void hunt(ServerLevel level) {
+		if (breaking != null) {
+			breakOn(level);
+			return;
+		}
+		if (!queue.isEmpty()) {
+			BlockPos target = queue.getLast();
+			if (!wanted(level.getBlockState(target))) queue.removeLast();
+			else if (jabba.position().distanceToSqr(Vec3.atBottomCenterOf(target)) > REACH * REACH) fly(level, Vec3.atBottomCenterOf(target));
+			else {
+				queue.removeLast();
+				start(level, target);
+			}
+			return;
+		}
+		if (roam != null) {
+			boolean there = fly(level, Vec3.atBottomCenterOf(roam));
+			if (!there && ++check % 40 != 0) return;
+			if (look(level) || there) roam = null;
+			return;
+		}
+		if (look(level)) return;
+		if (++moves > 40) {
+			settle();
+			return;
+		}
+		BlockPos at = jabba.blockPosition(), right = land(level, at, focus());
+		if (right != null && flat(right, at) > 16) roam = right;
+		else if (away == Level.END && moves == 1) roam = new BlockPos(56, 60, 0); // the edge of the island
+		else { // on, away from where he came in
+			double angle = (flat(at, site) < 8 ? level.getRandom().nextDouble() * 6.28 : Math.atan2(at.getZ() - site.getZ(), at.getX() - site.getX())) + level.getRandom().nextDouble() - 0.5;
+			int y = away == Level.END ? 60 : 35 + level.getRandom().nextInt(60);
+			roam = new BlockPos(at.getX() + (int) (Math.cos(angle) * 40), y, at.getZ() + (int) (Math.sin(angle) * 40));
+		}
+	}
+
+	/** Fills the queue with what he wants around him, nearest last, but not from where somebody lives. */
+	private boolean look(ServerLevel level) {
+		BlockPos at = jabba.blockPosition();
+		for (BlockPos p : BlockPos.betweenClosed(at.offset(-16, -16, -16), at.offset(16, 16, 16))) {
+			var chunk = level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+			if (chunk != null && chunk.getInhabitedTime() <= LIVED_IN && wanted(chunk.getBlockState(p))) queue.add(p.immutable());
+		}
+		queue.sort(Comparator.<BlockPos>comparingDouble(p -> p.distSqr(at)).reversed());
+		if (queue.size() > 64) queue.subList(0, queue.size() - 64).clear();
+		if (!queue.isEmpty()) moves = 0;
+		return !queue.isEmpty();
 	}
 
 	/**
@@ -792,8 +1007,9 @@ public class JabbaJob extends Goal {
 			return;
 		}
 		int[] order = stage == 0 ? plan.clearing : plan.building;
-		int end = stage == 0 ? order.length : plan.blocks, changes = Math.max(1, plan.blocks / 12000) * (stage == 0 ? 4 : 1);
-		for (int looked = 0; looked < 4096 && changes > 0 && cursor < end; looked++) {
+		int end = stage == 0 ? order.length : plan.blocks, changes = changes();
+		boolean now = stage > 1 || ++pace % (stage == 0 ? CLEAR_PACE : BUILD_PACE) == 0;
+		for (int looked = 0; now && looked < 4096 && changes > 0 && cursor < end; looked++) {
 			int cell = order[cursor];
 			BlockPos pos = plan.pos(corner, cell, planTurn);
 			if (!level.isLoaded(pos) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
@@ -802,7 +1018,7 @@ public class JabbaJob extends Goal {
 			if (wanted == null || wanted == there || there.getDestroySpeed(level, pos) < 0) continue;
 			if (stage == 0) {
 				if (there.isAir()) continue;
-				clear(level, pos, there);
+				clear(level, pos);
 			} else {
 				if (stage > 1 && JabbaPlan.rare(wanted)) continue; // somebody took it: no second one for free
 				level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
@@ -816,49 +1032,74 @@ public class JabbaJob extends Goal {
 		}
 		if (cursor < end) {
 			step(Vec3.atBottomCenterOf(plan.pos(corner, order[cursor], planTurn).above()));
-			if (cursor % 8 == 0) jabba.swingForAttack(InteractionHand.MAIN_HAND);
+			if (now) jabba.swingForAttack(InteractionHand.MAIN_HAND);
 			return;
 		}
 		stage = stage >= 2 && repaired == 0 ? 4 : stage + 1;
 		cursor = repaired = 0;
 	}
 
+	/** How many blocks he does at once: big ones would take him days. */
+	private int changes() {
+		return Math.max(1, Math.max(plan.blocks, plan.clearing.length / 8) / 12000);
+	}
+
 	/**
-	 * Tears down what he built, from the top to the ground: stage 0 takes his blocks away, 1 lets the land around notice,
-	 * so that water runs off and nothing hangs in the air. What somebody else put there or changed since stays.
+	 * Makes the place what it was: stage 0 takes everything away from the top to the ground, 1 puts the old land back, 2
+	 * lets the land around notice, so that water runs off and nothing hangs in the air. His own blocks are gone for good;
+	 * what somebody else put there falls out as an item. Without the old land he only takes his own blocks.
 	 */
 	private void destroy(ServerLevel level) {
 		if (plan() == null) {
 			recall("forgot what " + planName + " looked like.");
 			return;
 		}
-		int changes = Math.max(1, plan.blocks / 12000) * 4;
-		for (int looked = 0; looked < (stage == 0 ? 4096 : 512) && changes > 0 && cursor < plan.blocks; looked++) {
-			int cell = plan.building[plan.blocks - 1 - cursor];
+		BlockState[] land = land();
+		if (stage == 1 && land == null) stage = 2;
+		int[] order = stage == 2 ? plan.building : plan.clearing;
+		int end = stage == 2 ? plan.blocks : order.length, changes = changes();
+		boolean now = stage == 2 || ++pace % CLEAR_PACE == 0;
+		for (int looked = 0; now && looked < (stage < 2 ? 4096 : 512) && changes > 0 && cursor < end; looked++) {
+			int cell = order[stage == 0 ? cursor : end - 1 - cursor];
 			BlockPos pos = plan.pos(corner, cell, planTurn);
 			if (!level.isLoaded(pos) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
 			cursor++;
-			BlockState there = level.getBlockState(pos);
-			if (stage > 0) {
+			BlockState built = plan.state(cell, planTurn), there = level.getBlockState(pos);
+			if (stage == 2) {
 				there.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
 				level.updateNeighborsAt(pos, there.getBlock());
-			} else if (same(plan.state(cell, planTurn), there)) {
-				if (there.getDestroySpeed(level, pos) < 0) continue;
-				if (cursor % 4 == 0) level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(there));
-				clear(level, pos, there);
-				repaired++;
+				continue;
+			}
+			if (built == null || there.getDestroySpeed(level, pos) < 0) continue; // he left that alone
+			if (stage == 1) {
+				if (there == land[cell]) continue;
+				level.setBlock(pos, land[cell], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
 				changes--;
-			} else if (!there.isAir() && there.getFluidState().isEmpty()) broken++;
+				continue;
+			}
+			if (there.isAir() || land != null && there == land[cell]) continue;
+			boolean his = !built.isAir() && same(built, there);
+			if (!his && land == null) {
+				if (!built.isAir() && there.getFluidState().isEmpty()) broken++;
+				continue;
+			}
+			if (!his) Block.dropResources(there, level, pos);
+			else {
+				repaired++;
+				level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(there));
+			}
+			clear(level, pos);
+			changes--;
 		}
-		if (cursor < plan.blocks) {
-			step(Vec3.atBottomCenterOf(plan.pos(corner, plan.building[plan.blocks - 1 - cursor], planTurn).above()));
-			if (cursor % 8 == 0) jabba.swingForAttack(InteractionHand.MAIN_HAND);
+		if (cursor < end) {
+			step(Vec3.atBottomCenterOf(plan.pos(corner, order[stage == 0 ? cursor : end - 1 - cursor], planTurn).above()));
+			if (now) jabba.swingForAttack(InteractionHand.MAIN_HAND);
 			return;
 		}
 		cursor = 0;
-		if (stage++ == 0) return;
+		if (stage++ < 2) return;
 		builds().stream().filter(b -> b.id.equals(wreck)).forEach(this::forget);
-		recall("tore down " + planName + ": " + repaired + " blocks are gone" + (broken == 0 ? "." : ", " + broken + " that were changed since stay."));
+		recall("tore down " + planName + ": " + repaired + " blocks are gone" + (land != null ? ", and the land is as it was." : broken == 0 ? "." : ", " + broken + " that were changed since stay."));
 	}
 
 	/** Still the block he put there, if perhaps overgrown, trodden or rusty by now. */
@@ -870,22 +1111,17 @@ public class JabbaJob extends Goal {
 		return state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH);
 	}
 
-	/** Takes a block away. He keeps what fits in his pack, and drops what is rare; what is in a chest falls out. */
-	private void clear(ServerLevel level, BlockPos pos, BlockState there) {
-		if (there.hasBlockEntity()) level.destroyBlock(pos, true, jabba);
-		else for (ItemStack drop : Block.getDrops(there, level, pos, null)) {
-			ItemStack left = jabba.storage.addItem(drop);
-			if (!left.isEmpty() && JabbaFetch.seconds(left.getItem()) > 2) Block.popResource(level, pos, left);
-		}
-		level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+	/** Takes a block away, and nobody gets it; only what is in a chest falls out. */
+	private static void clear(ServerLevel level, BlockPos pos) {
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
 	}
 
 	private void work(ServerLevel level) {
-		if (!takeTool(kind)) {
+		if (!errand(kind) && !takeTool(kind)) {
 			recall("has no tool left for this.");
 			return;
 		}
-		if (jabba.storage.getItems().stream().noneMatch(ItemStack::isEmpty)) {
+		if (!errand(kind) && jabba.storage.getItems().stream().noneMatch(ItemStack::isEmpty)) {
 			recall("can't carry any more.");
 			return;
 		}
@@ -894,7 +1130,7 @@ public class JabbaJob extends Goal {
 			return;
 		}
 		int picks = picks(kind).size(), now = (int) ((double) worked / SHIFT * picks);
-		if (now > turn && now < picks) { // on to the next pick: deeper down, or in another land
+		if (!errand(kind) && now > turn && now < picks) { // on to the next pick: deeper down, or in another land
 			turn = now;
 			deep = false;
 			lane = aside = 0;
@@ -907,13 +1143,14 @@ public class JabbaJob extends Goal {
 		}
 		if (next != null) {
 			if (!step(Vec3.atBottomCenterOf(next))) return;
-			if (kind == Kind.MINE) trail.add(next);
+			if (task() == Kind.MINE) trail.add(next);
 			next = null;
-		} else if (kind == Kind.MINE) mine(level);
+		} else if (task() == Kind.MINE) mine(level);
 		else gather(level);
 	}
 
 	private ItemStack tool() {
+		if (errand(kind)) return new ItemStack(task() == Kind.CHOP ? Items.IRON_AXE : task() == Kind.DIG ? Items.IRON_SHOVEL : Items.IRON_PICKAXE);
 		return jabba.getItemBySlot(EquipmentSlot.OFFHAND);
 	}
 
@@ -1021,7 +1258,7 @@ public class JabbaJob extends Goal {
 	private boolean wanted(BlockState state) {
 		List<Choice> picks = picks(kind);
 		if (!picks.isEmpty()) return picks.stream().anyMatch(c -> c.is.test(state));
-		return kind == Kind.MINE ? state.is(ConventionalBlockTags.ORES) : kind == Kind.CHOP ? state.is(BlockTags.LOGS)
+		return kind == Kind.MINE ? state.is(ConventionalBlockTags.ORES) : task() == Kind.CHOP ? state.is(BlockTags.LOGS)
 			: state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(Blocks.MUD)
 			|| moves >= 6 && (state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK)); // nothing better anywhere
 	}
@@ -1033,17 +1270,17 @@ public class JabbaJob extends Goal {
 		for (int x = at.getX() - 20; x <= at.getX() + 20; x++)
 			for (int z = at.getZ() - 20; z <= at.getZ() + 20; z++) {
 				if (!level.hasChunk(x >> 4, z >> 4)) continue;
-				int top = level.getHeight(kind == Kind.DIG ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-				if (kind == Kind.DIG && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1 - top > REACH) continue; // under deep water, or a tree
+				int top = level.getHeight(task() == Kind.DIG ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+				if (task() == Kind.DIG && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1 - top > REACH) continue; // under deep water, or a tree
 				BlockState crown = level.getBlockState(pos.set(x, top, z));
 				// only trees that grew: wood under leaves that nobody placed
-				if (kind == Kind.CHOP && !(crown.is(BlockTags.LEAVES) && !crown.getValueOrElse(BlockStateProperties.PERSISTENT, true))) continue;
-				for (int y = top; y > top - (kind == Kind.CHOP ? 32 : 3); y--)
+				if (task() == Kind.CHOP && !(crown.is(BlockTags.LEAVES) && !crown.getValueOrElse(BlockStateProperties.PERSISTENT, true))) continue;
+				for (int y = top; y > top - (task() == Kind.CHOP ? 32 : 3); y--)
 					if (wanted(level.getBlockState(pos.set(x, y, z)))) queue.add(pos.immutable());
-					else if (kind == Kind.DIG) break;
+					else if (task() == Kind.DIG) break;
 			}
 		// shovel from the top down, chop from the bottom up
-		queue.sort(Comparator.<BlockPos>comparingInt(p -> (int) flat(p, at)).thenComparingInt(p -> kind == Kind.DIG ? -p.getY() : p.getY()).reversed());
+		queue.sort(Comparator.<BlockPos>comparingInt(p -> (int) flat(p, at)).thenComparingInt(p -> task() == Kind.DIG ? -p.getY() : p.getY()).reversed());
 		if (!queue.isEmpty()) moves = 0;
 		return !queue.isEmpty();
 	}
@@ -1065,8 +1302,8 @@ public class JabbaJob extends Goal {
 		BlockState state = level.getBlockState(pos);
 		boolean fits = !state.requiresCorrectToolForDrops() || tool().isCorrectToolForDrops(state);
 		breaking = pos;
-		breakTicks = 0; // twice as fast as a player
-		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 15 : 50) / tool().getDestroySpeed(state)), 2, 100);
+		breakTicks = 0; // as fast as a player when he is sent for things, else twice as fast
+		breakTime = Mth.clamp(Mth.ceil(state.getDestroySpeed(level, pos) * (fits ? 15 : 50) * (errand(kind) ? 2 : 1) / tool().getDestroySpeed(state)), 2, 100);
 	}
 
 	private void breakOn(ServerLevel level) {
@@ -1087,6 +1324,10 @@ public class JabbaJob extends Goal {
 		if (!level.destroyBlock(pos, false, jabba)) return;
 		tool.hurtAndBreak(1, jabba, EquipmentSlot.OFFHAND);
 		if (broken++ == 0) tell("starts to " + kind.label.toLowerCase(java.util.Locale.ROOT) + " at " + site.getX() + ", " + site.getZ() + ", " + distanceFromHome() + " blocks away.");
+		if (errand(kind)) { // it goes into what he crafts
+			if (wanted(state)) fetched++;
+			return;
+		}
 		// what he only dug through: a stack of each kind is enough, and nothing if he was sent for something else
 		int enough = wanted(state) ? Integer.MAX_VALUE : focus() != null ? 0 : 64;
 		for (ItemStack drop : drops) {
@@ -1133,6 +1374,8 @@ public class JabbaJob extends Goal {
 		if (!active()) return;
 		if (kind == Kind.BUILD) forgetPlan();
 		plan = null;
+		stops = null;
+		land = null;
 		kind = Kind.NONE;
 		trail.clear();
 		forget();
@@ -1159,7 +1402,8 @@ public class JabbaJob extends Goal {
 		out.store("job_site", BlockPos.CODEC, site);
 		out.store("job_trail", Codec.LONG.listOf(), trail.stream().map(BlockPos::asLong).toList());
 		out.store("job_heading", Direction.CODEC, heading);
-		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, 0, patience, fetchCount, fetched});
+		out.putIntArray("job_numbers", new int[] {worked, moves, lane, stuck, deep ? 1 : 0, turnRight ? 1 : 0, aside, turn, broken, crafted, patience, fetchCount, fetched});
+		out.storeNullable("job_gate", BlockPos.CODEC, gate);
 		if (kind == Kind.FETCH) out.store("job_fetch", BuiltInRegistries.ITEM.byNameCodec(), fetch);
 		if (kind == Kind.DESTROY) out.store("job_wreck", UUIDUtil.STRING_CODEC, wreck);
 		else if (kind != Kind.BUILD) return;
@@ -1196,6 +1440,9 @@ public class JabbaJob extends Goal {
 		aside = n[6];
 		turn = n[7];
 		broken = n[8];
+		crafted = n[9];
+		gate = in.read("job_gate", BlockPos.CODEC).orElse(null);
+		stops = null;
 		patience = n.length > 10 ? n[10] : 6000;
 		away = in.read("job_away", Level.RESOURCE_KEY_CODEC).orElse(in.getBooleanOr("job_nether", false) ? Level.NETHER : null); // 1.14.0 knew only the Nether
 		fetch = in.read("job_fetch", BuiltInRegistries.ITEM.byNameCodec()).filter(JabbaFetch.items()::contains).orElse(null);
