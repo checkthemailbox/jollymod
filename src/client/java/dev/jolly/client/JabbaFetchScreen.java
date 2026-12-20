@@ -128,7 +128,7 @@ public class JabbaFetchScreen extends Screen {
 			g.item(new ItemStack(picked), left + 8, top + 154);
 			g.text(font, font.plainSubstrByWidth(new ItemStack(picked).getItemName().getString(), W - 40), left + 28, top + 153, 0xFF404040, false);
 			int seconds = JabbaFetch.seconds(picked) * count;
-			g.text(font, (seconds < 60 ? seconds + " s" : (seconds + 30) / 60 + " min") + " plus the trip. Most: " + JabbaFetch.most(picked), left + 28, top + 164, 0xFF606060, false);
+			g.text(font, (seconds < 60 ? seconds + " s" : (seconds + 30) / 60 + " min") + (JabbaFetch.nether(picked) ? " plus a trip through a Nether portal." : " plus the trip. Most: " + JabbaFetch.most(picked)), left + 28, top + 164, 0xFF606060, false);
 			g.centeredText(font, "" + count, left + GRID_X + 65, top + 188, 0xFFFFFFFF);
 		}
 		if (hover != null) g.setTooltipForNextFrame(font, new ItemStack(hover), mouseX, mouseY);

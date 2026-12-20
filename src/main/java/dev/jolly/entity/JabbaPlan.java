@@ -213,7 +213,7 @@ public final class JabbaPlan {
 			items.merge(Items.DIRT, 1, Integer::sum);
 			return true;
 		}
-		if (JabbaFetch.never(name) || name.contains("portal") || name.contains("gateway") || name.equals("moving_piston")) return false;
+		if (JabbaFetch.never(name) || JabbaFetch.strong(block.asItem()) || name.contains("portal") || name.contains("gateway") || name.equals("moving_piston")) return false;
 		if (state.getOptionalValue(BlockStateProperties.DOUBLE_BLOCK_HALF).orElse(null) == DoubleBlockHalf.UPPER
 			|| state.getOptionalValue(BlockStateProperties.BED_PART).orElse(null) == BedPart.HEAD) return true; // comes with the other half
 		if (block instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
@@ -264,6 +264,10 @@ public final class JabbaPlan {
 
 	public int kinds() {
 		return items.size();
+	}
+
+	public boolean nether() {
+		return items.keySet().stream().anyMatch(JabbaFetch::nether);
 	}
 
 	/** How long he is busy getting it all: common things in ten minutes at most, rare ones one after the other. */

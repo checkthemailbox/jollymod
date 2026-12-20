@@ -60,6 +60,27 @@ public final class Net {
 		@Override public Type<JabbaPlaceS2C> type() { return TYPE; }
 	}
 
+	/** Something a Jabba built. here: in the dimension he is in. */
+	public record BuiltEntry(UUID id, String name, net.minecraft.core.BlockPos at, boolean here, int blocks) {
+		public static final StreamCodec<ByteBuf, BuiltEntry> CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, BuiltEntry::id, ByteBufCodecs.stringUtf8(128), BuiltEntry::name,
+			net.minecraft.core.BlockPos.STREAM_CODEC, BuiltEntry::at, ByteBufCodecs.BOOL, BuiltEntry::here, ByteBufCodecs.VAR_INT, BuiltEntry::blocks, BuiltEntry::new);
+	}
+
+	/** What the Jabba whose screen is open remembers building, newest first. */
+	public record JabbaBuildsS2C(int menu, List<BuiltEntry> builds) implements CustomPacketPayload {
+		public static final Type<JabbaBuildsS2C> TYPE = t("jabba_builds_s2c");
+		public static final StreamCodec<ByteBuf, JabbaBuildsS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JabbaBuildsS2C::menu,
+			BuiltEntry.CODEC.apply(ByteBufCodecs.list()), JabbaBuildsS2C::builds, JabbaBuildsS2C::new);
+		@Override public Type<JabbaBuildsS2C> type() { return TYPE; }
+	}
+
+	/** Tells the Jabba whose screen is open to tear down something he built. */
+	public record JabbaDestroyC2S(int menu, UUID build) implements CustomPacketPayload {
+		public static final Type<JabbaDestroyC2S> TYPE = t("jabba_destroy_c2s");
+		public static final StreamCodec<ByteBuf, JabbaDestroyC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JabbaDestroyC2S::menu, UUIDUtil.STREAM_CODEC, JabbaDestroyC2S::build, JabbaDestroyC2S::new);
+		@Override public Type<JabbaDestroyC2S> type() { return TYPE; }
+	}
+
 	/** From the phone: teleports all of the sender's following Jabbas to them. */
 	public record JabbaSummonC2S() implements CustomPacketPayload {
 		public static final JabbaSummonC2S INSTANCE = new JabbaSummonC2S();
@@ -299,6 +320,8 @@ public final class Net {
 		c2s.registerLarge(JabbaBuildC2S.TYPE, JabbaBuildC2S.CODEC, dev.jolly.entity.JabbaPlan.MAX_FILE + 512);
 		c2s.register(JabbaPlaceC2S.TYPE, JabbaPlaceC2S.CODEC);
 		s2c.register(JabbaPlaceS2C.TYPE, JabbaPlaceS2C.CODEC);
+		c2s.register(JabbaDestroyC2S.TYPE, JabbaDestroyC2S.CODEC);
+		s2c.register(JabbaBuildsS2C.TYPE, JabbaBuildsS2C.CODEC);
 		c2s.register(JabbaBagC2S.TYPE, JabbaBagC2S.CODEC);
 		c2s.register(JabbaSummonC2S.TYPE, JabbaSummonC2S.CODEC);
 		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);

@@ -838,6 +838,26 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("jolly_73_jabba_built");
 			System.out.println("BUILT " + doing.get() + " " + built);
 			if (!built.isEmpty()) throw new AssertionError(built);
+			// he remembers it: what was changed since stays, the rest goes
+			sp.getServer().runOnServer(server -> {
+				var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+				server.overworld().setBlockAndUpdate(corner[0].below(), Blocks.GOLD_BLOCK.defaultBlockState());
+				String problem = j.job.destroy(server.getPlayerList().getPlayers().getFirst(), j.job.builds().getFirst().id());
+				if (problem != null) throw new AssertionError(problem);
+			});
+			for (int i = 0; i < 60 && !doing.get().startsWith("NONE"); i++) ctx.waitTicks(10);
+			String left = sp.getServer().computeOnServer(server -> {
+				var out = new StringBuilder();
+				for (var b : net.minecraft.core.BlockPos.betweenClosed(corner[0].offset(-1, -1, 0), corner[0].offset(1, 1, 2))) {
+					var there = server.overworld().getBlockState(b);
+					if (!there.isAir() && there.getFluidState().isEmpty() && !there.is(Blocks.GOLD_BLOCK)) out.append(there).append("; ");
+				}
+				if (!server.overworld().getBlockState(corner[0].below()).is(Blocks.GOLD_BLOCK)) out.append("took a block that is not his; ");
+				if (!((dev.jolly.entity.Jabba) server.overworld().getEntity(id)).job.builds().isEmpty()) out.append("still remembers it");
+				return out.toString();
+			});
+			System.out.println("DESTROYED " + doing.get() + " " + left);
+			if (!left.isEmpty()) throw new AssertionError(left);
 		} finally {
 			dev.jolly.entity.JabbaJob.far = 800;
 		}

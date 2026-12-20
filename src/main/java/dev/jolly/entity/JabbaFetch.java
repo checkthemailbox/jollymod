@@ -15,16 +15,37 @@ public final class JabbaFetch {
 	/** Not to be had in survival, or nothing without its contents. */
 	private static final Pattern NEVER = Pattern.compile("air|.*command_block.*|.*spawn_egg|barrier|light|structure_.*|jigsaw|debug_stick|bedrock|knowledge_book|end_portal_frame|.*spawner|vault"
 		+ "|reinforced_deepslate|petrified_.*|budding_amethyst|test_.*|infested_.*|farmland|dirt_path|potion|.*_potion|tipped_arrow|enchanted_book|written_book|filled_map|suspicious_stew");
+	/** Too good to be had for nothing, also as part of a schematic. */
+	private static final Pattern STRONG = Pattern.compile(".*netherite.*|ancient_debris|.*diamond.*|emerald_block|golden_apple|.*shulker.*|totem_of_undying|experience_bottle|wither_skeleton_skull|.*_smithing_template|.*trial_key|.*engine");
+	/** Ore, and blocks that are nothing but ingots and gems. Fine in a schematic, where he takes his time for them. */
+	private static final Pattern ORES = Pattern.compile(".*_ore|raw_.*_block|(gold|iron|lapis|redstone|coal)_block");
+	/** Found only in the Nether, or made of what is. */
+	private static final Pattern NETHER = Pattern.compile("nether.*|red_nether.*|.*_nether_bricks|.*(crimson|warped|soul_|blackstone|glowstone|quartz|ghast).*|basalt|polished_basalt|magma_.*|blaze_.*|shroomlight|weeping_vines|twisting_vines"
+		+ "|wither_rose|piglin_.*|respawn_anchor");
 	private static final int LONGEST = 600;
 	private static List<Item> items;
 
 	public static List<Item> items() {
-		if (items == null) items = BuiltInRegistries.ITEM.stream().filter(i -> !NEVER.matcher(BuiltInRegistries.ITEM.getKey(i).getPath()).matches()).toList();
+		if (items == null) items = BuiltInRegistries.ITEM.stream().filter(i -> {
+			String name = BuiltInRegistries.ITEM.getKey(i).getPath();
+			return !never(name) && !strong(i) && !ORES.matcher(name).matches();
+		}).toList();
 		return items;
 	}
 
 	static boolean never(String name) {
 		return NEVER.matcher(name).matches();
+	}
+
+	static boolean strong(Item item) {
+		return item instanceof dev.jolly.item.CarItem || item.components().getOrDefault(DataComponents.RARITY, Rarity.COMMON).compareTo(Rarity.RARE) >= 0
+			|| STRONG.matcher(BuiltInRegistries.ITEM.getKey(item).getPath()).matches();
+	}
+
+	/** He has to go through a Nether portal for it. */
+	public static boolean nether(Item item) {
+		var id = BuiltInRegistries.ITEM.getKey(item);
+		return id.getNamespace().equals("minecraft") && NETHER.matcher(id.getPath()).matches();
 	}
 
 	/** Seconds he needs for one. */

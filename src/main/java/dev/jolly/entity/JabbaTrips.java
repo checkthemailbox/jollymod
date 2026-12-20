@@ -13,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +23,7 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -32,9 +34,10 @@ import java.util.UUID;
 
 /** Where every tame Jabba was last seen, for his owner's phone, and where each working Jabba is (by chunk), so that the game keeps running around him far from any player, also after a restart. */
 public class JabbaTrips extends SavedData {
-	private static final SavedDataType<JabbaTrips> TYPE = new SavedDataType<>(JollyMod.id("jabba_trips"), () -> new JabbaTrips(Map.of(), Map.of()),
+	private static final SavedDataType<JabbaTrips> TYPE = new SavedDataType<>(JollyMod.id("jabba_trips"), () -> new JabbaTrips(Map.of(), Map.of(), Map.of()),
 		RecordCodecBuilder.create(i -> i.group(
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).fieldOf("trips").forGetter(t -> t.chunks),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("nether", Map.of()).forGetter(t -> t.nether),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Seen.CODEC).optionalFieldOf("seen", Map.of()).forGetter(t -> t.seen)).apply(i, JabbaTrips::new)), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 	/** Each one keeps 7x7 chunks loaded and makes new land as he goes. */
 	public static final int MAX = 8;
@@ -51,12 +54,14 @@ public class JabbaTrips extends SavedData {
 	}
 
 	private final Map<UUID, Seen> seen;
-	private final Map<UUID, Long> chunks;
+	/** Those at work in the Overworld, and in the Nether. */
+	private final Map<UUID, Long> chunks, nether;
 	private final Map<UUID, Integer> missing = new HashMap<>();
 
-	private JabbaTrips(Map<UUID, Long> chunks, Map<UUID, Seen> seen) {
+	private JabbaTrips(Map<UUID, Long> chunks, Map<UUID, Long> nether, Map<UUID, Seen> seen) {
 		this.seen = new HashMap<>(seen);
 		this.chunks = new HashMap<>(chunks);
+		this.nether = new HashMap<>(nether);
 	}
 
 	public static JabbaTrips get(MinecraftServer server) {
@@ -67,7 +72,9 @@ public class JabbaTrips extends SavedData {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
 			JabbaTrips trips = get(server);
-			trips.keepLoaded(server);
+			trips.keepLoaded(server.overworld(), trips.chunks);
+			var nether = server.getLevel(Level.NETHER);
+			if (nether != null) trips.keepLoaded(nether, trips.nether);
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) { // also those who tamed theirs before there were goggles
 				if (trips.seen.values().stream().anyMatch(s -> s.owner.equals(p.getUUID()))) p.awardRecipesByKey(GOGGLES);
 				Integer left = trips.summoned.computeIfPresent(p.getUUID(), (k, v) -> v > 1 ? v - 1 : null);
@@ -79,11 +86,15 @@ public class JabbaTrips extends SavedData {
 
 	/** Calls all of a player's working Jabbas back. */
 	private static int whistle(ServerPlayer player) {
-		var level = player.level().getServer().overworld();
+		var server = player.level().getServer();
 		player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1, 1.8F);
 		int called = 0;
-		for (UUID id : get(level.getServer()).chunks.keySet())
-			if (level.getEntity(id) instanceof Jabba jabba && jabba.isOwnedBy(player) && jabba.job.phase() != JabbaJob.Phase.BUILDING) { // Home in his screen stops him there
+		JabbaTrips trips = get(server);
+		var nether = server.getLevel(Level.NETHER);
+		List<UUID> out = new java.util.ArrayList<>(trips.chunks.keySet());
+		out.addAll(trips.nether.keySet());
+		for (UUID id : out)
+			if ((trips.nether.containsKey(id) && nether != null ? nether : server.overworld()).getEntity(id) instanceof Jabba jabba && jabba.isOwnedBy(player) && jabba.job.phase() != JabbaJob.Phase.BUILDING) { // Home in his screen stops him there
 				jabba.job.recall("heard you.");
 				called++;
 			}
@@ -91,8 +102,7 @@ public class JabbaTrips extends SavedData {
 		return called;
 	}
 
-	private void keepLoaded(MinecraftServer server) {
-		var level = server.overworld();
+	private void keepLoaded(ServerLevel level, Map<UUID, Long> chunks) {
 		boolean lost = chunks.entrySet().removeIf(e -> {
 			level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.unpack(e.getValue()), RADIUS); // lasts two seconds
 			if (level.getEntity(e.getKey()) != null) missing.remove(e.getKey());
@@ -179,15 +189,16 @@ public class JabbaTrips extends SavedData {
 	}
 
 	public int size() {
-		return chunks.size();
+		return chunks.size() + nether.size();
 	}
 
 	void at(Jabba jabba) {
 		Long chunk = jabba.chunkPosition().pack();
-		if (!chunk.equals(chunks.put(jabba.getUUID(), chunk))) setDirty();
+		boolean there = jabba.level().dimension() == Level.NETHER;
+		if ((there ? chunks : nether).remove(jabba.getUUID()) != null | !chunk.equals((there ? nether : chunks).put(jabba.getUUID(), chunk))) setDirty();
 	}
 
 	void done(Jabba jabba) {
-		if (chunks.remove(jabba.getUUID()) != null) setDirty();
+		if (chunks.remove(jabba.getUUID()) != null | nether.remove(jabba.getUUID()) != null) setDirty();
 	}
 }

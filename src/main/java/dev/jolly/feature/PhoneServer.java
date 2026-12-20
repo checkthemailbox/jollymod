@@ -31,6 +31,9 @@ public final class PhoneServer {
 		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaBuildC2S.TYPE, (pkt, ctx) -> {
 			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.build(ctx.player(), pkt.name(), pkt.file());
 		});
+		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaDestroyC2S.TYPE, (pkt, ctx) -> {
+			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.destroy(ctx.player(), pkt.build());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaPlaceC2S.TYPE, (pkt, ctx) -> {
 			if (!(ctx.player().level().getEntity(pkt.jabba()) instanceof dev.jolly.entity.Jabba jabba) || !jabba.isAlive() || !jabba.isOwnedBy(ctx.player())) return;
 			String problem = jabba.job.place(ctx.player(), pkt.corner(), pkt.turn());

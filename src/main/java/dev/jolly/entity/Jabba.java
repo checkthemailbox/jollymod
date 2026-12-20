@@ -208,7 +208,10 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	public void remove(RemovalReason reason) {
 		if (job != null && reason.shouldDestroy()) {
 			job.end();
-			if (level() instanceof ServerLevel level) JabbaTrips.get(level.getServer()).gone(this);
+			if (level() instanceof ServerLevel level) {
+				job.forgetBuilds();
+				JabbaTrips.get(level.getServer()).gone(this);
+			}
 		}
 		super.remove(reason);
 	}
@@ -298,8 +301,8 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	public void aiStep() {
 		super.aiStep();
 		if (level() instanceof ServerLevel level) {
-			if (job.busy() && level.dimension() == Level.OVERWORLD) JabbaTrips.get(level.getServer()).at(this);
-			else if (job.busy() && tickCount % 20 == 0) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunkPosition(), JabbaTrips.RADIUS); // builds in another dimension
+			if (job.busy() && !isRemoved() && (level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER)) JabbaTrips.get(level.getServer()).at(this);
+			else if (job.busy() && !isRemoved() && tickCount % 20 == 0) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunkPosition(), JabbaTrips.RADIUS); // builds in another dimension
 			if (isTame() && isAlive() && tickCount % 20 == 0) JabbaTrips.get(level.getServer()).seen(this);
 			if (isTame() && isAlive() && getHealth() < getMaxHealth() && tickCount % 40 == 0 && !eatFromPack(level) && tickCount % 80 == 0) heal(1);
 			if (isAlive() && !isBaby() && --eggTime <= 0) {

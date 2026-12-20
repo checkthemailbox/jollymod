@@ -1,6 +1,8 @@
 package dev.jolly.entity;
 
 import dev.jolly.JollyRegistry;
+import dev.jolly.net.Net;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 /** Jabba's inventory: armor, weapon, tool and 27 slots to carry things, and the buttons that give him a job. */
@@ -122,6 +125,11 @@ public class JabbaMenu extends AbstractContainerMenu {
 			jabba.job.askForSpot(owner);
 			return true;
 		}
+		if (button == JabbaJob.Kind.DESTROY.ordinal()) {
+			ServerPlayNetworking.send(owner, new Net.JabbaBuildsS2C(containerId, jabba.job.builds().reversed().stream()
+				.map(b -> new Net.BuiltEntry(b.id(), b.name(), b.at().pos(), b.at().dimension() == jabba.level().dimension(), b.blocks())).toList()));
+			return true;
+		}
 		if (button >= JabbaJob.Kind.FETCH.ordinal()) return false;
 		if (button == COME_HOME) {
 			jabba.job.recall("stops working.");
@@ -136,6 +144,13 @@ public class JabbaMenu extends AbstractContainerMenu {
 	public void fetch(ServerPlayer owner, Item item, int count) {
 		if (jabba == null || !stillValid(owner)) return;
 		String problem = jabba.job.fetch(item, count);
+		if (problem == null) owner.closeContainer();
+		else owner.sendSystemMessage(Component.literal(problem));
+	}
+
+	public void destroy(ServerPlayer owner, UUID build) {
+		if (jabba == null || !stillValid(owner)) return;
+		String problem = jabba.job.destroy(owner, build);
 		if (problem == null) owner.closeContainer();
 		else owner.sendSystemMessage(Component.literal(problem));
 	}
