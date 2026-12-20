@@ -36,6 +36,7 @@ public final class PhoneServer {
 			String problem = jabba.job.place(ctx.player(), pkt.corner(), pkt.turn());
 			if (problem != null) ctx.player().sendSystemMessage(net.minecraft.network.chat.Component.literal(problem));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaSummonC2S.TYPE, (pkt, ctx) -> dev.jolly.entity.JabbaTrips.get(ctx.server()).summon(ctx.player()));
 		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaBagC2S.TYPE, (pkt, ctx) -> ctx.responseSender().sendPacket(dev.jolly.entity.JabbaTrips.get(ctx.server()).bag(ctx.player(), pkt.jabba())));
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneImageC2S.TYPE, (pkt, ctx) -> onImage(ctx.server(), ctx.player(), pkt.to(), pkt.jpeg()));
 		ServerTickEvents.END_SERVER_TICK.register(s -> {
