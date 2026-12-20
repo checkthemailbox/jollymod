@@ -25,6 +25,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -71,7 +72,9 @@ import java.util.stream.Stream;
  */
 public class JabbaJob extends Goal {
 	public enum Kind {
-		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS), FETCH("Get items", null), BUILD("Get materials", null), DESTROY("Tear down", null);
+		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS), FETCH("Get items", null), BUILD("Get materials", null), DESTROY("Tear down", null),
+		/** Only as a stop of an errand: plants, what lies in caves, and wool. */
+		GATHER("Gather", null);
 
 		public final String label;
 		public final @Nullable TagKey<Item> tools;
@@ -88,7 +91,7 @@ public class JabbaJob extends Goal {
 	/** A block to send him for: which states count, how deep it lies, and the land to look in if it is not everywhere. */
 	public record Choice(Kind kind, Block icon, Predicate<BlockState> is, int depth, @Nullable Predicate<Holder<Biome>> land) {}
 
-	private static final int SURFACE = 999;
+	static final int SURFACE = 999;
 	private static final Predicate<Holder<Biome>> BADLANDS = b -> b.is(BiomeTags.IS_BADLANDS), RIVER = b -> b.is(Biomes.RIVER);
 	/** What can be picked in his screen. At most 45: {@link JabbaMenu} sends them as three numbers of 15 bits. */
 	public static final List<Choice> CHOICES = List.of(
@@ -577,6 +580,11 @@ public class JabbaJob extends Goal {
 		return found;
 	}
 
+	/** Where he goes straight through everything, lava and water too. */
+	boolean hardy() {
+		return abroad() || active() && errand(kind) && phase == Phase.WORK && task() == Kind.GATHER;
+	}
+
 	boolean abroad() {
 		return away != null && jabba.level().dimension() == away;
 	}
@@ -868,11 +876,11 @@ public class JabbaJob extends Goal {
 		Stop stop = leg();
 		if (fetched < stop.need) {
 			if (++worked > 2 * SHIFT) settle();
-			else if (abroad()) hunt(level);
+			else if (hardy()) hunt(level);
 			else work(level);
 			return;
 		}
-		if (abroad()) step(jabba.position());
+		if (hardy()) step(jabba.position());
 		else letGo();
 		if (crafted % 20 == 0) jabba.swingForAttack(InteractionHand.MAIN_HAND);
 		if (++crafted < stop.craft) return;
@@ -921,28 +929,24 @@ public class JabbaJob extends Goal {
 		}
 	}
 
-	/** He does not find enough here: he brings what that is good for, or for a schematic takes his time to get the rest elsewhere. */
+	/** He does not find enough here: the rest only takes him time, longer than it would have to break it. */
 	private void settle() {
 		Stop stop = leg();
 		phase = Phase.WORK;
 		forget();
 		moves = 0;
-		if (kind == Kind.BUILD) {
-			crafted = -(stop.need - fetched) * 40;
-			fetched = stop.need;
-			return;
-		}
-		fetchCount = (int) ((long) fetchCount * fetched / stop.need);
-		if (fetchCount == 0) recall("did not find any " + stop.choice.icon.getName().getString() + ".");
-		else stops = null;
+		crafted = -Math.min(72_000, (stop.need - fetched) * (kind == Kind.BUILD ? 40 : 240));
+		fetched = stop.need;
+		tell("does not find enough " + stop.choice.icon.getName().getString() + " and tries to get the rest some other way.");
 	}
 
-	/** The Nether and the End: through rock and over lava to every block he wants. */
+	/** The Nether, the End, plants and caves: through rock and over lava to every block he wants. */
 	private void hunt(ServerLevel level) {
 		if (breaking != null) {
 			breakOn(level);
 			return;
 		}
+		if (focus().icon == Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE) && shear(level)) return;
 		if (!queue.isEmpty()) {
 			BlockPos target = queue.getLast();
 			if (!wanted(level.getBlockState(target))) queue.removeLast();
@@ -959,19 +963,43 @@ public class JabbaJob extends Goal {
 			if (look(level) || there) roam = null;
 			return;
 		}
+		int depth = focus().depth;
+		if (!abroad() && depth < SURFACE && Math.abs(jabba.getY() - depth) > 24 && focus().land == null) {
+			roam = jabba.blockPosition().atY(depth);
+			return;
+		}
 		if (look(level)) return;
-		if (++moves > 40) {
+		if (++moves > 80) {
 			settle();
 			return;
 		}
-		BlockPos at = jabba.blockPosition(), right = land(level, at, focus());
-		if (right != null && flat(right, at) > 16) roam = right;
+		BlockPos at = jabba.blockPosition(), right = focus().land == null || focus().land.test(level.getBiome(at)) ? null : land(level, at, focus());
+		if (right != null && right.distSqr(at) > 256) roam = abroad() ? right : right.atY(depth < SURFACE ? Math.max(right.getY(), -40) : 80);
 		else if (away == Level.END && moves == 1) roam = new BlockPos(56, 60, 0); // the edge of the island
 		else { // on, away from where he came in
 			double angle = (flat(at, site) < 8 ? level.getRandom().nextDouble() * 6.28 : Math.atan2(at.getZ() - site.getZ(), at.getX() - site.getX())) + level.getRandom().nextDouble() - 0.5;
 			int y = away == Level.END ? 60 : 35 + level.getRandom().nextInt(60);
-			roam = new BlockPos(at.getX() + (int) (Math.cos(angle) * 40), y, at.getZ() + (int) (Math.sin(angle) * 40));
+			int x = at.getX() + (int) (Math.cos(angle) * 40), z = at.getZ() + (int) (Math.sin(angle) * 40);
+			roam = new BlockPos(x, abroad() ? y : depth == SURFACE ? surface(level, x, z) : depth, z);
 		}
+	}
+
+	/** Goes to the nearest sheep and shears it, but none that somebody keeps. False if there is none. */
+	private boolean shear(ServerLevel level) {
+		Sheep sheep = level.getEntitiesOfClass(Sheep.class, jabba.getBoundingBox().inflate(40), s -> s.readyForShearing() && !s.isLeashed() && !s.hasCustomName() && level.getChunkAt(s.blockPosition()).getInhabitedTime() <= LIVED_IN)
+			.stream().min(Comparator.comparingDouble(jabba::distanceToSqr)).orElse(null);
+		if (sheep == null) return false;
+		moves = 0;
+		roam = null;
+		if (jabba.distanceToSqr(sheep) > REACH * REACH) {
+			fly(level, sheep.position());
+			return true;
+		}
+		jabba.swingForAttack(InteractionHand.MAIN_HAND);
+		level.playSound(null, sheep, net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+		sheep.setSheared(true);
+		fetched += 1 + level.getRandom().nextInt(3);
+		return true;
 	}
 
 	/** Fills the queue with what he wants around him, nearest last, but not from where somebody lives. */
@@ -1150,7 +1178,7 @@ public class JabbaJob extends Goal {
 	}
 
 	private ItemStack tool() {
-		if (errand(kind)) return new ItemStack(task() == Kind.CHOP ? Items.IRON_AXE : task() == Kind.DIG ? Items.IRON_SHOVEL : Items.IRON_PICKAXE);
+		if (errand(kind)) return new ItemStack(task() == Kind.CHOP ? Items.IRON_AXE : task() == Kind.DIG ? Items.IRON_SHOVEL : task() == Kind.GATHER ? Items.DIAMOND_PICKAXE : Items.IRON_PICKAXE);
 		return jabba.getItemBySlot(EquipmentSlot.OFFHAND);
 	}
 

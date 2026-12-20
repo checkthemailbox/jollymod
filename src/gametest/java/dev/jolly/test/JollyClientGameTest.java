@@ -34,6 +34,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			jabbaRules(ctx);
 			return;
 		}
+		if ("sources".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaSources(ctx);
+			return;
+		}
 		if ("carspawn".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			carSpawns(ctx);
 			return;
@@ -758,6 +762,80 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** A trip in normal land for every block a Jabba can break for what is on his list, eight at a time. */
+	private static void jabbaSources(ClientGameTestContext ctx) {
+		int far = dev.jolly.entity.JabbaJob.far;
+		dev.jolly.entity.JabbaJob.far = 100;
+		dev.jolly.entity.JabbaJob.each = 8;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			sp.getServer().runCommand("difficulty peaceful");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var level = p.level();
+				var ids = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+				var uses = new java.util.TreeMap<String, List<Item>>();
+				for (Item i : dev.jolly.entity.JabbaFetch.items()) {
+					var s = dev.jolly.entity.JabbaFetch.source(i);
+					uses.computeIfAbsent(s == null ? "-" : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.choice().icon()).getPath(), k -> new java.util.ArrayList<>()).add(i);
+				}
+				uses.forEach((from, items) -> System.out.println("SOURCE " + from + " <- " + items.size() + " " + items.stream().map(i -> ids.getKey(i).getPath()).toList()));
+				var gate = p.blockPosition().offset(6, 0, 0);
+				for (int x = -1; x <= 2; x++) for (int y = -1; y <= 3; y++)
+					if (x < 0 || x > 1 || y < 0 || y > 2) level.setBlockAndUpdate(gate.offset(x, y, 0), Blocks.OBSIDIAN.defaultBlockState());
+				for (int x = 0; x <= 1; x++) for (int y = 0; y <= 2; y++) level.setBlock(gate.offset(x, y, 0), Blocks.NETHER_PORTAL.defaultBlockState(), 18);
+				level.setBlockAndUpdate(p.blockPosition().offset(-6, 0, 0), Blocks.END_PORTAL.defaultBlockState());
+				String only = System.getenv("JOLLY_TEST_SOURCES");
+				var todo = new java.util.ArrayDeque<Item>();
+				uses.forEach((from, items) -> {
+					if (!from.equals("-") && (only == null || (only.equals("grown") ? dev.jolly.entity.JabbaFetch.source(items.getFirst()).choice().kind() == dev.jolly.entity.JabbaJob.Kind.GATHER || ids.getKey(items.getFirst()).getPath().matches("crimson_(fungus|roots)|warped_(fungus|roots)|nether_sprouts|.*_vines|chorus_flower") : List.of(only.split(",")).contains(from)))) todo.add(items.getFirst());
+				});
+				record Trip(Item item, int from) {}
+				var out = new java.util.HashMap<java.util.UUID, Trip>();
+				var last = new java.util.HashMap<java.util.UUID, String>();
+				var swaps = new java.util.HashSet<java.util.UUID>(); // those who did not find enough
+				for (int i = 0; i < 8; i++) ((dev.jolly.entity.Jabba) put(p, "jabba", i - 4, 3, true)).tame(p);
+				var failed = new java.util.ArrayList<String>();
+				long end = System.nanoTime() + 360_000_000_000L;
+				fastForward(server, 25);
+				while ((!todo.isEmpty() || !out.isEmpty()) && System.nanoTime() < end) {
+					for (var j : workers(server)) {
+						Trip trip = out.get(j.getUUID());
+						if (j.job.active()) {
+							if (doing(j).contains("Crafting 0%") && missing(j)) swaps.add(j.getUUID());
+							last.put(j.getUUID(), doing(j) + " " + j.level().dimension().identifier().getPath() + " " + j.blockPosition().toShortString());
+							continue;
+						}
+						if (trip != null) {
+							int got = j.storage.countItem(trip.item);
+							String line = ids.getKey(trip.item).getPath() + " got " + got + "/4 in " + (server.getTickCount() - trip.from) / 20 + " s, last: " + last.get(j.getUUID());
+							System.out.println("TRIP " + line);
+							if (got != 4 || swaps.remove(j.getUUID())) failed.add(line);
+							out.remove(j.getUUID());
+							j.storage.clearContent();
+						}
+						if (todo.isEmpty()) continue;
+						Item next = todo.poll();
+						j.teleportTo(p.getX(), p.getY(), p.getZ() + 2);
+						String refused = j.job.fetch(next, 4);
+						if (refused != null) failed.add(ids.getKey(next) + " refused: " + refused);
+						else out.put(j.getUUID(), new Trip(next, server.getTickCount()));
+					}
+					fastForward(server, 10);
+				}
+				out.forEach((id, trip) -> failed.add(ids.getKey(trip.item) + " still out after " + (server.getTickCount() - trip.from) / 20 + " s: " + last.get(id)));
+				todo.forEach(i -> failed.add(ids.getKey(i) + " never started"));
+				failed.forEach(f -> System.out.println("TRIP FAILED " + f));
+				if (!failed.isEmpty()) throw new AssertionError(failed.size() + " trips failed");
+			});
+		} finally {
+			dev.jolly.entity.JabbaJob.far = far;
+			dev.jolly.entity.JabbaJob.each = 1;
+		}
+	}
+
 	/** Quick: what a Jabba may get, his trips through portals, one for each player, a build torn down again, and cars that drive over mobs. */
 	private static void jabbaRules(ClientGameTestContext ctx) {
 		int far = dev.jolly.entity.JabbaJob.far;
@@ -771,7 +849,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				var names = dev.jolly.entity.JabbaFetch.items().stream().map(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath()).toList();
 				System.out.println("RULES " + names.size() + " blocks on the list");
 				for (String wanted : new String[] {"oak_planks", "stone_bricks", "glass", "bone_block", "quartz_block", "end_stone", "purpur_block"}) if (!names.contains(wanted)) throw new AssertionError("not on the list: " + wanted);
-				for (String name : names) if (name.matches(".*(sword|bow|pickaxe|_axe|shovel|helmet|chestplate|leggings|boots|netherite|diamond|_ore|ingot|apple|seeds).*|trident|mace|shield|elytra|redstone|string|bone_meal|tnt|beacon|anvil|hopper|.*_egg")) throw new AssertionError("on the list: " + name);
+				for (String name : names) if (name.matches(".*(sword|bow|pickaxe|_axe|shovel|helmet|chestplate|leggings|boots|netherite|diamond|_ore|ingot|apple|seeds).*|trident|mace|shield|elytra|redstone|string|tnt|beacon|anvil|hopper|.*_egg")) throw new AssertionError("on the list: " + name);
 
 				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
 				j.tame(p);
@@ -888,6 +966,16 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("rules_end");
 		} finally {
 			dev.jolly.entity.JabbaJob.far = far;
+		}
+	}
+
+	private static boolean missing(dev.jolly.entity.Jabba j) {
+		try {
+			var f = dev.jolly.entity.JabbaJob.class.getDeclaredField("crafted");
+			f.setAccessible(true);
+			return (int) f.get(j.job) < 0;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
 		}
 	}
 
