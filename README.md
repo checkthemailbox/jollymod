@@ -45,6 +45,26 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - `/png2map file <path>` skips the picker.
 - Players with the mod see each map at 512×512 HD. Players without the mod see a dithered vanilla map.
 
+### Dimensions
+Build a portal frame like a nether portal (any size with room for 2 x 3 blocks inside, up to 441) from the block below and light the inside with flint and steel or a fire charge. A portal leads to the same coordinates on the other side and back. The Jolly Dimensions tab of the advancements shows them all.
+
+| Frame | Dimension | What is there | Monsters | Animal | Boss |
+| --- | --- | --- | --- | --- | --- |
+| Snow blocks | **Frostgrave** | a graveyard among huge mountains, frozen pines, ice spikes, ruins | Hollow Knight, Frost Wolf | Snow Elk | The Frozen King |
+| Bone blocks | **Bloodmire** | hills of flesh and pools of blood under an eclipse, giant ribs and skulls | Flayed One, Flesh Crawler | Bone Hog | The Great Maw |
+| Moss blocks | **Hollow Woods** | a dead forest with lanterns, statues and glowing mushrooms | Bark Walker, Thorn Stalker | Lantern Deer | The Elder Root |
+| Blocks of amethyst | **Crystal Depths** | one endless cave, lit by its crystals | Crystal Golem, Crystal Spider | Glow Beetle | The Crystal Titan |
+| Purpur blocks, **lit in the End** | **Ashen Void** | burning islands with the ruins of a kingdom | Ash Knight, Ash Wraith | Cinder Ram | The Lord of Ash |
+
+- Land, trees, ruins, plants, skies and creatures are all made in Blender. The land is drawn as a smooth surface, but you mine and build with it block by block as usual.
+- It is never day there, so monsters come at any time. They wind up before they strike: step back and they miss. Bosses also leap and strike the ground (jump, or get 7 blocks away), and call for help at half health. They are rare, and drop diamonds, netherite and more.
+- **Bonfires** heal you, and you come back there when you die. You can craft one: an iron sword over bone, coal, bone over three stones.
+- **Coffins** hold treasure, and sometimes an Ash Wraith.
+- Every world has its own iron, gold, diamond and soul ore (soul ore gives bottles of experience). Its wood makes planks and its rock works as cobblestone.
+- Felling the foot of a tree or ruin brings all of it down.
+
+The models, textures and skies come from the scripts in `blender/worlds`; `tools/make_dimensions.py` writes the data files.
+
 ### Christmas world
 - It snows instead of raining, as often as it normally rains. Snow lies at most one layer deep, and water only freezes in snowy biomes. Deep snow and lake ice that older versions left in warm biomes disappear around players.
 - Trees near players get twinkling Christmas lights in 4 styles: multicolour, warm white, red/green and blue/white. You can also place lights yourself from the "Jolly Mod" creative tab.
@@ -103,17 +123,18 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 | Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
 
 ### Jabba the Hutt
-- Lives where sheep or pigs live, and in deserts. He crawls fast, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
+- Lives where sheep or pigs live, and in deserts. He crawls fast, makes a quiet noise about once a minute, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
 - Use a Jabba Egg on the ground to hatch a little Jabba, which stays little.
 - Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. Two grown tame ones fed with green apples make an egg.
-- Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. The spit does not hurt you or your other pets.
+- Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. They never attack players, and the spit does not hurt any player or your other pets.
 - **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. If he dies, he drops everything.
 - **Goggles:** craft Jabba Goggles (leather, redstone, leather over glass pane, iron ingot, glass pane; the recipe unlocks when you first use something on a Jabba) and right-click your Jabba with them, or put them in his helmet slot. The phone's Jabba Cam app then shows what he sees, also when he works far away. You have to stand on the ground in the same dimension, and the picture stops when something hurts you.
 - **Health:** hurt ones eat any food you hand them, eat food from their own pack, and slowly heal by themselves without any (1 health every 4 seconds).
-- **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. He comes back to you, wherever you are then, when his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If he takes too long on his way back, he is teleported to you: after 1 minute plus 0.3 seconds for each block he is away, so 5 minutes from 800 blocks. If you are offline or in another dimension, he waits where he started.
+- **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. There is no limit to how far he goes. He comes back to you, wherever you are then, when his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If he takes too long on his way back, he is teleported to you: after 1 minute plus 0.3 seconds for each block he is away, so 5 minutes from 800 blocks. If you are offline or in another dimension, he waits where he started.
 - **Get items:** press Items in the same screen, search for almost anything in the game, choose how many and press Send. He crawls far out, finds or crafts it there and brings it back. He needs no tool; better things take him longer (2 seconds for common ones, 4 minutes for netherite), at most ten minutes for one trip plus the way.
 - **Pick blocks:** click the blocks in the same screen that he should get. He goes to the depth or the biome where they are, shares his time and tools between them, and brings nothing else. With none picked he takes any ore, tree or sand, gravel, clay and mud.
-- He only works in the Overworld, and 8 Jabbas can be out at once on a server.
+- **Build schematics:** put a Litematica file (`.litematic`), a `.schem` or a structure `.nbt` into `.minecraft/schematics`, press Build in the same screen, pick the file and press Send. He goes out for all the blocks and comes back with them. Press Build again: you see the outline where you look, left-click turns it, right-click starts the work. He clears the spot (what was there is gone), builds the schematic block by block, checks it, puts right what is missing and tells you how many blocks are in their place. Files up to 4 MB and 4 million blocks of space work. What is inside chests, text on signs, and entities such as item frames are left out, and so are blocks nobody can have in survival. You can place the build in any dimension. Litematica itself is not needed.
+- He only gets things in the Overworld, and 8 Jabbas can be out at once on a server.
 
 ### Green apples
 - Leaves of any tree sometimes drop Green Apple Seeds (5%), both when you break them and when they decay. Plant the seeds on farmland.
@@ -159,7 +180,7 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, or `JOLLY_TEST_NEW_ONLY=goggles` for his goggles.
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, or `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, `build` for a schematic, or `dims` for the dimensions and Krampus.
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV, cuts up two mobs and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 

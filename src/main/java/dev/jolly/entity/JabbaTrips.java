@@ -80,7 +80,7 @@ public class JabbaTrips extends SavedData {
 		player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1, 1.8F);
 		int called = 0;
 		for (UUID id : get(level.getServer()).chunks.keySet())
-			if (level.getEntity(id) instanceof Jabba jabba && jabba.isOwnedBy(player)) {
+			if (level.getEntity(id) instanceof Jabba jabba && jabba.isOwnedBy(player) && jabba.job.phase() != JabbaJob.Phase.BUILDING) { // Home in his screen stops him there
 				jabba.job.recall("heard you.");
 				called++;
 			}

@@ -1,0 +1,15 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/bloodmire_ground",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "jollymod:bloodmire_ground"
+				}
+			]
+		}
+	]
+}

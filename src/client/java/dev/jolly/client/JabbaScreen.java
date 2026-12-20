@@ -27,7 +27,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	private static final int PANEL = 178, COLUMNS = 5, CELL = 18;
 	private final Button[] jobs = new Button[NEEDS.length];
 	private final List<Button> picks = new ArrayList<>();
-	private Button fetch;
+	private Button fetch, build;
 	private final int[] groupY = new int[GROUPS.length];
 
 	public JabbaScreen(JabbaMenu menu, Inventory inventory, Component title) {
@@ -38,18 +38,22 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	protected void init() {
 		super.init();
 		for (int i = 0; i < jobs.length; i++) {
-			int id = i, column = (i + jobs.length - 1) % jobs.length; // "come home" goes last
+			int id = i, column = i == JabbaMenu.COME_HOME ? 4 : i - 1; // "come home" goes last
 			String label = i == JabbaMenu.COME_HOME ? "Home" : JabbaJob.Kind.values()[i].label;
 			String trip = i == JabbaMenu.COME_HOME ? "" : " He travels far away first, and brings everything back here.";
 			jobs[i] = addRenderableWidget(Button.builder(Component.literal(label), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
-				.bounds(leftPos + 7 + column * 41, topPos + 39, 39, 16).tooltip(Tooltip.create(Component.literal(NEEDS[i] + trip))).build());
+				.bounds(leftPos + 7 + column * 33, topPos + 39, 31, 16).tooltip(Tooltip.create(Component.literal(NEEDS[i] + trip))).build());
 		}
 		fetch = addRenderableWidget(Button.builder(Component.literal("Items"), b -> minecraft.gui.setScreen(new JabbaFetchScreen(this, menu.containerId)))
 			.bounds(leftPos + 136, topPos + 18, 34, 16).tooltip(Tooltip.create(Component.literal("Send him out to find or craft almost any item. Needs no tool."))).build());
+		build = addRenderableWidget(Button.builder(Component.literal("Build"), b -> {
+			if (ready()) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, JabbaJob.Kind.BUILD.ordinal());
+			else minecraft.gui.setScreen(new JabbaBuildScreen(this, menu.containerId));
+		}).bounds(leftPos + 7 + 3 * 33, topPos + 39, 31, 16).tooltip(Tooltip.create(Component.literal("Give him a schematic. He gets the materials, comes back, and builds it where you want it."))).build());
 		picks.clear();
 		int y = 6;
 		for (var kind : JabbaJob.Kind.values()) {
-			if (kind == JabbaJob.Kind.NONE || kind == JabbaJob.Kind.FETCH) continue;
+			if (kind == JabbaJob.Kind.NONE || kind.tools == null) continue;
 			groupY[kind.ordinal()] = y;
 			y += 11;
 			int n = 0;
@@ -90,11 +94,17 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 		}
 	}
 
+	/** Back with all materials, waiting for the spot. */
+	private boolean ready() {
+		return menu.job.get(0) == JabbaJob.Kind.BUILD.ordinal() && menu.job.get(1) == JabbaJob.Phase.READY.ordinal();
+	}
+
 	@Override
 	protected void containerTick() {
 		boolean working = menu.job.get(0) != 0;
 		for (int i = 0; i < jobs.length; i++) jobs[i].active = working == (i == JabbaMenu.COME_HOME);
 		fetch.active = !working;
+		build.active = !working || ready();
 		for (Button pick : picks) pick.active = !working;
 	}
 
@@ -119,10 +129,11 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY);
 		var kind = JabbaJob.Kind.values()[Math.floorMod(menu.job.get(0), JabbaJob.Kind.values().length)];
-		String doing = kind == JabbaJob.Kind.NONE ? "Give him a tool and a job." : switch (JabbaJob.Phase.values()[Math.floorMod(menu.job.get(1), 3)]) {
+		String doing = kind == JabbaJob.Kind.NONE ? "Give him a tool and a job." : ready() ? "Press Build to pick the spot." : switch (JabbaJob.Phase.values()[Math.floorMod(menu.job.get(1), JabbaJob.Phase.values().length)]) {
 			case OUT -> "Leaving";
 			case WORK -> "Working";
-			case BACK -> "Coming home";
+			case BUILDING -> "Building";
+			default -> "Coming home";
 		} + ", " + menu.job.get(2) + " blocks away";
 		g.text(font, doing, 8, 60, 0xFF404040, false);
 		for (int i = 1; i < GROUPS.length; i++) g.text(font, GROUPS[i], PANEL, groupY[i], 0xFF404040, false);

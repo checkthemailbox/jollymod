@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" S ",
+		"BCB",
+		"RRR"
+	],
+	"key": {
+		"S": "minecraft:iron_sword",
+		"B": "minecraft:bone",
+		"C": "#minecraft:coals",
+		"R": "#minecraft:stone_crafting_materials"
+	},
+	"result": {
+		"id": "jollymod:bonfire",
+		"count": 1
+	}
+}

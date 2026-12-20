@@ -1,0 +1,129 @@
+{
+	"debug_functions": [],
+	"default_block": "jollymod:hollow_woods_rock",
+	"default_fluid": "minecraft:water",
+	"disable_mob_generation": false,
+	"legacy_random_source": false,
+	"material_rule": {
+		"type": "minecraft:sequence",
+		"sequence": [
+			"minecraft:bedrock_floor",
+			{
+				"type": "minecraft:sequence",
+				"sequence": [
+					{
+						"type": "minecraft:condition",
+						"if_true": "minecraft:on_floor",
+						"then_run": {
+							"type": "minecraft:sequence",
+							"sequence": [
+								{
+									"type": "minecraft:condition",
+									"if_true": {
+										"type": "minecraft:steep"
+									},
+									"then_run": {
+										"type": "minecraft:block",
+										"result_state": "jollymod:hollow_woods_rock"
+									}
+								},
+								{
+									"type": "minecraft:block",
+									"result_state": "jollymod:hollow_woods_ground"
+								}
+							]
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"if_true": "minecraft:under_floor",
+						"then_run": {
+							"type": "minecraft:sequence",
+							"sequence": [
+								{
+									"type": "minecraft:condition",
+									"if_true": {
+										"type": "minecraft:steep"
+									},
+									"then_run": {
+										"type": "minecraft:block",
+										"result_state": "jollymod:hollow_woods_rock"
+									}
+								},
+								{
+									"type": "minecraft:block",
+									"result_state": "jollymod:hollow_woods_ground"
+								}
+							]
+						}
+					}
+				]
+			}
+		]
+	},
+	"noise": {
+		"height": 384,
+		"min_y": -64
+	},
+	"noise_router": {
+		"chunk_surface_level": 0.0,
+		"continents": 0.0,
+		"depth": 0.0,
+		"erosion": 0.0,
+		"final_density": {
+			"type": "minecraft:add",
+			"left": {
+				"type": "minecraft:squeeze",
+				"input": {
+					"type": "minecraft:interpolated",
+					"cell_size_xz": 4,
+					"cell_size_y": 8,
+					"input": {
+						"type": "minecraft:mul",
+						"left": {
+							"type": "minecraft:blend_density",
+							"input": {
+								"type": "minecraft:add",
+								"left": {
+									"type": "minecraft:gradient",
+									"axis": "y",
+									"from_coordinate": -64,
+									"from_value": 3.3636363636363638,
+									"to_coordinate": 320,
+									"to_value": -5.363636363636363
+								},
+								"right": {
+									"type": "minecraft:add",
+									"left": {
+										"type": "minecraft:mul",
+										"left": {
+											"type": "minecraft:noise",
+											"noise": "jollymod:hills",
+											"xz_scale": 1.0,
+											"y_scale": 0.0
+										},
+										"right": 0.25
+									},
+									"right": {
+										"type": "minecraft:mul",
+										"left": "minecraft:overworld/base_3d_noise",
+										"right": 0.9
+									}
+								}
+							}
+						},
+						"right": 0.64
+					}
+				}
+			},
+			"right": {
+				"type": "minecraft:beardifier"
+			}
+		},
+		"ridges": 0.0,
+		"temperature": 0.0,
+		"vegetation": 0.0
+	},
+	"sea_level": 63,
+	"spawn_target": []
+}

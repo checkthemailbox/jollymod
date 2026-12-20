@@ -36,6 +36,30 @@ public final class Net {
 		@Override public Type<JabbaFetchC2S> type() { return TYPE; }
 	}
 
+	/** Gives a schematic to the Jabba whose screen is open. */
+	public record JabbaBuildC2S(int menu, String name, byte[] file) implements CustomPacketPayload {
+		public static final Type<JabbaBuildC2S> TYPE = t("jabba_build_c2s");
+		public static final StreamCodec<ByteBuf, JabbaBuildC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JabbaBuildC2S::menu,
+			ByteBufCodecs.stringUtf8(128), JabbaBuildC2S::name, ByteBufCodecs.byteArray(dev.jolly.entity.JabbaPlan.MAX_FILE), JabbaBuildC2S::file, JabbaBuildC2S::new);
+		@Override public Type<JabbaBuildC2S> type() { return TYPE; }
+	}
+
+	/** The spot for it: its lowest corner, and how many quarter turns to the right. */
+	public record JabbaPlaceC2S(int jabba, net.minecraft.core.BlockPos corner, int turn) implements CustomPacketPayload {
+		public static final Type<JabbaPlaceC2S> TYPE = t("jabba_place_c2s");
+		public static final StreamCodec<ByteBuf, JabbaPlaceC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JabbaPlaceC2S::jabba,
+			net.minecraft.core.BlockPos.STREAM_CODEC, JabbaPlaceC2S::corner, ByteBufCodecs.VAR_INT, JabbaPlaceC2S::turn, JabbaPlaceC2S::new);
+		@Override public Type<JabbaPlaceC2S> type() { return TYPE; }
+	}
+
+	/** Lets the owner pick the spot for a building of this size. */
+	public record JabbaPlaceS2C(int jabba, String name, int x, int y, int z) implements CustomPacketPayload {
+		public static final Type<JabbaPlaceS2C> TYPE = t("jabba_place_s2c");
+		public static final StreamCodec<ByteBuf, JabbaPlaceS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JabbaPlaceS2C::jabba, ByteBufCodecs.stringUtf8(128), JabbaPlaceS2C::name,
+			ByteBufCodecs.VAR_INT, JabbaPlaceS2C::x, ByteBufCodecs.VAR_INT, JabbaPlaceS2C::y, ByteBufCodecs.VAR_INT, JabbaPlaceS2C::z, JabbaPlaceS2C::new);
+		@Override public Type<JabbaPlaceS2C> type() { return TYPE; }
+	}
+
 	/** Asks what a Jabba carries. */
 	public record JabbaBagC2S(UUID jabba) implements CustomPacketPayload {
 		public static final Type<JabbaBagC2S> TYPE = t("jabba_bag_c2s");
@@ -213,6 +237,9 @@ public final class Net {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
 		c2s.register(JabbaFetchC2S.TYPE, JabbaFetchC2S.CODEC);
+		c2s.registerLarge(JabbaBuildC2S.TYPE, JabbaBuildC2S.CODEC, dev.jolly.entity.JabbaPlan.MAX_FILE + 512);
+		c2s.register(JabbaPlaceC2S.TYPE, JabbaPlaceC2S.CODEC);
+		s2c.register(JabbaPlaceS2C.TYPE, JabbaPlaceS2C.CODEC);
 		c2s.register(JabbaBagC2S.TYPE, JabbaBagC2S.CODEC);
 		c2s.register(JabbaCamC2S.TYPE, JabbaCamC2S.CODEC);
 		c2s.register(PhoneStateC2S.TYPE, PhoneStateC2S.CODEC);

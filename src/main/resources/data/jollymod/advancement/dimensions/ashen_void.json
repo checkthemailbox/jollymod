@@ -1,0 +1,18 @@
+{
+	"parent": "jollymod:dimensions/root",
+	"criteria": {
+		"entered": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:ashen_void"
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "minecraft:purpur_block"
+		},
+		"title": "Ashen Void",
+		"description": "In the End, light a portal frame of purpur blocks with flint and steel"
+	}
+}

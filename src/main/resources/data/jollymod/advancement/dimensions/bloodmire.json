@@ -1,0 +1,18 @@
+{
+	"parent": "jollymod:dimensions/root",
+	"criteria": {
+		"entered": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:bloodmire"
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "minecraft:bone_block"
+		},
+		"title": "Bloodmire",
+		"description": "Light a portal frame of bone blocks with flint and steel"
+	}
+}

@@ -1,0 +1,46 @@
+{
+	"parent": "jollymod:dimensions/root",
+	"criteria": {
+		"frostgrave": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:frostgrave"
+			}
+		},
+		"bloodmire": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:bloodmire"
+			}
+		},
+		"hollow_woods": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:hollow_woods"
+			}
+		},
+		"crystal_depths": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:crystal_depths"
+			}
+		},
+		"ashen_void": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:ashen_void"
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "minecraft:ender_eye"
+		},
+		"title": "Been Everywhere",
+		"description": "Visit all five Jolly dimensions",
+		"frame": "challenge"
+	},
+	"rewards": {
+		"experience": 1000
+	}
+}

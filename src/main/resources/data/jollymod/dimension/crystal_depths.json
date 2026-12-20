@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:crystal_depths",
+	"generator": {
+		"type": "minecraft:noise",
+		"settings": "jollymod:crystal_depths",
+		"biome_source": {
+			"type": "minecraft:fixed",
+			"biome": "jollymod:crystal_depths"
+		}
+	}
+}

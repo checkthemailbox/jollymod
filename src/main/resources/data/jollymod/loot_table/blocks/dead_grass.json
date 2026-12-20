@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/dead_grass",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:stick"
+				}
+			],
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.2
+			}
+		}
+	]
+}

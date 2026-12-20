@@ -11,8 +11,6 @@ import org.joml.Quaternionf;
 public final class KrampusPose {
 	public static final int ROOT = 0, SPINE = 1, HEAD = 2, R_ARM = 3, R_FOREARM = 4, R_HAND = 5, L_ARM = 6, L_FOREARM = 7,
 		R_THIGH = 8, R_SHIN = 9, R_FOOT = 10, L_THIGH = 11, L_SHIN = 12, L_FOOT = 13, TAIL = 14, BONES = 15;
-	/** Ticks of the roar after he is spotted, before he runs (the server waits as long). */
-	public static final int ROAR_TICKS = Krampus.ROAR_TICKS;
 
 	/** Whole-body offsets that go with a pose: how high he bobs. */
 	public float lift;
@@ -65,45 +63,21 @@ public final class KrampusPose {
 		// the head follows whoever he is looking at
 		q[HEAD].rotateY(clamp(headYaw, 1.1F)).rotateX(clamp(headPitch, 0.7F));
 
-		if (chasing && stateAge < ROAR_TICKS) roar(q, stateAge / ROAR_TICKS);
-		if (state == Krampus.GRABBING) grab(q, stateAge);
+		if (state == Krampus.SCARING) scare(q, stateAge);
 		return q;
 	}
 
-	/** Spotted: he rears back with his arms out and roars, then drops into the run. */
-	private void roar(Quaternionf[] q, float t) {
-		float k = smooth(t < 0.25F ? t / 0.25F : t > 0.8F ? (1 - t) / 0.2F : 1);
-		float shake = (float) Math.sin(t * 60) * 0.05F * k;
-		q[SPINE].slerp(new Quaternionf().rotateX(-0.3F + shake), k);
-		q[HEAD].slerp(new Quaternionf().rotateX(-0.55F).rotateY(shake), k);
-		q[R_ARM].slerp(new Quaternionf().rotateX(-0.9F).rotateZ(-0.2F), k); // broom raised (wide swings tear his armpit)
-		q[R_FOREARM].slerp(new Quaternionf().rotateX(-1.2F), k);
-		q[L_ARM].slerp(new Quaternionf().rotateX(-0.3F).rotateZ(0.15F), k); // still holding the sack
-		q[TAIL].slerp(new Quaternionf().rotateX(-0.5F).rotateY(shake * 6), k);
-	}
-
-	/**
-	 * The grab (Krampus.SCARE_TICKS long): he lunges, lifts you by the neck to his face, nods out a "ho ho ho",
-	 * tilts his head for "merry Christmas", then puts you down and is gone.
-	 */
-	private void grab(Quaternionf[] q, float t) {
-		float reach = t < Krampus.LIFT_TICKS ? smooth(t / Krampus.LIFT_TICKS)
-			: t > Krampus.DROP_TICK ? 1 - smooth(Math.min(1, (t - Krampus.DROP_TICK) / 6F)) : 1;
-		float tremble = (float) Math.sin(t * 2.3F) * 0.03F;
-		q[R_ARM].slerp(new Quaternionf().rotateX(-1.3F + tremble).rotateZ(0.55F), reach); // fist in front of his chest
-		q[R_FOREARM].slerp(new Quaternionf().rotateX(-0.15F), reach);
-		q[R_HAND].slerp(new Quaternionf().rotateX(0.6F), reach); // claw bent down round your neck
-		q[SPINE].slerp(new Quaternionf().rotateX(0.12F), reach);
-		q[R_THIGH].slerp(new Quaternionf().rotateX(-0.2F), reach); // braced
-		q[L_THIGH].slerp(new Quaternionf().rotateX(0.25F), reach);
-		q[L_SHIN].slerp(new Quaternionf().rotateX(0.2F), reach);
-		// "ho... ho... ho...": three nods with the voice, then a slow tilt for "merry Christmas"
-		float ho = t - Krampus.VOICE_TICK;
-		float nod = ho > 0 && ho < 30 ? (float) Math.pow(Math.abs(Math.sin(ho / 10F * Math.PI)), 2) * 0.3F : 0;
-		float tilt = ho >= 30 && ho < 70 ? (float) Math.sin((ho - 30) / 40F * Math.PI) * 0.3F : 0;
-		// the model's head is turned to his left: in the grab he turns it back to stare you in the face
-		q[HEAD] = new Quaternionf().slerp(new Quaternionf().rotateY(-0.6F), reach).rotateX(nod - 0.1F * reach).rotateZ(tilt);
-		q[SPINE].rotateX(nod * 0.3F);
+	/** The jumpscare: in three ticks he is bent down to your face, arms up, his head rattling while he screams. */
+	private void scare(Quaternionf[] q, float t) {
+		float lunge = smooth(t / 3), rattle = (float) Math.sin(t * 5.1F) * 0.12F, jerk = (float) Math.sin(t * 3.3F) * 0.08F;
+		q[SPINE].slerp(new Quaternionf().rotateX(0.5F + jerk * 0.5F), lunge);
+		q[HEAD] = new Quaternionf().slerp(new Quaternionf().rotateY(-0.6F + jerk).rotateX(-0.45F).rotateZ(rattle), lunge); // the model's head is turned to his left
+		q[R_ARM].slerp(new Quaternionf().rotateX(-1.5F + jerk).rotateZ(-0.2F), lunge); // (wide swings tear his armpit)
+		q[R_FOREARM].slerp(new Quaternionf().rotateX(-0.9F + rattle), lunge);
+		q[L_ARM].slerp(new Quaternionf().rotateX(-0.3F).rotateZ(0.15F), lunge); // still holding the sack
+		q[R_THIGH].slerp(new Quaternionf().rotateX(-0.2F), lunge);
+		q[L_THIGH].slerp(new Quaternionf().rotateX(0.25F), lunge);
+		q[L_SHIN].slerp(new Quaternionf().rotateX(0.2F), lunge);
 	}
 
 	private static float smooth(float t) {

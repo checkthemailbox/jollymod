@@ -14,7 +14,8 @@
 		"ItemStackRepairMixin",
 		"LivingEntityGlideMixin",
 		"InventoryMenuMixin",
-		"CreativeSlotMixin"
+		"CreativeSlotMixin",
+		"WorldDimensionsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

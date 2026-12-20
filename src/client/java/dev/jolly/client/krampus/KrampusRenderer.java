@@ -55,7 +55,7 @@ public class KrampusRenderer extends EntityRenderer<Krampus, KrampusRenderer.Sta
 		s.state = k.state();
 		// during the grab the server pins which way he faces; the client's own body turn would follow his
 		// step towards you and can end up facing away
-		s.yaw = s.state == Krampus.GRABBING ? k.getYRot(partialTicks) : k.getPreciseBodyRotation(partialTicks);
+		s.yaw = s.state == Krampus.SCARING ? k.getYRot(partialTicks) : k.getPreciseBodyRotation(partialTicks);
 		s.walk = k.walkAnimation.position(partialTicks);
 		s.speed = k.walkAnimation.speed(partialTicks);
 		s.stateAge = k.stateAge(partialTicks);

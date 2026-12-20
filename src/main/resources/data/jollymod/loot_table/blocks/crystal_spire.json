@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/crystal_spire",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:amethyst_shard"
+				}
+			],
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.6
+			}
+		}
+	]
+}

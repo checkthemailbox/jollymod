@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:relic",
+	"relics": [
+		"jollymod:gravestone",
+		"jollymod:gravestone",
+		"jollymod:grave_cross",
+		"jollymod:grave_cross",
+		"jollymod:grave_cross",
+		"jollymod:candles"
+	]
+}

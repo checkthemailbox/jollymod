@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:ore",
+	"size": 8,
+	"discard_chance_on_air_exposure": 0.0,
+	"targets": [
+		{
+			"state": {
+				"id": "jollymod:hollow_woods_ore",
+				"properties": {
+					"ore": "soul"
+				}
+			},
+			"target": {
+				"predicate_type": "minecraft:block_match",
+				"block": "jollymod:hollow_woods_rock"
+			}
+		}
+	]
+}

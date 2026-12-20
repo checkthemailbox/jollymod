@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "jollymod:block/crystal_depths_portal_ns"
+		},
+		"axis=z": {
+			"model": "jollymod:block/crystal_depths_portal_ew"
+		}
+	}
+}

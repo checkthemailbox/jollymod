@@ -1,0 +1,91 @@
+{
+	"attributes": {
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"monster": [
+						{
+							"type": "jollymod:crystal_golem",
+							"weight": 70,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "jollymod:crystal_spider",
+							"weight": 100,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "jollymod:crystal_titan",
+							"weight": 2,
+							"count": 1
+						}
+					],
+					"creature": [
+						{
+							"type": "jollymod:glow_beetle",
+							"weight": 10,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		},
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "jollymod:crystal_depths_mote"
+					},
+					"probability": 0.0008
+				}
+			],
+			"modifier": "append"
+		}
+	},
+	"carvers": [],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#3a1f7a"
+	},
+	"features": [
+		[],
+		[],
+		[],
+		[],
+		[
+			"jollymod:crystal_spires",
+			"jollymod:crystal_clusters"
+		],
+		[],
+		[
+			"jollymod:crystal_depths_iron",
+			"jollymod:crystal_depths_gold",
+			"jollymod:crystal_depths_diamond",
+			"jollymod:crystal_depths_soul"
+		],
+		[],
+		[],
+		[
+			"jollymod:crystal_plants",
+			"jollymod:crystal_bonfires",
+			"jollymod:crystal_coffins"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"temperature": 0.5
+}

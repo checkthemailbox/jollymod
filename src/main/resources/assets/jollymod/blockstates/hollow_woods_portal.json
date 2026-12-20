@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "jollymod:block/hollow_woods_portal_ns"
+		},
+		"axis=z": {
+			"model": "jollymod:block/hollow_woods_portal_ew"
+		}
+	}
+}

@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "jollymod:item/flesh_crawler_spawn_egg"
+	}
+}

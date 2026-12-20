@@ -1,0 +1,18 @@
+{
+	"parent": "jollymod:dimensions/root",
+	"criteria": {
+		"entered": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "jollymod:crystal_depths"
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "minecraft:amethyst_block"
+		},
+		"title": "Crystal Depths",
+		"description": "Light a portal frame of blocks of amethyst with flint and steel"
+	}
+}

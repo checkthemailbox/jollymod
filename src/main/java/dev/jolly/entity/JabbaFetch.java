@@ -23,6 +23,10 @@ public final class JabbaFetch {
 		return items;
 	}
 
+	static boolean never(String name) {
+		return NEVER.matcher(name).matches();
+	}
+
 	/** Seconds he needs for one. */
 	public static int seconds(Item item) {
 		String name = BuiltInRegistries.ITEM.getKey(item).getPath();

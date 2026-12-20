@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "building",
+	"group": "planks",
+	"ingredients": [
+		"jollymod:frostgrave_wood"
+	],
+	"result": {
+		"id": "minecraft:spruce_planks",
+		"count": 4
+	}
+}

@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -145,7 +146,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		});
 		// not endermen or zombified piglins: those leave the owner alone until somebody starts it
 		targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
-			(target, level) -> isTame() && target instanceof Enemy && !(target instanceof NeutralMob) && (!job.active() || distanceToSqr(target) < 144)));
+			(target, level) -> isTame() && target instanceof Enemy && !(target instanceof NeutralMob) && (!job.busy() || distanceToSqr(target) < 144)));
 	}
 
 	/** With a weapon he goes up to his enemy, but never to a creeper. */
@@ -178,7 +179,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public boolean isInWall() {
-		return !(job != null && job.active()) && super.isInWall(); // on his trips he crawls through hills
+		return !(job != null && job.busy()) && super.isInWall(); // on his trips he crawls through hills
 	}
 
 	@Override
@@ -188,7 +189,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public boolean canUsePortal(boolean ignorePassenger) {
-		return !(job != null && job.active()) && super.canUsePortal(ignorePassenger);
+		return !(job != null && job.busy()) && super.canUsePortal(ignorePassenger);
 	}
 
 	@Override
@@ -218,7 +219,18 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
-		return !friends(target, owner) && !(target instanceof Player other && owner instanceof Player player && !player.canHarmPlayer(other));
+		return !friends(target, owner) && !(target instanceof Player);
+	}
+
+	/** Never a player, whoever started it: a pack of Jabbas would kill anyone at once. */
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		return !(target instanceof Player) && super.canAttack(target);
+	}
+
+	@Override
+	public void setTarget(@Nullable LivingEntity target) {
+		super.setTarget(target instanceof Player ? null : target);
 	}
 
 	@Override
@@ -262,7 +274,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		// a little one eats nothing more: an apple would make it grow up
 		InteractionResult result = isFood(stack) && isBaby() ? InteractionResult.PASS : super.mobInteract(player, hand);
 		if (result.consumesAction() || !isTame() || !isOwnedBy(player)) return result;
-		if (job != null && job.active()) return InteractionResult.PASS; // he can't sit down now
+		if (job != null && job.busy()) return InteractionResult.PASS; // he can't sit down now
 		setOrderedToSit(!isOrderedToSit());
 		jumping = false;
 		navigation.stop();
@@ -279,14 +291,15 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		Spit spit = new Spit(level, this);
 		spit.setPos(mouth);
 		Projectile.spawnProjectile(spit, level, ItemStack.EMPTY, p -> p.shoot(x, target.getY(0.5) + arc - mouth.y, z, 1.6F, 2));
-		playSound(JollyRegistry.JABBA_SPIT, 1, getVoicePitch());
+		playSound(JollyRegistry.JABBA_SPIT, 0.3F, getVoicePitch());
 	}
 
 	@Override
 	public void aiStep() {
 		super.aiStep();
 		if (level() instanceof ServerLevel level) {
-			if (job.active()) JabbaTrips.get(level.getServer()).at(this);
+			if (job.busy() && level.dimension() == Level.OVERWORLD) JabbaTrips.get(level.getServer()).at(this);
+			else if (job.busy() && tickCount % 20 == 0) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunkPosition(), JabbaTrips.RADIUS); // builds in another dimension
 			if (isTame() && isAlive() && tickCount % 20 == 0) JabbaTrips.get(level.getServer()).seen(this);
 			if (isTame() && isAlive() && getHealth() < getMaxHealth() && tickCount % 40 == 0 && !eatFromPack(level) && tickCount % 80 == 0) heal(1);
 			if (isAlive() && !isBaby() && --eggTime <= 0) {
@@ -350,7 +363,18 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	protected void playStepSound(BlockPos pos, BlockState state) {
-		playSound(JollyRegistry.JABBA_CRAWL, 0.6F, getVoicePitch());
+		// silent: a few of them crawling about were unbearable
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return 0.35F;
+	}
+
+	/** About once a minute. */
+	@Override
+	public int getAmbientSoundInterval() {
+		return 1200;
 	}
 
 	@Override
@@ -387,7 +411,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		}
 	}
 
-	/** Server-side behaviour on top of a llama's spit, so clients need no extra entity. Flies past the owner and their pets. */
+	/** Server-side behaviour on top of a llama's spit, so clients need no extra entity. Flies past players and the owner's pets. */
 	private static class Spit extends LlamaSpit {
 		Spit(Level level, Jabba jabba) {
 			super(EntityTypes.LLAMA_SPIT, level);
@@ -396,7 +420,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 		@Override
 		protected boolean canHitEntity(Entity entity) {
-			return super.canHitEntity(entity) && entity != getOwner() && !(getOwner() instanceof Jabba jabba && friends(entity, jabba.getOwner()));
+			return super.canHitEntity(entity) && !(entity instanceof Player) && entity != getOwner() && !(getOwner() instanceof Jabba jabba && friends(entity, jabba.getOwner()));
 		}
 
 		@Override

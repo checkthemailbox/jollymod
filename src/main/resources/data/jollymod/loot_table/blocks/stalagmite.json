@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/stalagmite",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "jollymod:crystal_depths_rock"
+				}
+			],
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.25
+			}
+		}
+	]
+}

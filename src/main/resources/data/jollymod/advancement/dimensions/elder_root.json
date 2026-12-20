@@ -1,0 +1,28 @@
+{
+	"parent": "jollymod:dimensions/hollow_woods",
+	"criteria": {
+		"killed": {
+			"trigger": "minecraft:player_killed_entity",
+			"conditions": {
+				"entity": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "jollymod:elder_root"
+					}
+				}
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "jollymod:elder_root_spawn_egg"
+		},
+		"title": "The Elder Root",
+		"description": "Defeat the boss of Hollow Woods",
+		"frame": "challenge"
+	},
+	"rewards": {
+		"experience": 500
+	}
+}

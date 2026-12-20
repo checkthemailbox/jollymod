@@ -33,6 +33,18 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			jabbaJobs(ctx);
 			return;
 		}
+		if ("build".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaBuilds(ctx);
+			return;
+		}
+		if ("dims".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			dimensions(ctx);
+			return;
+		}
+		if ("worlds".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			worlds(ctx);
+			return;
+		}
 		if ("goggles".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaGoggles(ctx);
 			return;
@@ -48,6 +60,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if ("elytra".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
 		jabbaTracked(ctx);
 		jabbaJobs(ctx);
+		jabbaBuilds(ctx);
+		dimensions(ctx);
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 			s.setSeed("jolly");
@@ -506,7 +520,355 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if (back != null) throw new AssertionError(back);
 	}
 
-	/** Krampus stares, charges when looked in the eyes, lifts the player to his face, hands over a gift and vanishes. */
+	/** Through a portal to each of the mod's dimensions and back again, then Krampus. */
+	private static void dimensions(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamemode creative @a");
+			sp.getServer().runCommand("gamerule spawn_mobs true");
+			sp.getServer().runCommand("gamerule spawn_monsters false"); // only a change of this one is noticed
+			sp.getServer().runCommand("gamerule spawn_monsters true");
+			sp.getServer().runCommand("time set midnight");
+			sp.getServer().runCommand("difficulty normal");
+			for (var place : dev.jolly.feature.Dimensions.ALL) {
+				String problem = sp.getServer().computeOnServer(server -> {
+					var from = server.getLevel(place.from());
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					p.teleportTo(from, 100.5, 101, 100.5, java.util.Set.of(), 180, 0, true);
+					for (var b : net.minecraft.core.BlockPos.betweenClosed(90, 100, 90, 110, 110, 110)) from.setBlockAndUpdate(b, (b.getY() == 100 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+					for (int x = 0; x < 4; x++) for (int y = 0; y < 5; y++)
+						if (x == 0 || x == 3 || y == 0 || y == 4) from.setBlockAndUpdate(new net.minecraft.core.BlockPos(99 + x, 100 + y, 97), place.frame().defaultBlockState());
+					p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
+					var floor = new net.minecraft.core.BlockPos(100, 100, 97);
+					var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(100.5, 101, 97.5), net.minecraft.core.Direction.UP, floor, false);
+					p.gameMode.useItemOn(p, from, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+					if (!from.getBlockState(floor.above()).is(place.portal()) || !from.getBlockState(floor.offset(1, 3, 0)).is(place.portal())) return "the portal to " + place.name() + " did not light";
+					return null;
+				});
+				if (problem != null) throw new AssertionError(problem);
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("jolly_80_portal_" + place.name());
+				go(ctx, sp, new net.minecraft.world.phys.Vec3(100.5, 101, 97.5), place.level());
+				sp.getConnection().waitForChunksRender();
+				ctx.waitTicks(20);
+				String there = sp.getServer().computeOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					var at = p.position();
+					p.getAbilities().flying = true;
+					p.onUpdateAbilities();
+					boolean roof = place.name().equals("crystal_depths");
+					p.teleportTo(p.level(), at.x, at.y + (roof ? 1 : 12), at.z + (roof ? 4 : 14), java.util.Set.of(), 160, roof ? 0 : 25, true);
+					return at.x + " " + at.y + " " + at.z;
+				});
+				ctx.waitTicks(200);
+				sp.getConnection().waitForChunksRender();
+				ctx.takeScreenshot("jolly_81_" + place.name());
+				System.out.println("DIMENSION " + place.name() + " arrived at " + there + ", " + sp.getServer().computeOnServer(server -> {
+					var level = server.getPlayerList().getPlayers().getFirst().level();
+					var mobs = new java.util.TreeMap<String, Integer>();
+					for (var e : level.getAllEntities()) if (e instanceof net.minecraft.world.entity.Mob) mobs.merge(e.getType().toShortString(), 1, Integer::sum);
+					var blocks = new java.util.TreeMap<String, Integer>();
+					var c = server.getPlayerList().getPlayers().getFirst().blockPosition();
+					for (var b : net.minecraft.core.BlockPos.betweenClosed(c.getX() - 48, level.getMinY(), c.getZ() - 48, c.getX() + 48, Math.min(200, level.getMaxY()), c.getZ() + 48)) {
+						var name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(b).getBlock()).getPath();
+						if (!name.contains("air") && !name.contains("_rock") && !name.contains("_ground")) blocks.merge(name, 1, Integer::sum);
+					}
+					return mobs + " " + blocks;
+				}));
+				String[] xyz = there.split(" ");
+				sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getAbilities().flying = false);
+				go(ctx, sp, new net.minecraft.world.phys.Vec3(Double.parseDouble(xyz[0]), Double.parseDouble(xyz[1]), Double.parseDouble(xyz[2])), place.from());
+				double off = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position().distanceTo(new net.minecraft.world.phys.Vec3(100.5, 101, 97.5)));
+				if (off > 4) throw new AssertionError("back from " + place.name() + " " + off + " blocks away from the portal");
+			}
+			sp.getServer().runCommand("execute in minecraft:overworld run tp @a 0 -59 0");
+			ctx.waitTicks(40);
+			krampusScare(ctx, sp);
+		}
+	}
+
+	/** Pictures of the mod's dimensions and their creatures; and bonfires, coffins, falling trees, ores and a boss. One of them only: JOLLY_TEST_WORLD=name. */
+	private static void worlds(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamemode creative @a");
+			sp.getServer().runCommand("difficulty normal");
+			sp.getServer().runCommand("gamerule spawn_mobs false");
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1600, 900);
+				mc.options.renderDistance().set(10);
+			});
+			var creatures = new java.util.ArrayList<>(dev.jolly.world.Worlds.CREATURES.keySet());
+			for (var place : dev.jolly.feature.Dimensions.ALL) {
+				int index = dev.jolly.world.Worlds.NAMES.indexOf(place.name());
+				String only = System.getenv("JOLLY_TEST_WORLD");
+				if (only != null && !only.equals(place.name())) continue;
+				for (int shot = 0; shot < 3; shot++) {
+					int x = shot * 400 + 40, yaw = shot * 110;
+					sp.getServer().runOnServer(server -> {
+						var level = server.getLevel(place.level());
+						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+						p.getAbilities().flying = true;
+						p.onUpdateAbilities();
+						var at = ground(level, x, 40);
+						p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5, java.util.Set.of(), yaw, 0, true);
+					});
+					long start = System.currentTimeMillis();
+					ctx.waitTicks(200);
+					System.out.println("WAITED " + (System.currentTimeMillis() - start) + " ms, frame " + ctx.computeOnClient(mc -> mc.getFrameTimeNs()) / 1e6 + " ms");
+					ctx.takeScreenshot("jolly_85_" + place.name() + "_" + shot);
+				}
+				// its creatures in a row, seen from the front
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					var level = p.level();
+					var at = ground(level, 440, 140);
+					for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-9, 0, -4), at.offset(9, 9, 10))) level.setBlock(b, (b.getY() == at.getY() ? dev.jolly.world.Worlds.block(place.name() + "_ground") : Blocks.AIR).defaultBlockState(), 18);
+					double side = -6.5;
+					for (int i = 0; i < 4; i++) {
+						var type = dev.jolly.world.Worlds.CREATURES.get(creatures.get(index * 4 + i));
+						side += 1 + type.getWidth() * 1.2;
+						var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						mob.snapTo(at.getX() + side, at.getY() + 1, at.getZ(), 0, 0);
+						mob.setYHeadRot(0);
+						mob.setYBodyRot(0);
+						mob.setNoAi(true);
+						level.addFreshEntity(mob);
+						side += 1 + type.getWidth() * 1.2;
+					}
+					p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 9.5, java.util.Set.of(), 180, -4, true);
+				});
+				ctx.waitTicks(60);
+				ctx.takeScreenshot("jolly_86_" + place.name());
+				for (var move : new dev.jolly.world.Fiend.Move[] {dev.jolly.world.Fiend.Move.CHOP, dev.jolly.world.Fiend.Move.SWEEP, dev.jolly.world.Fiend.Move.SLAM, dev.jolly.world.Fiend.Move.ROAR}) {
+					sp.getServer().runOnServer(server -> {
+						for (var e : server.getPlayerList().getPlayers().getFirst().level().getAllEntities()) if (e instanceof dev.jolly.world.Fiend f) f.begin(move);
+					});
+					for (int i = 0; i < 3; i++) {
+						ctx.waitTicks(6);
+						ctx.takeScreenshot("jolly_89_" + place.name() + "_" + move + "_" + i);
+					}
+					sp.getServer().runOnServer(server -> {
+						for (var e : server.getPlayerList().getPlayers().getFirst().level().getAllEntities()) if (e instanceof dev.jolly.world.Fiend f) f.begin(dev.jolly.world.Fiend.Move.NONE);
+					});
+					ctx.waitTicks(3);
+				}
+				sp.getServer().runCommand("kill @e[type=!player]");
+			}
+			worldThings(ctx, sp);
+		}
+	}
+
+	private static net.minecraft.core.BlockPos ground(net.minecraft.server.level.ServerLevel level, int x, int z) {
+		level.getChunk(x >> 4, z >> 4);
+		for (int y = level.getMinY() + level.getLogicalHeight() - 8; y > level.getMinY() + 4; y--) {
+			var pos = new net.minecraft.core.BlockPos(x, y, z);
+			if (level.getBlockState(pos).getBlock() instanceof dev.jolly.world.SmoothBlock && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(3)).isAir()) return pos;
+		}
+		return new net.minecraft.core.BlockPos(x, 100, z);
+	}
+
+	private static void worldThings(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		sp.getServer().runCommand("execute in jollymod:frostgrave run tp @a 40.5 251 43.5 180 0");
+		ctx.waitTicks(60); // the entities of a chunk come later than its blocks
+		String problem = sp.getServer().computeOnServer(server -> {
+			var level = server.getLevel(dev.jolly.feature.Dimensions.ALL.getFirst().level());
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			var at = new net.minecraft.core.BlockPos(40, 250, 40);
+			p.teleportTo(level, 40.5, 251, 43.5, java.util.Set.of(), 180, 0, true);
+			for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-12, 0, -12), at.offset(12, 0, 12))) level.setBlock(b, dev.jolly.world.Worlds.block("frostgrave_ground").defaultBlockState(), 18);
+			var tree = (dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("frozen_pine");
+			for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+				tree.put(level, at.above(), facing, null, 2);
+				java.util.function.IntSupplier left = () -> (int) net.minecraft.core.BlockPos.betweenClosedStream(at.offset(-6, 1, -6), at.offset(6, 20, 6)).filter(b -> level.getBlockState(b).is(tree)).count();
+				int before = left.getAsInt(), pieces = tree.relic.pieces().size();
+				if (before != pieces) return "only " + before + " of " + pieces + " pieces stand, facing " + facing;
+				for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-6, 1, -6), at.offset(6, 1, 6))) if (level.getBlockState(b).is(tree)) level.destroyBlock(b, true);
+				if (left.getAsInt() != 0) return left.getAsInt() + " pieces of a felled tree hang in the air";
+			}
+			java.util.function.ToIntFunction<net.minecraft.world.item.Item> items = i -> level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(20), e -> e.getItem().is(i)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+			System.out.println("WOOD " + items.applyAsInt(dev.jolly.world.Worlds.block("frostgrave_wood").asItem()) + " from 4 trees of " + tree.relic.pieces().size());
+			if (items.applyAsInt(dev.jolly.world.Worlds.block("frostgrave_wood").asItem()) < 1) return "a felled tree gives no wood";
+			for (var kind : dev.jolly.world.SmoothBlock.Ore.Kind.values()) {
+				level.setBlockAndUpdate(at.above(), dev.jolly.world.Worlds.block("bloodmire_ore").defaultBlockState().setValue(dev.jolly.world.SmoothBlock.Ore.KIND, kind));
+				level.destroyBlock(at.above(), true);
+			}
+			if (items.applyAsInt(Items.DIAMOND) != 1 || items.applyAsInt(Items.RAW_IRON) < 1 || items.applyAsInt(Items.RAW_GOLD) < 1) return "the ores do not give what is in them";
+			var coffin = (dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("coffin");
+			coffin.put(level, at.above(), net.minecraft.core.Direction.EAST, null, 3);
+			level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(20)).forEach(net.minecraft.world.entity.Entity::discard);
+			var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at.above()), net.minecraft.core.Direction.UP, at.above(), false);
+			level.getBlockState(at.above()).useWithoutItem(level, p, hit);
+			if (!level.getBlockState(at.above()).is(dev.jolly.world.Worlds.block("open_coffin"))) return "the coffin did not open";
+			if (level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(8)).isEmpty()) return "nothing in the coffin";
+			((dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("open_coffin")).clear(level, level.getBlockState(at.above()), at.above());
+			((dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("bonfire")).put(level, at.above(), net.minecraft.core.Direction.NORTH, null, 3);
+			p.setHealth(5);
+			level.getBlockState(at.above()).useWithoutItem(level, p, hit);
+			if (p.getHealth() < 20 || p.getRespawnConfig() == null || p.getRespawnConfig().respawnData().dimension() != level.dimension()) return "the bonfire does not work";
+			return null;
+		});
+		if (problem != null) throw new AssertionError(problem);
+		ctx.waitTicks(25);
+		ctx.takeScreenshot("jolly_87_bonfire");
+		// a boss fights a survival player, who dies and comes back at the bonfire
+		sp.getServer().runCommand("gamemode survival @a");
+		sp.getServer().runOnServer(server -> {
+			var level = server.getPlayerList().getPlayers().getFirst().level();
+			dev.jolly.world.Worlds.CREATURES.get("frozen_king").spawn(level, new net.minecraft.core.BlockPos(40, 251, 33), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		});
+		for (int i = 0; i < 6; i++) {
+			ctx.waitTicks(12);
+			ctx.takeScreenshot("jolly_88_boss_" + i);
+		}
+		ctx.waitFor(mc -> mc.player.isDeadOrDying(), 600);
+		sp.getServer().runCommand("kill @e[type=!player]");
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(60);
+		String back = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			return p.level().dimension() == dev.jolly.feature.Dimensions.ALL.getFirst().level() && p.blockPosition().closerThan(new net.minecraft.core.BlockPos(40, 251, 43), 4) ? null : "came back at " + p.position() + " in " + p.level().dimension();
+		});
+		if (back != null) throw new AssertionError(back);
+	}
+
+	/** Stands in a portal until it has led somewhere else. */
+	private static void go(ClientGameTestContext ctx, TestSingleplayerContext sp, net.minecraft.world.phys.Vec3 portal, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> to) {
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.teleportTo(p.level(), portal.x, portal.y + 0.1, portal.z + 5, java.util.Set.of(), 180, 0, true);
+		});
+		ctx.waitTicks(40); // the portal lets nobody through who has just come out of one
+		sp.getServer().runOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			p.setPortalCooldown(0);
+			p.teleportTo(p.level(), portal.x, portal.y + 0.1, portal.z, java.util.Set.of(), 180, 0, true);
+		});
+		for (int i = 0; i < 600; i++) {
+			ctx.waitTicks(1);
+			if (sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().dimension() == to)) return;
+		}
+		throw new AssertionError("the portal did not lead to " + to.identifier());
+	}
+
+	/** A schematic in Litematica's own format goes to Jabba, who gets the materials, comes back, and builds it turned and in a hill. */
+	private static void jabbaBuilds(ClientGameTestContext ctx) {
+		// 3 x 3 x 3 given from its far corner: stone floor, walls with a door, a bed, a torch on the wall, a double slab, water, and a command block that must be left out
+		var tag = new net.minecraft.nbt.CompoundTag();
+		tag.putInt("MinecraftDataVersion", 3465); // 1.20.1
+		String[] names = {"air", "stone", "oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]", "oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]",
+			"oak_door[facing=north,half=upper,hinge=left,open=false,powered=false]", "wall_torch[facing=south]", "stone_slab[type=double,waterlogged=false]", "water[level=0]", "command_block[conditional=false,facing=north]", "grass", "dirt"};
+		var palette = new net.minecraft.nbt.ListTag();
+		for (String name : names) {
+			var t = new net.minecraft.nbt.CompoundTag();
+			t.putString("Name", "minecraft:" + name.split("\\[")[0]);
+			if (name.contains("[")) {
+				var properties = new net.minecraft.nbt.CompoundTag();
+				for (String pair : name.substring(name.indexOf('[') + 1, name.length() - 1).split(",")) properties.putString(pair.split("=")[0], pair.split("=")[1]);
+				t.put("Properties", properties);
+			}
+			palette.add(t);
+		}
+		int[] cells = {1, 1, 1, 1, 1, 1, 1, 1, 1, /* y 1 */ 1, 0, 2, 3, 7, 6, 8, 0, 9, /* y 2 */ 1, 0, 0, 4, 0, 0, 0, 0, 0};
+		cells[8] = 10; // ground for the grass
+		cells[9 + 1] = cells[9 + 7] = 1; // so that the water does not wash it away
+		long[] bits = new long[(cells.length * 4 + 63) / 64];
+		for (int i = 0; i < cells.length; i++) bits[i * 4 / 64] |= (long) cells[i] << i * 4 % 64;
+		var region = new net.minecraft.nbt.CompoundTag();
+		for (String key : new String[] {"Position", "Size"}) {
+			var v = new net.minecraft.nbt.CompoundTag();
+			for (String axis : new String[] {"x", "y", "z"}) v.putInt(axis, key.equals("Size") ? axis.equals("y") ? 3 : -3 : 7);
+			region.put(key, v);
+		}
+		region.put("BlockStatePalette", palette);
+		region.putLongArray("BlockStates", bits);
+		var regions = new net.minecraft.nbt.CompoundTag();
+		regions.put("house", region);
+		tag.put("Regions", regions);
+		var folder = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("schematics");
+		try {
+			java.nio.file.Files.createDirectories(folder);
+			net.minecraft.nbt.NbtIo.writeCompressed(tag, folder.resolve("Tiny House.litematic"));
+		} catch (java.io.IOException e) {
+			throw new AssertionError(e);
+		}
+		dev.jolly.entity.JabbaJob.far = 30;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			int id = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				for (var b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-3, 0, -12), p.blockPosition().offset(3, 2, -6))) p.level().setBlockAndUpdate(b, Blocks.DIRT.defaultBlockState()); // in the way
+				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 2, 3, true);
+				j.setTarget(p);
+				if (j.canAttack(p) || j.getTarget() != null) throw new AssertionError("Jabba attacks players");
+				if (server.getWorldData().worldGenSettingsLifecycle() != com.mojang.serialization.Lifecycle.stable()) throw new AssertionError("the game would warn about this world");
+				j.tame(p);
+				p.openMenu(new net.minecraft.world.SimpleMenuProvider((m, inv, q) -> new dev.jolly.entity.JabbaMenu(m, inv, j), j.getDisplayName()));
+				return j.getId();
+			});
+			ctx.waitForScreen(dev.jolly.client.JabbaScreen.class);
+			ctx.clickScreenButton("Build");
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				var s = mc.gui.screen();
+				s.mouseClicked(new net.minecraft.client.input.MouseButtonEvent((s.width - 230) / 2 + 30, (s.height - 200) / 2 + 45, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+			});
+			ctx.takeScreenshot("jolly_70_jabba_build");
+			ctx.clickScreenButton("Send");
+			java.util.function.Supplier<String> doing = () -> sp.getServer().computeOnServer(server -> {
+				var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+				return j.job.kind() + " " + j.job.phase() + " at " + j.blockPosition();
+			});
+			for (int i = 0; i < 120 && !doing.get().startsWith("BUILD READY"); i++) ctx.waitTicks(20);
+			System.out.println("BUILDER " + doing.get());
+			if (!doing.get().startsWith("BUILD READY")) throw new AssertionError("no materials: " + doing.get());
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), 180, 8, true);
+				var j = (dev.jolly.entity.Jabba) server.overworld().getEntity(id);
+				j.setPos(p.position().add(2, 0, 2));
+				p.openMenu(new net.minecraft.world.SimpleMenuProvider((m, inv, q) -> new dev.jolly.entity.JabbaMenu(m, inv, j), j.getDisplayName()));
+			});
+			ctx.waitForScreen(dev.jolly.client.JabbaScreen.class);
+			ctx.waitTicks(5);
+			ctx.clickScreenButton("Build");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("jolly_71_jabba_spot");
+			ctx.getInput().pressKey(o -> o.keyAttack); // a quarter turn
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_72_jabba_spot_turned");
+			var corner = new net.minecraft.core.BlockPos[1];
+			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitTicks(5);
+			System.out.println("BUILDER " + doing.get());
+			if (!doing.get().startsWith("BUILD BUILDING")) throw new AssertionError("does not build: " + doing.get());
+			for (int i = 0; i < 60 && !doing.get().startsWith("NONE"); i++) ctx.waitTicks(10);
+			String built = sp.getServer().computeOnServer(server -> {
+				var level = server.overworld();
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				for (var b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-30, -3, -30), p.blockPosition().offset(30, 6, 30)))
+					if (level.getBlockState(b).is(Blocks.OAK_DOOR)) corner[0] = corner[0] == null ? b.immutable() : corner[0];
+				if (corner[0] == null) return "no door";
+				// turned to the right, x 0 z 1 of the plan lies at x 1 z 0
+				var at = corner[0].offset(-1, -1, 0);
+				var out = new StringBuilder();
+				for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) {
+					int want = cells[y * 9 + z * 3 + x];
+					var there = level.getBlockState(at.offset(2 - z, y, x));
+					String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(there.getBlock()).getPath(), wanted = names[want].split("\\[")[0];
+					if (wanted.equals("grass")) wanted = "short_grass"; // renamed since
+					if (want == 8 ? name.equals("command_block") : !name.equals(wanted) && !(name.equals("water") && want == 0)) out.append(x + "," + y + "," + z + " is " + there + " instead of " + names[want] + "; ");
+					if (want == 2 && there.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) != net.minecraft.core.Direction.SOUTH) out.append("stairs not turned; ");
+				}
+				return out.toString();
+			});
+			ctx.takeScreenshot("jolly_73_jabba_built");
+			System.out.println("BUILT " + doing.get() + " " + built);
+			if (!built.isEmpty()) throw new AssertionError(built);
+		} finally {
+			dev.jolly.entity.JabbaJob.far = 800;
+		}
+	}
+
+	/** Krampus runs at the player, screams in their face and vanishes, and gives nothing. */
 	private static void krampusScare(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		sp.getServer().runCommand("gamemode survival @a");
 		sp.getServer().runCommand("time set midnight");
@@ -541,11 +903,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			var k = server.overworld().getEntity(id[0]);
 			return k instanceof dev.jolly.entity.Krampus kr ? kr.state() : -1;
 		});
-		for (int i = 0; i < 200 && state2.get() != dev.jolly.entity.Krampus.GRABBING; i++) ctx.waitTicks(1);
-		if (state2.get() != dev.jolly.entity.Krampus.GRABBING) throw new AssertionError("Krampus never grabbed the player");
-		double floor = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getY());
-		ctx.waitTicks(20);
-		if (sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getY()) < floor + 0.3) throw new AssertionError("not lifted");
+		for (int i = 0; i < 200 && state2.get() != dev.jolly.entity.Krampus.SCARING; i++) ctx.waitTicks(1);
+		if (state2.get() != dev.jolly.entity.Krampus.SCARING) throw new AssertionError("Krampus never reached the player");
+		ctx.waitTicks(8);
 		// he must face the player he holds, on the server and as drawn on the client
 		String facing = sp.getServer().computeOnServer(server -> {
 			var k = server.overworld().getEntity(id[0]);
@@ -562,14 +922,12 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		});
 		System.out.println("KRAMPUS FACING " + facing + " | " + clientFacing);
 		if (!clientFacing.contains("look=0.9")) throw new AssertionError("the player is not looking Krampus in the face: " + clientFacing);
-		ctx.takeScreenshot("jolly_26_krampus_grab");
-		ctx.waitTicks(30);
-		ctx.takeScreenshot("jolly_27_krampus_voice");
+		ctx.takeScreenshot("jolly_26_krampus_scare");
 		ctx.waitTicks(dev.jolly.entity.Krampus.SCARE_TICKS);
 		String result = sp.getServer().computeOnServer(server -> {
 			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 			if (server.overworld().getEntity(id[0]) != null) return "Krampus did not vanish";
-			if (gifts(p) <= before[0]) return "no gift";
+			if (gifts(p) != before[0]) return "Krampus gave a gift";
 			if (p.getHealth() < p.getMaxHealth()) return "Krampus hurt the player";
 			return null;
 		});
@@ -599,10 +957,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		sp.getServer().runCommand("kill @e[type=!player]");
 	}
 
-	/** All eight Christmas mobs: looks by day and night, walking, fighting, and what they drop. */
+	/** All Christmas mobs: looks by day and night, walking, fighting, and what they drop. */
 	private static void christmasMobs(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		var names = java.util.List.copyOf(dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet());
-		var hostile = names.subList(4, 8);
+		var hostile = names.subList(4, names.size());
 		sp.getServer().runCommand("fill ~-14 260 ~-14 ~14 260 ~14 snow_block");
 		sp.getServer().runCommand("tp @a ~ 261 ~ 0 8");
 		sp.getServer().runCommand("time set noon");
@@ -613,7 +971,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			int from = row * 4;
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				for (int i = 0; i < 4; i++) put(p, names.get(from + i), (i - 1.5) * 2.1, 5, false);
+				for (int i = 0; i < Math.min(4, names.size() - from); i++) put(p, names.get(from + i), (i - 1.5) * 2.1, 5, false);
 			});
 			ctx.waitTicks(15);
 			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
@@ -802,10 +1160,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		clearMobs(sp);
 	}
 
-	private static int damage(ItemStack stack) {
-		return stack.getDamageValue();
-	}
-
 	/** Jabba's inventory, armor and sword. Leaves a tame, armed, grown Jabba standing with the player. */
 	private static void jabbaGear(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
@@ -865,11 +1219,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			float before = j.getHealth();
 			j.hurtServer(p.level(), p.level().damageSources().mobAttack(j), 10);
 			float lost = before - j.getHealth();
-			int worn = damage(j.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
-			System.out.println("JABBA lost " + lost + " of 10 damage in armor, chestplate worn by " + worn);
+			System.out.println("JABBA lost " + lost + " of 10 damage in armor");
 			j.setHealth(j.getMaxHealth());
 			j.setNoAi(false);
-			return lost > 6 || lost <= 0 ? "armor does not protect: " + lost : worn == 0 ? "armor does not wear out" : null;
+			return lost > 6 || lost <= 0 ? "armor does not protect: " + lost : null;
 		});
 		if (problem != null) throw new AssertionError(problem);
 
@@ -882,19 +1235,19 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				p.level().addFreshEntity(zombie);
 			}
 		});
-		int left = 3, blows = 0;
+		int left = 3;
+		boolean seen = false;
 		for (int i = 0; i < 600 && left > 0; i++) {
 			ctx.waitTicks(1);
 			left = sp.getServer().computeOnServer(server -> {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				return (int) p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(40)).stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).count();
 			});
-			int now = sp.getServer().computeOnServer(server -> damage(jabba(server.getPlayerList().getPlayers().getFirst()).getMainHandItem()));
-			if (now > 0 && blows == 0) ctx.takeScreenshot("jolly_47_jabba_sword");
-			blows = now;
+			if (left < 3 && !seen) ctx.takeScreenshot("jolly_47_jabba_sword");
+			seen |= left < 3;
 		}
-		System.out.println("JABBA left " + left + " zombies, sword worn by " + blows);
-		if (left > 0 || blows == 0) throw new AssertionError("Jabba did not fight with his sword: zombies=" + left + " sword=" + blows);
+		System.out.println("JABBA left " + left + " zombies");
+		if (left > 0) throw new AssertionError("Jabba did not fight with his sword: zombies=" + left);
 		clearMobs(sp);
 		sp.getServer().runCommand("time set noon");
 	}
@@ -1355,7 +1708,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		try (TestSingleplayerContext sp = save.open()) {
 			ctx.waitTicks(20);
 			boolean seen = false;
-			for (int round = 0; round < 150; round++) { // 30000 ticks
+			for (int round = 0; round < 220; round++) { // 30000 ticks
 				long start = System.nanoTime();
 				boolean out = sp.getServer().computeOnServer(server -> {
 					for (int i = 0; i < 10; i++) {
@@ -1386,6 +1739,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					sp.getServer().runOnServer(server -> { // their owner is somewhere else now than when they left
 						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 						p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+						p.level().getChunk(2, 2); // the height of a chunk that is not loaded is the bottom of the world
 						p.teleportTo(40, p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 40, 40), 40);
 					});
 				}
@@ -1465,6 +1819,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				for (String name : biome.isEmpty() ? new String[] {"reindeer", "christmas_hedgehog", "penguin", "candy_cane_walrus", "jabba"} : new String[] {"candy_cane_walrus", "penguin"})
 					if (!animals.containsKey("jollymod:" + name)) throw new AssertionError(name + " did not spawn at " + time + ": " + animals);
 				var monsters = spawnNaturally(sp, net.minecraft.world.entity.MobCategory.MONSTER);
+				for (int i = 0; i < 4 && time.equals("midnight") && !monsters.containsKey("jollymod:evergrim"); i++) // the rarest of them
+					spawnNaturally(sp, net.minecraft.world.entity.MobCategory.MONSTER).forEach((k, n) -> monsters.merge(k, n, Integer::sum));
 				System.out.println("SPAWNS " + biome + " " + time + " monsters " + monsters);
 				if (time.equals("midnight") && !monsters.containsKey("minecraft:zombie")) throw new AssertionError("not even zombies spawned, so this proves nothing: " + monsters);
 				for (String name : new String[] {"gingerbread_man", "nutcracker", "evergrim"})

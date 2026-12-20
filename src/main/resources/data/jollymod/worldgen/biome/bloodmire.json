@@ -1,0 +1,96 @@
+{
+	"attributes": {
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"monster": [
+						{
+							"type": "jollymod:flayed_one",
+							"weight": 100,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "jollymod:flesh_crawler",
+							"weight": 90,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "jollymod:great_maw",
+							"weight": 2,
+							"count": 1
+						}
+					],
+					"creature": [
+						{
+							"type": "jollymod:bone_hog",
+							"weight": 10,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		},
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "jollymod:bloodmire_mote"
+					},
+					"probability": 0.02
+				}
+			],
+			"modifier": "append"
+		}
+	},
+	"carvers": [
+		"minecraft:cave",
+		"minecraft:cave_extra_underground",
+		"minecraft:canyon"
+	],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#5c0606"
+	},
+	"features": [
+		[],
+		[],
+		[],
+		[],
+		[
+			"jollymod:giant_bones"
+		],
+		[],
+		[
+			"jollymod:bloodmire_iron",
+			"jollymod:bloodmire_gold",
+			"jollymod:bloodmire_diamond",
+			"jollymod:bloodmire_soul"
+		],
+		[],
+		[],
+		[
+			"jollymod:flesh_trees",
+			"jollymod:teeth_patch",
+			"jollymod:vein_patch",
+			"jollymod:blood_bonfires",
+			"jollymod:blood_coffins"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"temperature": 0.5
+}

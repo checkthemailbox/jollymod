@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:ore",
+	"size": 6,
+	"discard_chance_on_air_exposure": 0.0,
+	"targets": [
+		{
+			"state": {
+				"id": "jollymod:frostgrave_ore",
+				"properties": {
+					"ore": "diamond"
+				}
+			},
+			"target": {
+				"predicate_type": "minecraft:block_match",
+				"block": "jollymod:frostgrave_rock"
+			}
+		}
+	]
+}

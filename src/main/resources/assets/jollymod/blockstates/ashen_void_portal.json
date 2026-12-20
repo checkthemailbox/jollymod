@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "jollymod:block/ashen_void_portal_ns"
+		},
+		"axis=z": {
+			"model": "jollymod:block/ashen_void_portal_ew"
+		}
+	}
+}

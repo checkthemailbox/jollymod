@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "building",
+	"group": "planks",
+	"ingredients": [
+		"jollymod:bloodmire_wood"
+	],
+	"result": {
+		"id": "minecraft:crimson_planks",
+		"count": 4
+	}
+}

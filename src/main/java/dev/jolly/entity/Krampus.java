@@ -20,8 +20,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
@@ -32,23 +30,18 @@ import java.util.UUID;
 
 /**
  * Krampus lurks in dark caves and in the night, one per server, staring with glowing red eyes while slow,
- * warped Christmas music gives him away. Look him in the eyes and he roars and charges, lifts you by the neck
- * to his face, says "ho ho ho, merry Christmas", puts you down with a gift of coal, iron, gold or diamonds and
- * vanishes in a puff of smoke. He never hurts anyone and cannot be hurt.
+ * warped Christmas music gives him away. He comes closer, runs at you, screams in your face and vanishes in a puff
+ * of smoke with a "ho ho ho, merry Christmas". He never hurts anyone and cannot be hurt.
  */
 public class Krampus extends PathfinderMob {
-	public static final int LURKING = 0, CHASING = 1, GRABBING = 2;
-	/** The grab: lifted by LIFT_TICKS, the voice at VOICE_TICK, put down from DROP_TICK, gone at SCARE_TICKS. */
-	public static final int SCARE_TICKS = 100, LIFT_TICKS = 6, VOICE_TICK = 24, DROP_TICK = 88;
-	/** He roars this long once spotted before he runs. */
-	public static final int ROAR_TICKS = 20;
-	/** Where he holds you, in his own frame (x to his left, z ahead) and how high your feet are lifted. */
-	private static final double HOLD_X = -0.08, HOLD_Z = 1.11, HOLD_LIFT = 0.31; // his fist ends up at your neck (measured on the posed mesh)
-	/** His eyes in the grab pose, in his frame (measured on the posed mesh): where your camera is held. */
-	private static final double EYES_X = 0.1, EYES_Y = 2.1, EYES_Z = 0.75;
+	public static final int LURKING = 0, CHASING = 1, SCARING = 2;
+	/** How long he screams in your face. */
+	public static final int SCARE_TICKS = 30;
+	/** How far in front of him you are then, and his eyes in that pose, in his own frame (z ahead): where your camera is held. */
+	private static final double HOLD_Z = 1.5, EYES_X = 0.18, EYES_Y = 1.92, EYES_Z = 0.8;
 	private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Krampus.class, EntityDataSerializers.INT);
 	private static final int SPAWN_EVERY = 400, LIFETIME = 3 * 60 * 20, CHASE_TIMEOUT = 30 * 20;
-	private static final double SPOT_RANGE = 40, SPOT_COS = Math.cos(Math.toRadians(7));
+	private static final double SPOT_RANGE = 40, RUSH_RANGE = 14, SPOT_COS = Math.cos(Math.toRadians(7));
 	private static @Nullable Krampus current;
 	/** The day he last came. Forgotten on a restart, so he may come a second time that night. */
 	private static long lastDay = -1;
@@ -107,22 +100,18 @@ public class Krampus extends PathfinderMob {
 				for (ServerPlayer p : level.players()) {
 					if (!prey(p) || p.distanceToSqr(this) > SPOT_RANGE * SPOT_RANGE) continue;
 					if (nearest == null || p.distanceToSqr(this) < nearest.distanceToSqr(this)) nearest = p;
-					// he only comes for you once you look him in the eyes (or walk right up to him)
+					// he runs at you once you look him in the eyes, or when he has come close enough
 					Vec3 toEyes = getEyePosition().subtract(p.getEyePosition());
 					boolean looking = toEyes.normalize().dot(p.getViewVector(1)) > SPOT_COS && p.hasLineOfSight(this);
-					if (looking || p.distanceToSqr(this) < 9) {
+					if (looking || p.distanceToSqr(this) < RUSH_RANGE * RUSH_RANGE && p.hasLineOfSight(this) || p.distanceToSqr(this) < 9) {
 						target = p.getUUID();
 						setState(CHASING);
-						level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3F, 0.6F);
 						return;
 					}
 				}
 				if (nearest != null) {
 					getLookControl().setLookAt(nearest, 30, 30);
-					// he stalks closer, slowly, and stops to stare once he is near
-					if (distanceToSqr(nearest) > 12 * 12) {
-						if (stateTicks % 20 == 0) getNavigation().moveTo(nearest, 0.55);
-					} else getNavigation().stop();
+					if (stateTicks % 20 == 0) getNavigation().moveTo(nearest, 0.8); // he comes closer
 				}
 				if (stateTicks > LIFETIME || nearest == null && stateTicks > 20 * 20) poof(level);
 			}
@@ -132,23 +121,19 @@ public class Krampus extends PathfinderMob {
 					return;
 				}
 				getLookControl().setLookAt(prey, 60, 60);
-				if (stateTicks < ROAR_TICKS) { // rears up and roars first
-					getNavigation().stop();
-					return;
-				}
 				if (stateTicks % 4 == 0 && !getNavigation().moveTo(prey, 2.4)) {
 					getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), 2.4); // no path: straight at you
 				}
-				if (distanceToSqr(prey) < 2.2 * 2.2) grab(prey);
+				if (distanceToSqr(prey) < 2.2 * 2.2) scare(prey);
 			}
-			case GRABBING -> {
+			case SCARING -> {
 				if (prey == null) {
 					poof(level);
 					return;
 				}
 				hold(level, prey);
 				if (stateTicks >= SCARE_TICKS) {
-					gift(prey);
+					level.playSound(null, getX(), getEyeY(), getZ(), JollyRegistry.KRAMPUS_VOICE, SoundSource.HOSTILE, 2.5F, 1F);
 					poof(level);
 				}
 			}
@@ -156,20 +141,21 @@ public class Krampus extends PathfinderMob {
 		}
 	}
 
-	/** Grabs the player where they stand: he steps up so they are right in front of him, facing him. */
-	private void grab(ServerPlayer prey) {
+	/** Right in front of the player, face to face. */
+	private void scare(ServerPlayer prey) {
 		getNavigation().stop();
 		target = prey.getUUID();
 		grabAt = prey.position();
 		grabYaw = (float) Math.toDegrees(Math.atan2(-(prey.getX() - getX()), prey.getZ() - getZ()));
-		Vec3 me = grabAt.subtract(local(HOLD_X, HOLD_Z));
+		Vec3 me = grabAt.subtract(local(0, HOLD_Z));
 		setNoGravity(true);
 		noPhysics = true;
 		setNoAi(true); // else his chase move target keeps walking him into you
 		snapTo(me.x, prey.getY(), me.z, grabYaw, 0);
 		holdAt = position();
-		setState(GRABBING);
-		level().playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2F, 0.8F);
+		setState(SCARING);
+		level().playSound(null, getX(), getEyeY(), getZ(), SoundEvents.GHAST_HURT, SoundSource.HOSTILE, 3F, 0.5F);
+		level().playSound(null, getX(), getEyeY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3F, 1.3F);
 	}
 
 	/** A point in his frame (x to his left, z ahead) as a world offset. */
@@ -178,7 +164,7 @@ public class Krampus extends PathfinderMob {
 		return new Vec3(x * Math.cos(yaw) - z * Math.sin(yaw), 0, x * Math.sin(yaw) + z * Math.cos(yaw));
 	}
 
-	/** Each tick of the grab: holds him still and the player up at his face, looking him in the eyes. */
+	/** Each tick of the scare: holds both still, the player looking him in the eyes. */
 	private void hold(ServerLevel level, ServerPlayer prey) {
 		int t = stateTicks;
 		setDeltaMovement(Vec3.ZERO);
@@ -187,40 +173,20 @@ public class Krampus extends PathfinderMob {
 		setYBodyRot(grabYaw);
 		setYHeadRot(grabYaw);
 		if (grabAt == null) grabAt = prey.position();
-		double up = t < LIFT_TICKS ? (double) t / LIFT_TICKS : t < DROP_TICK ? 1 : Math.max(0, 1 - (t - DROP_TICK) / 6.0);
-		// no room above (a low tunnel): he holds you where you stand
-		BlockPos head = BlockPos.containing(grabAt.x, grabAt.y + 2.3, grabAt.z);
-		if (!level.getBlockState(head).getCollisionShape(level, head).isEmpty()) up = 0;
-		Vec3 at = grabAt.add(0, up * HOLD_LIFT, 0);
+		Vec3 at = grabAt;
 		Vec3 eyes = position().add(local(EYES_X, EYES_Z)).add(0, EYES_Y, 0);
 		Vec3 look = eyes.subtract(at.add(0, prey.getEyeHeight(), 0));
 		RandomSource r = getRandom();
-		float shake = t < LIFT_TICKS + 8 ? 4F : t > VOICE_TICK && t < VOICE_TICK + 30 ? 1.5F : 0.6F;
+		float shake = 8F * (1 - (float) t / SCARE_TICKS);
 		float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z)) + (r.nextFloat() - 0.5F) * shake;
 		float pitch = (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())) + (r.nextFloat() - 0.5F) * shake;
 		prey.connection.teleport(at.x, at.y, at.z, yaw, pitch);
 		prey.setDeltaMovement(Vec3.ZERO);
 		prey.resetFallDistance();
-		if (t == VOICE_TICK) level.playSound(null, eyes.x, eyes.y, eyes.z, JollyRegistry.KRAMPUS_VOICE, SoundSource.HOSTILE, 2.5F, 1F);
 	}
 
 	private static boolean prey(ServerPlayer p) {
 		return p.isAlive() && !p.isSpectator() && !p.isCreative();
-	}
-
-	/** One of: 16 coal, 5 iron, 5 gold or 2 diamonds. */
-	public static ItemStack randomGift(RandomSource random) {
-		return switch (random.nextInt(4)) {
-			case 0 -> new ItemStack(Items.COAL, 16);
-			case 1 -> new ItemStack(Items.IRON_INGOT, 5);
-			case 2 -> new ItemStack(Items.GOLD_INGOT, 5);
-			default -> new ItemStack(Items.DIAMOND, 2);
-		};
-	}
-
-	private void gift(ServerPlayer p) {
-		ItemStack gift = randomGift(getRandom());
-		if (!p.getInventory().add(gift)) spawnAtLocation((ServerLevel) level(), gift);
 	}
 
 	private void poof(ServerLevel level) {

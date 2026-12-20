@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/great_skull",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:bone_block"
+				}
+			],
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.3
+			}
+		}
+	]
+}

@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:relic",
+	"relics": [
+		"jollymod:crystal_cluster",
+		"jollymod:crystal_cluster",
+		"jollymod:crystal_cluster",
+		"jollymod:stalagmite",
+		"jollymod:stalagmite",
+		"jollymod:stalagmite"
+	]
+}

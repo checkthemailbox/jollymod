@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:bloodmire",
+	"generator": {
+		"type": "minecraft:noise",
+		"settings": "jollymod:bloodmire",
+		"biome_source": {
+			"type": "minecraft:fixed",
+			"biome": "jollymod:bloodmire"
+		}
+	}
+}

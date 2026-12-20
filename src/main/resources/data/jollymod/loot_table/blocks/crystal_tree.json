@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "jollymod:blocks/crystal_tree",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "jollymod:crystal_depths_wood"
+				}
+			],
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.25
+			}
+		}
+	]
+}

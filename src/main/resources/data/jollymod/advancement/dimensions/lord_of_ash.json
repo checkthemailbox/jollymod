@@ -1,0 +1,28 @@
+{
+	"parent": "jollymod:dimensions/ashen_void",
+	"criteria": {
+		"killed": {
+			"trigger": "minecraft:player_killed_entity",
+			"conditions": {
+				"entity": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "jollymod:lord_of_ash"
+					}
+				}
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "jollymod:lord_of_ash_spawn_egg"
+		},
+		"title": "The Lord of Ash",
+		"description": "Defeat the boss of Ashen Void",
+		"frame": "challenge"
+	},
+	"rewards": {
+		"experience": 500
+	}
+}

@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Util;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.util.stream.IntStream;
 
 /** Jabba's inventory: armor, weapon, tool and 27 slots to carry things, and the buttons that give him a job. */
@@ -106,6 +108,10 @@ public class JabbaMenu extends AbstractContainerMenu {
 			jabba.job.toggle(button - PICK);
 			return true;
 		}
+		if (button == JabbaJob.Kind.BUILD.ordinal()) {
+			jabba.job.askForSpot(owner);
+			return true;
+		}
 		if (button >= JabbaJob.Kind.FETCH.ordinal()) return false;
 		if (button == COME_HOME) {
 			jabba.job.recall("stops working.");
@@ -122,6 +128,26 @@ public class JabbaMenu extends AbstractContainerMenu {
 		String problem = jabba.job.fetch(item, count);
 		if (problem == null) owner.closeContainer();
 		else owner.sendSystemMessage(Component.literal(problem));
+	}
+
+	/** Reads the schematic away from the game's own thread, then sends him off. */
+	public void build(ServerPlayer owner, String name, byte[] file) {
+		if (jabba == null || !stillValid(owner) || jabba.job.active()) return;
+		Util.backgroundExecutor().execute(() -> {
+			Object read;
+			try {
+				read = JabbaPlan.read(file);
+			} catch (IOException e) {
+				read = e;
+			}
+			Object result = read;
+			owner.level().getServer().execute(() -> {
+				if (!jabba.isAlive()) return;
+				String problem = result instanceof JabbaPlan plan ? jabba.job.build(plan, name, file) : "Jabba can't read " + name + ": " + ((IOException) result).getMessage() + ".";
+				if (problem != null) owner.sendSystemMessage(Component.literal(problem));
+				else if (owner.containerMenu == this) owner.closeContainer();
+			});
+		});
 	}
 
 	@Override

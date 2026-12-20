@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:hollow_woods",
+	"generator": {
+		"type": "minecraft:noise",
+		"settings": "jollymod:hollow_woods",
+		"biome_source": {
+			"type": "minecraft:fixed",
+			"biome": "jollymod:hollow_woods"
+		}
+	}
+}

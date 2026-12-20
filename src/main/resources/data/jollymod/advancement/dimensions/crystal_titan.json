@@ -1,0 +1,28 @@
+{
+	"parent": "jollymod:dimensions/crystal_depths",
+	"criteria": {
+		"killed": {
+			"trigger": "minecraft:player_killed_entity",
+			"conditions": {
+				"entity": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:entity_type": "jollymod:crystal_titan"
+					}
+				}
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "jollymod:crystal_titan_spawn_egg"
+		},
+		"title": "The Crystal Titan",
+		"description": "Defeat the boss of Crystal Depths",
+		"frame": "challenge"
+	},
+	"rewards": {
+		"experience": 500
+	}
+}

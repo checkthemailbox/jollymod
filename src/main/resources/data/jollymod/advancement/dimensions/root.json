@@ -1,0 +1,17 @@
+{
+	"criteria": {
+		"start": {
+			"trigger": "minecraft:tick"
+		}
+	},
+	"display": {
+		"announce_to_chat": false,
+		"show_toast": false,
+		"background": "jollymod:block/ashen_void_rock",
+		"icon": {
+			"id": "jollymod:bonfire"
+		},
+		"title": "Jolly Dimensions",
+		"description": "Five dark worlds, each behind a portal of its own block"
+	}
+}
