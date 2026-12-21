@@ -174,7 +174,7 @@ public final class Crater {
 		double reach = 0;
 		while (nextColumn < columns.length && positions.size() < BUDGET) {
 			BlockPos col = BlockPos.of(columns[nextColumn++]);
-			if (!lvl.isLoaded(col)) continue; // outside every player's view: nobody would see it
+			if (!JabbaTrips.ready(lvl, col.getX(), col.getZ())) continue; // outside every player's view: nobody would see it
 			int dx = col.getX() - centre.getX(), dz = col.getZ() - centre.getZ();
 			double r = Math.sqrt(dx * dx + dz * dz) / RADIUS;
 			reach = r;

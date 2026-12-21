@@ -42,6 +42,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			carSpawns(ctx);
 			return;
 		}
+		if ("carlook".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			carLook(ctx);
+			return;
+		}
 		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			cars(ctx);
 			return;
@@ -1545,6 +1549,64 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 	private static dev.jolly.entity.Car myCar(net.minecraft.client.Minecraft mc) {
 		return mc.player.getVehicle() instanceof dev.jolly.entity.Car car ? car : null;
+	}
+
+	/** Quick: what every car looks like from outside, from the driver's seat, and with its parts knocked off. */
+	private static void carLook(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("weather clear");
+			server.runCommand("tp @p 0.5 200 0.5");
+			ctx.waitTicks(20);
+			server.runCommand("fill -24 199 -24 24 199 24 smooth_stone");
+			var kinds = dev.jolly.entity.Car.Kind.values();
+			for (int i = 0; i < kinds.length; i++) server.runCommand("summon jollymod:car " + ((i % 4) * 5 - 7) + ".5 200 " + (i / 4 * 8) + ".5 {Kind:\"" + kinds[i].id + "\",Rotation:[150f,0f]}");
+			server.runCommand("tp @p 0.5 202 -7.5 0 22");
+			ctx.waitTicks(30);
+			sp.getConnection().waitForChunksRender();
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("carlook_lineup");
+			ctx.runOnClient(mc -> { mc.options.enableVsync().set(false); mc.options.framerateLimit().set(260); });
+			for (String view : List.of("0.5 202 -7.5 0 22", "0.5 202 -7.5 180 22", "0.5 202 3.5 0 22")) { // cars in sight, none in sight, among them
+				server.runCommand("tp @p " + view);
+				ctx.waitTicks(50);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				System.out.println("CARLOOK fps at " + view + ": " + ctx.computeOnClient(mc -> mc.getFps()));
+			}
+			ctx.takeScreenshot("carlook_close");
+			for (var kind : kinds) {
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.stopRiding();
+					p.startRiding(s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == kind).getFirst(), true, true);
+				});
+				ctx.waitFor(mc -> myCar(mc) != null && myCar(mc).kind() == kind, 40);
+				ctx.runOnClient(mc -> {
+					mc.options.setCameraType(CameraType.FIRST_PERSON);
+					mc.player.setYRot(myCar(mc).getYRot());
+					mc.player.setXRot(18);
+				});
+				ctx.waitTicks(4);
+				ctx.takeScreenshot("carlook_" + kind.id + "_driver");
+				ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				ctx.waitTicks(2);
+				ctx.takeScreenshot("carlook_" + kind.id + "_outside");
+				ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			}
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.stopRiding();
+				for (int slot = 0; slot < kinds.length; slot++) p.getInventory().setItem(slot, new ItemStack(kinds[slot].item));
+			});
+			server.runCommand("tp @p 0.5 200 -7.5 0 10");
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("carlook_items");
+		}
 	}
 
 	/** Every car parked in a row, driving with W, a handbrake drift, top speed, the recipes, cars in new land and the Jabba bar. */

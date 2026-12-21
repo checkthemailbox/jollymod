@@ -140,7 +140,7 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 - He sets off for things only in the Overworld, and 8 Jabbas can be out at once on a server.
 
 ### Cars
-Eight real cars, rebuilt block by block in Blender at real size (1 block = 1 metre) from their real dimensions and photos: wheels spin, the front wheels steer, and the body leans when it slides. The windows are clear glass with a glint, like glass blocks, so you can see who is inside.
+Eight real cars, modelled in Blender at real size (1 block = 1 metre): smooth, shiny bodies with real grilles, lights and wheels, and a full interior of its own in each one, with seats, a dashboard, glowing screens, a gear lever that moves as you shift and a steering wheel that turns as you steer. The wheels spin, the front ones steer, and the body leans when it slides. The windows are tinted glass, so you can see who is inside.
 
 - **Driving:** right-click a car to get in. **W** gas, **S** brake, **A/D** steer, **Space** handbrake (tap it for a quick pull, hold it to keep it on), **Shift** get out.
 - **Manual gearbox:** while you drive, the **scroll wheel** shifts gears instead of changing your hotbar slot: scroll up to go R → N → 1 → 2 → 3 → 4 → 5, down to come back. Each gear has its own top speed (1st about a quarter of the car's top speed, 5th all of it), and low gears pull hardest. In **N** the engine just revs. In **R**, W drives backwards. Shift down at speed and the engine brakes you down to that gear's speed. A dashboard at the bottom right shows your speed, the gear, the fuel and the car's condition.

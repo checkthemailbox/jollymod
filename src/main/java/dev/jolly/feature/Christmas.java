@@ -195,7 +195,7 @@ public final class Christmas {
 					for (Direction side : LIGHT_SIDES) {
 						if (r.nextDouble() >= JollyMod.config.lightDensity) continue;
 						BlockPos at = pos.relative(side);
-						if (!level.isLoaded(at) || !level.getBlockState(at).isAir()) continue;
+						if (!dev.jolly.entity.JabbaTrips.ready(level, at.getX(), at.getZ()) || !level.getBlockState(at).isAir()) continue;
 						BlockState lights = JollyRegistry.CHRISTMAS_LIGHTS.defaultBlockState()
 							.setValue(ChristmasLightsBlock.ATTACH, side.getOpposite())
 							.setValue(ChristmasLightsBlock.STYLE, r.nextInt(4));

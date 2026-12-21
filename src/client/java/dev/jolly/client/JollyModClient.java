@@ -83,7 +83,6 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.entity.Car.clientDebris = CarDebris::breakOff;
 		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));
-		dev.jolly.client.render.CarRenderer.init(); // the blocky cars from blender/build_cars.py
 		EntityRendererRegistry.register(JollyRegistry.CAR, dev.jolly.client.render.CarRenderer::new);
 		dev.jolly.entity.Car.clientSounds = car -> {
 			CarEngineSound.tick(car);
@@ -123,7 +122,6 @@ public class JollyModClient implements ClientModInitializer {
 			dev.jolly.client.render.DuckRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.GpuItemRenderer.MODEL.registerTexture();
-			dev.jolly.client.render.CarRenderer.registerTextures();
 			for (var cap : dev.jolly.client.render.JabbaRenderer.CAP_MODELS) cap.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
 			if (BrowserApp.AVAILABLE) {

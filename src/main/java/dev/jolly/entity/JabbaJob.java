@@ -662,7 +662,10 @@ public class JabbaJob extends Goal {
 	/** The nearest place with the land that a pick is found in. */
 	private static @Nullable BlockPos land(ServerLevel level, BlockPos from, @Nullable Choice pick) {
 		if (pick == null || pick.land == null || pick.land.test(level.getUncachedNoiseBiome(from.getX() >> 2, 16, from.getZ() >> 2))) return from;
-		var found = level.findClosestBiome3d(pick.land, from.atY(64), 4000, 64, 128);
+		// coarse on purpose: the server stands still while it looks. Only caves need a look at every height
+		var chunks = level.getChunkSource();
+		var found = pick.depth < SURFACE ? level.findClosestBiome3d(pick.land, from.atY(64), 4000, 128, 128)
+			: chunks.getGenerator().getBiomeSource().findBiomeHorizontal(from.getX(), 64, from.getZ(), 4000, 32, pick.land, level.getRandom(), true, chunks.randomState());
 		return found == null || !level.getWorldBorder().isWithinBounds(found.getFirst().getX(), found.getFirst().getZ(), 64) ? null : found.getFirst();
 	}
 
@@ -798,10 +801,10 @@ public class JabbaJob extends Goal {
 			return false;
 		}
 		letGo();
-		if (check % 10 == 0 || jabba.getNavigation().isDone()) {
+		if (check % 10 == 0) { // looking for a way is slow, above all where there is none
 			double ahead = Math.min(distance, 14);
 			int wx = Mth.floor(jabba.getX() + x * ahead), wz = Mth.floor(jabba.getZ() + z * ahead);
-			if (level.hasChunk(wx >> 4, wz >> 4)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 2);
+			if (JabbaTrips.ready(level, wx, wz)) jabba.getNavigation().moveTo(wx + 0.5, surface(level, wx, wz), wz + 0.5, 2);
 		}
 		if (++check >= 40) { // hardly got anywhere in two seconds: a cliff, water or a wall
 			if (lastDistance - distance < 5) climb = 50;
@@ -815,7 +818,7 @@ public class JabbaJob extends Goal {
 	private void climbOver(ServerLevel level, double x, double z) {
 		Vec3 at = jabba.position(), to = at.add(x * SPEED, 0, z * SPEED);
 		int cx = Mth.floor(to.x), cz = Mth.floor(to.z);
-		if (!level.hasChunk(cx >> 4, cz >> 4)) return; // still being made
+		if (!JabbaTrips.ready(level, cx, cz)) return; // still being made
 		double ground = surface(level, cx, cz);
 		if (ground > at.y + SPEED) {
 			climb = Math.max(climb, 10); // all the way over the top, or he falls back down and starts again
@@ -839,14 +842,16 @@ public class JabbaJob extends Goal {
 			jabba.setYBodyRot(jabba.getYRot());
 			jabba.setYHeadRot(jabba.getYRot());
 		}
-		jabba.setPos(distance <= SPEED ? to : jabba.position().add(way.scale(SPEED / distance)));
+		Vec3 there = distance <= SPEED ? to : jabba.position().add(way.scale(SPEED / distance));
+		if (!JabbaTrips.ready((ServerLevel) jabba.level(), Mth.floor(there.x), Mth.floor(there.z))) return false; // still being made
+		jabba.setPos(there);
 		return distance <= SPEED;
 	}
 
 	/** The same in the Nether and the End, where he has to wait for the land ahead. */
 	private boolean fly(ServerLevel level, Vec3 to) {
 		Vec3 ahead = jabba.position().add(to.subtract(jabba.position()).normalize().scale(16));
-		return step(level.hasChunk(Mth.floor(ahead.x) >> 4, Mth.floor(ahead.z) >> 4) ? to : jabba.position()) && jabba.position().distanceToSqr(to) < 1;
+		return step(JabbaTrips.ready(level, Mth.floor(ahead.x), Mth.floor(ahead.z)) ? to : jabba.position()) && jabba.position().distanceToSqr(to) < 1;
 	}
 
 	private void letGo() {
@@ -980,7 +985,7 @@ public class JabbaJob extends Goal {
 			double angle = (flat(at, site) < 8 ? level.getRandom().nextDouble() * 6.28 : Math.atan2(at.getZ() - site.getZ(), at.getX() - site.getX())) + level.getRandom().nextDouble() - 0.5;
 			int y = away == Level.END ? 60 : 35 + level.getRandom().nextInt(60);
 			int x = at.getX() + (int) (Math.cos(angle) * 40), z = at.getZ() + (int) (Math.sin(angle) * 40);
-			roam = new BlockPos(x, abroad() ? y : depth == SURFACE ? surface(level, x, z) : depth, z);
+			roam = new BlockPos(x, abroad() ? y : depth != SURFACE ? depth : JabbaTrips.ready(level, x, z) ? surface(level, x, z) : at.getY(), z);
 		}
 	}
 
@@ -1028,7 +1033,7 @@ public class JabbaJob extends Goal {
 			int missing = 0;
 			for (int i = 0; i < plan.blocks; i++) {
 				BlockPos pos = plan.pos(corner, plan.building[i], planTurn);
-				if (level.isLoaded(pos) && !level.getBlockState(pos).is(plan.state(plan.building[i], planTurn).getBlock())) missing++;
+				if (JabbaTrips.ready(level, pos.getX(), pos.getZ()) && !level.getBlockState(pos).is(plan.state(plan.building[i], planTurn).getBlock())) missing++;
 			}
 			gathered = false;
 			recall("finished " + planName + ": " + (missing == 0 ? "all " + plan.blocks + " blocks are in their place." : plan.blocks - missing + " of " + plan.blocks + " blocks are in their place, " + missing + " would not stay."));
@@ -1040,7 +1045,7 @@ public class JabbaJob extends Goal {
 		for (int looked = 0; now && looked < 4096 && changes > 0 && cursor < end; looked++) {
 			int cell = order[cursor];
 			BlockPos pos = plan.pos(corner, cell, planTurn);
-			if (!level.isLoaded(pos) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
+			if (!JabbaTrips.ready(level, pos.getX(), pos.getZ()) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
 			cursor++;
 			BlockState wanted = plan.state(cell, planTurn), there = level.getBlockState(pos);
 			if (wanted == null || wanted == there || there.getDestroySpeed(level, pos) < 0) continue;
@@ -1090,7 +1095,7 @@ public class JabbaJob extends Goal {
 		for (int looked = 0; now && looked < (stage < 2 ? 4096 : 512) && changes > 0 && cursor < end; looked++) {
 			int cell = order[stage == 0 ? cursor : end - 1 - cursor];
 			BlockPos pos = plan.pos(corner, cell, planTurn);
-			if (!level.isLoaded(pos) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
+			if (!JabbaTrips.ready(level, pos.getX(), pos.getZ()) || flat(pos, jabba.blockPosition()) > 40) break; // he has to get there first
 			cursor++;
 			BlockState built = plan.state(cell, planTurn), there = level.getBlockState(pos);
 			if (stage == 2) {
@@ -1297,7 +1302,7 @@ public class JabbaJob extends Goal {
 		BlockPos at = jabba.blockPosition();
 		for (int x = at.getX() - 20; x <= at.getX() + 20; x++)
 			for (int z = at.getZ() - 20; z <= at.getZ() + 20; z++) {
-				if (!level.hasChunk(x >> 4, z >> 4)) continue;
+				if (!JabbaTrips.ready(level, x, z)) continue;
 				int top = level.getHeight(task() == Kind.DIG ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
 				if (task() == Kind.DIG && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1 - top > REACH) continue; // under deep water, or a tree
 				BlockState crown = level.getBlockState(pos.set(x, top, z));

@@ -98,12 +98,19 @@ public final class Roadside {
 			Kind kind = e.getValue();
 			BlockPos corner = new BlockPos(chunk.getMinBlockX(), 0, chunk.getMinBlockZ());
 			// all its land must be there, and the chunk's entities (for the worker)
-			if (!level.areEntitiesLoaded(e.getKey()) || !level.hasChunksAt(corner.offset(-2, 0, -2), corner.offset(kind.width + 2, 0, kind.depth + 2))) continue;
+			if (!level.areEntitiesLoaded(e.getKey()) || !ready(level, corner, kind)) continue;
 			it.remove();
 			BlockPos at = site(level, corner, kind);
 			if (at != null && Sites.get(server).free(kind, at)) build(level, at, kind);
 			return; // one a second at most: it's a lot of blocks
 		}
+	}
+
+	private static boolean ready(ServerLevel level, BlockPos corner, Kind kind) {
+		for (int x = corner.getX() - 2; x < corner.getX() + kind.width + 18; x += 16)
+			for (int z = corner.getZ() - 2; z < corner.getZ() + kind.depth + 18; z += 16)
+				if (!dev.jolly.entity.JabbaTrips.ready(level, x, z)) return false;
+		return true;
 	}
 
 	/** Tells every player where the nearest gas station and garage are, for the phone's Roadside app. */

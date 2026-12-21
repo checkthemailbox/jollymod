@@ -128,6 +128,11 @@ public class JabbaTrips extends SavedData {
 		return called;
 	}
 
+	/** Whether the land at a block is finished. Level.hasChunk also says yes while it is still being made, and the whole server stands still for who looks at it then. */
+	public static boolean ready(ServerLevel level, int x, int z) {
+		return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
+	}
+
 	private void keepLoaded(ServerLevel level, Map<UUID, Long> chunks) {
 		boolean lost = chunks.entrySet().removeIf(e -> {
 			level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.unpack(e.getValue()), RADIUS); // lasts two seconds

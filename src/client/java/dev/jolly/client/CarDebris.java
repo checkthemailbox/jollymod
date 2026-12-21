@@ -1,7 +1,7 @@
 package dev.jolly.client;
 
 import dev.jolly.JollyRegistry;
-import dev.jolly.client.render.CarRenderer;
+import dev.jolly.client.render.CarMesh;
 import dev.jolly.entity.Car;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -55,9 +55,9 @@ public final class CarDebris {
 		copy.setId(nextId--);
 		copy.setUUID(UUID.randomUUID());
 		// it starts where the part was on the car
-		float[] c = CarRenderer.centres(car.kind())[part];
+		float[] c = CarMesh.of(car.kind(), false).centres[part];
 		float yaw = car.getYRot();
-		Vec3 at = new Vec3(-c[0] / 16, c[1] / 16, -c[2] / 16).yRot(-yaw * Mth.DEG_TO_RAD).add(car.position());
+		Vec3 at = new Vec3(-c[0], c[1], -c[2]).yRot(-yaw * Mth.DEG_TO_RAD).add(car.position());
 		copy.snapTo(at.x, at.y, at.z, yaw, 0);
 		level.addEntity(copy);
 		Piece p = new Piece();

@@ -11,26 +11,22 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
-/** A car item drawn as its own blocky 3D model, in the inventory, in your hand and on the ground. Item JSON: type jollymod:car, car: the car's id. */
+/** A car item drawn as its own 3D model, in the inventory, in your hand and on the ground. Item JSON: type jollymod:car, car: the car's id. */
 public class CarItemRenderer implements SpecialModelRenderer<Void> {
-	private final CarRenderer.Set model;
+	private final CarMesh mesh;
+	private final Vector3f[] bounds;
 	/** The cars are real size (4.4 to 5.7 blocks long): each is shrunk to the same length, about a block. */
 	private final float scale;
 
-	private CarItemRenderer(CarRenderer.Set model) {
-		this.model = model;
-		float[] z = {Float.MAX_VALUE, -Float.MAX_VALUE};
-		model.body().root().getExtentsForGui(new PoseStack(), v -> {
-			z[0] = Math.min(z[0], v.z());
-			z[1] = Math.max(z[1], v.z());
-		});
-		float length = z[1] - z[0];
-		if (length > 16) length /= 16; // in pixels rather than blocks
-		this.scale = length > 0.5F ? 0.95F / length : 0.21F;
+	private CarItemRenderer(CarMesh mesh) {
+		this.mesh = mesh;
+		this.bounds = mesh.bounds();
+		this.scale = 0.95F / (bounds[1].z - bounds[0].z);
 	}
 
 	public static void register() {
@@ -47,7 +43,7 @@ public class CarItemRenderer implements SpecialModelRenderer<Void> {
 	public void submit(Void unused, PoseStack pose, SubmitNodeCollector collector, int light, int overlay, boolean foil, int outlineColor) {
 		pose.pushPose();
 		place(pose);
-		model.submit(pose, collector, CarRenderer.Wheels.STILL, light, overlay, outlineColor);
+		CarRenderer.submit(mesh, pose, collector, CarRenderer.Wheels.STILL, light, false);
 		pose.popPose();
 	}
 
@@ -56,7 +52,7 @@ public class CarItemRenderer implements SpecialModelRenderer<Void> {
 		PoseStack pose = new PoseStack();
 		place(pose);
 		pose.rotate(Axis.YP.rotationDegrees(180));
-		model.body().root().getExtentsForGui(pose, output);
+		for (int i = 0; i < 8; i++) output.accept(pose.last().pose().transformPosition(bounds[i & 1].x, bounds[i >> 1 & 1].y, bounds[i >> 2].z, new Vector3f()));
 	}
 
 	@Override
@@ -75,7 +71,7 @@ public class CarItemRenderer implements SpecialModelRenderer<Void> {
 
 		@Override
 		public CarItemRenderer bake(SpecialModelRenderer.BakingContext context) {
-			return new CarItemRenderer(CarRenderer.Set.bake(context.entityModelSet(), Car.Kind.byName(car)));
+			return new CarItemRenderer(CarMesh.of(Car.Kind.byName(car), true));
 		}
 	}
 }

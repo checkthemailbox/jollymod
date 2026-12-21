@@ -31,7 +31,7 @@ public final class FallingApples {
 		RandomSource random = level.getRandom();
 		for (int i = 0; i < 8; i++) {
 			int x = near.getX() + random.nextIntBetweenInclusive(-RANGE, RANGE), z = near.getZ() + random.nextIntBetweenInclusive(-RANGE, RANGE);
-			if (!level.hasChunk(x >> 4, z >> 4)) continue;
+			if (!dev.jolly.entity.JabbaTrips.ready(level, x, z)) continue;
 			BlockPos leaves = null;
 			var pos = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
 			for (int down = 0; down < 32; down++) { // the lowest leaves with air under them
