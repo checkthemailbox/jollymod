@@ -127,6 +127,11 @@ public final class Roadside {
 
 	/** Where it can stand: flat dry land (a few blocks up or down at most), or null. */
 	private static @Nullable BlockPos site(ServerLevel level, BlockPos corner, Kind kind) {
+		dev.jolly.world.Roads roads = JollyMod.config.roads ? dev.jolly.world.Roads.of(level) : null;
+		if (roads != null) for (boolean alongZ : new boolean[] {true, false}) {
+			double x = corner.getX() + kind.width / 2.0, z = corner.getZ() + kind.depth / 2.0;
+			if (Math.abs(roads.across(alongZ, roads.nearest(alongZ, x, z), x, z)) < kind.width / 2.0 + 10) return null; // not on a road
+		}
 		int[] ys = new int[9];
 		int n = 0;
 		for (int dx = 0; dx <= 2; dx++) for (int dz = 0; dz <= 2; dz++) {

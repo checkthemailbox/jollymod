@@ -1,0 +1,12 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "jollymod:item/grass_slope",
+		"tints": [
+			{
+				"type": "minecraft:constant",
+				"value": -8801188
+			}
+		]
+	}
+}

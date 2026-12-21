@@ -1,4 +1,7 @@
 {
+  "block.jollymod.asphalt": "Asphalt",
+  "block.jollymod.grass_slope": "Grass Slope",
+  "entity.jollymod.motorist": "Driver",
   "block.jollymod.christmas_lights": "Christmas Lights",
   "block.jollymod.red_present": "Red Present",
   "block.jollymod.green_present": "Green Present",

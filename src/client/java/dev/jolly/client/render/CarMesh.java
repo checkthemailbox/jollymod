@@ -49,6 +49,8 @@ public final class CarMesh {
 	private int draw;
 	/** The middle of each part, in blocks. */
 	public final float[][] centres;
+	/** How high the roof is over the seats, and where that is (the front at -z), in blocks. */
+	public final float roof, roofAt;
 
 	public static CarMesh of(Car.Kind kind, boolean far) {
 		return (far ? FAR : NEAR).computeIfAbsent(kind, k -> new CarMesh("car_" + k.id + (far ? "_far" : "")));
@@ -98,6 +100,13 @@ public final class CarMesh {
 			turned = new float[vertices * 3];
 			argb = new int[vertices];
 			drawn = new int[vertices];
+			float high = 0, highAt = 0;
+			for (int i = 0; i < vertices; i++) if (part[i] == BODY && Math.abs(position[i * 3]) < 0.3F && Math.abs(position[i * 3 + 2]) < 0.8F && position[i * 3 + 1] > high) {
+				high = position[i * 3 + 1];
+				highAt = position[i * 3 + 2];
+			}
+			roof = high;
+			roofAt = highAt;
 			centres = new float[parts][3];
 			for (int i = 0; i < parts; i++) if (box[i] != null) for (int k = 0; k < 3; k++) centres[i][k] = (box[i][k] + box[i][k + 3]) / 2;
 		} catch (Exception e) {

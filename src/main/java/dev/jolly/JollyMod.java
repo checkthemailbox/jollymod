@@ -45,6 +45,8 @@ public class JollyMod implements ModInitializer {
 		dev.jolly.feature.FallingApples.init();
 		dev.jolly.entity.JabbaTrips.init();
 		dev.jolly.feature.Cars.init();
+		dev.jolly.feature.Traffic.init();
+		dev.jolly.feature.Blood.init();
 		dev.jolly.feature.Roadside.init();
 		dev.jolly.feature.Shop.init();
 		dev.jolly.feature.JabbaCam.init();

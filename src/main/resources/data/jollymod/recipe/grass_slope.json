@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "building",
+	"ingredients": [
+		"minecraft:grass_block"
+	],
+	"result": {
+		"id": "jollymod:grass_slope",
+		"count": 8
+	}
+}

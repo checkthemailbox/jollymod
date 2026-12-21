@@ -47,6 +47,8 @@ public final class WorldsClient {
 					return new SmoothModel(ore, ore);
 				}));
 			}
+			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.ASPHALT, made((s, textures) -> new SlopeModel(textures.apply("asphalt"), textures.apply("asphalt"), textures.apply("road_paint"), false)));
+			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.GRASS_SLOPE, made((s, textures) -> new SlopeModel(textures.apply("grass_slope"), textures.apply("slope_dirt"), textures.apply("road_paint"), true)));
 			for (RelicBlock relic : Worlds.RELICS) {
 				String name = relic.relic.dimension();
 				String[] textures = {name + "_wood", name + "_rock", "ruin", "bone", "iron", "crystal", name + "_ground"};

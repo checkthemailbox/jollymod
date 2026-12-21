@@ -81,6 +81,14 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.entity.Car.clientCrash = (car, impact, dir, hit, victim) -> ClientPlayNetworking.send(
 			new Net.CarCrashC2S(car.getId(), (float) impact, (float) dir.x, (float) dir.z, (float) hit.x, (float) hit.z, victim == null ? -1 : victim.getId()));
 		dev.jolly.entity.Car.clientDebris = CarDebris::breakOff;
+		dev.jolly.entity.Car.clientTilt = car -> ClientPlayNetworking.send(new Net.CarTiltC2S(car.getId(), car.tumbling(), car.flip, car.nose));
+		ClientPlayNetworking.registerGlobalReceiver(Net.CarShoveS2C.TYPE, (p, c) -> {
+			if (c.player().getVehicle() instanceof dev.jolly.entity.Car car && car.getId() == p.car()) car.shove(new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()), p.spin(), p.roll());
+		});
+		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.MotoristRenderer.LAYER, dev.jolly.client.render.MotoristRenderer.Model::create);
+		EntityRendererRegistry.register(JollyRegistry.MOTORIST, dev.jolly.client.render.MotoristRenderer::new);
+		net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry.getInstance().register(JollyRegistry.BLOOD, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
+			new dev.jolly.client.render.BloodParticle(level, x, y, z, xd, yd, zd, sprites, random));
 		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));
 		EntityRendererRegistry.register(JollyRegistry.CAR, dev.jolly.client.render.CarRenderer::new);

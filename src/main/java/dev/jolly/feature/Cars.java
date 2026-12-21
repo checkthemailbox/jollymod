@@ -57,9 +57,12 @@ public final class Cars {
 			net.minecraft.world.phys.Vec3 hit = new net.minecraft.world.phys.Vec3(pkt.hitX(), 0, pkt.hitZ());
 			if (!(dir.lengthSqr() > 0.01) || !Double.isFinite(dir.x) || !Double.isFinite(dir.z) || !(hit.lengthSqr() < 9)) return;
 			dir = dir.normalize();
-			car.crash(level, impact, dir, hit);
-			if (pkt.victim() >= 0 && level.getEntity(pkt.victim()) instanceof Car other && other != car && other.distanceToSqr(car) < 8 * 8)
-				other.crash(level, impact * 0.8, dir.reverse(), hit.add(car.position()).subtract(other.position()));
+			car.collided(level, impact, dir, hit, pkt.victim() >= 0 && level.getEntity(pkt.victim()) instanceof Car other && other != car && other.distanceToSqr(car) < 8 * 8 ? other : null);
+		});
+		// the driver's car tips over: everyone else must see it
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.jolly.net.Net.CarTiltC2S.TYPE, (pkt, ctx) -> {
+			if (Float.isFinite(pkt.flip()) && Float.isFinite(pkt.nose()) && ctx.player().level().getEntity(pkt.car()) instanceof Car car && car.getControllingPassenger() == ctx.player())
+				car.setTilt(pkt.tumbling(), pkt.flip(), pkt.nose());
 		});
 		// a button in a gas station attendant's or a mechanic's screen
 		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.jolly.net.Net.WorkerC2S.TYPE, (pkt, ctx) -> {
@@ -105,7 +108,7 @@ public final class Cars {
 		return true;
 	}
 
-	private static Car.Kind pick(RandomSource random) {
+	static Car.Kind pick(RandomSource random) {
 		double total = 0;
 		for (Car.Kind k : Car.Kind.values()) total += k.spawnWeight;
 		double roll = random.nextDouble() * total;

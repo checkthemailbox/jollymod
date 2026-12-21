@@ -29,6 +29,12 @@ public class JollyConfig {
 	public int mapArtCooldownSeconds = 10;
 	/** Park a car now and then in newly generated overworld chunks. */
 	public boolean naturalCars = true;
+	/** Build roads, with bridges and tunnels, in newly generated overworld chunks. */
+	public boolean roads = true;
+	/** Villagers driving on those roads, with police and now and then a road rager: at most this many cars around each player (0 = none). */
+	public int trafficPerPlayer = 7;
+	/** Whoever is hurt bleeds. */
+	public boolean blood = true;
 	/** Dedicated server: before starting, install the newest release from GitHub and restart into it. */
 	public boolean autoUpdate = true;
 	/** GitHub "owner/repo" whose latest release is installed. */

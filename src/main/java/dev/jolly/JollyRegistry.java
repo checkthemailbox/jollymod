@@ -91,6 +91,11 @@ public final class JollyRegistry {
 	public static EntityType<dev.jolly.entity.Car> CAR;
 	/** The Jabbas at work at gas stations and garages (dev.jolly.feature.Roadside builds them). */
 	public static EntityType<dev.jolly.entity.JabbaWorker> JABBA_WORKER;
+	/** The villagers that drive on the roads (dev.jolly.feature.Traffic). */
+	public static EntityType<dev.jolly.entity.Motorist> MOTORIST;
+	/** Ground in eighths of a block (dev.jolly.world.SlopeBlock). */
+	public static Block ASPHALT, GRASS_SLOPE;
+	public static final net.minecraft.core.particles.SimpleParticleType BLOOD = net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple();
 	public static Block GAS_PUMP, JOLLY_GAS_SIGN, GARAGE_SIGN;
 	/** Car parts: wheels for every car, an engine for everyday cars, turbo for sports cars, V12 for supercars and hypercars. */
 	public static Item WHEEL, ENGINE, TURBO_ENGINE, V12_ENGINE;
@@ -244,6 +249,18 @@ public final class JollyRegistry {
 		for (dev.jolly.entity.Car.Kind kind : dev.jolly.entity.Car.Kind.values()) kind.engine = sound("car.engine_" + kind.sound);
 		JABBA_WORKER = mob("jabba_worker", dev.jolly.entity.JabbaWorker::new, 0.95F, 1.6F);
 		FabricDefaultAttributeRegistry.register(JABBA_WORKER, Jabba.createAttributes());
+		ResourceKey<EntityType<?>> motorist = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("motorist"));
+		MOTORIST = Registry.register(BuiltInRegistries.ENTITY_TYPE, motorist, EntityType.Builder.<dev.jolly.entity.Motorist>of(dev.jolly.entity.Motorist::new, MobCategory.MISC)
+			.sized(0.6F, 1.95F).eyeHeight(1.62F).vehicleAttachment(new net.minecraft.world.phys.Vec3(0, 0.6, 0)).noSave().noLootTable().clientTrackingRange(10).build(motorist));
+		FabricDefaultAttributeRegistry.register(MOTORIST, dev.jolly.entity.Motorist.createAttributes());
+		Registry.register(BuiltInRegistries.PARTICLE_TYPE, JollyMod.id("blood"), BLOOD);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, JollyMod.id("road"), dev.jolly.world.RoadFeature.CODEC);
+		BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS,
+			ResourceKey.create(Registries.PLACED_FEATURE, JollyMod.id("road")));
+		ASPHALT = block("asphalt", dev.jolly.world.SlopeBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.8F, 6F).sound(SoundType.STONE));
+		GRASS_SLOPE = block("grass_slope", dev.jolly.world.SlopeBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).strength(0.6F).sound(SoundType.GRASS));
+		CAR_ITEMS.add(blockItem("asphalt", ASPHALT));
+		CAR_ITEMS.add(blockItem("grass_slope", GRASS_SLOPE));
 		BlockBehaviour.Properties metal = BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(2F, 6F).sound(SoundType.METAL).noOcclusion();
 		GAS_PUMP = block("gas_pump", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.PUMP, p), metal.lightLevel(s -> 6));
 		JOLLY_GAS_SIGN = block("jolly_gas_sign", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.GAS_SIGN, p),

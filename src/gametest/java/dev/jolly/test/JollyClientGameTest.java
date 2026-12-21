@@ -46,6 +46,14 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			carLook(ctx);
 			return;
 		}
+		if ("flip".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			carFlips(ctx);
+			return;
+		}
+		if ("roads".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			roads(ctx);
+			return;
+		}
 		if ("cardamage".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			carDamage(ctx);
 			return;
@@ -1610,6 +1618,343 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @p 0.5 200 -7.5 0 10");
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("carlook_items");
+		}
+	}
+
+	/** Drives flat out (shifting up in time) until something is true, and says how it went: the longest jump, the height reached, the lean. */
+	private static String driveUntil(ClientGameTestContext ctx, int ticks, String shotInAir, java.util.function.Predicate<dev.jolly.entity.Car> until) {
+		int air = 0, longest = 0, shots = 0;
+		double top = -99, fastest = 0;
+		float noseUp = 0, noseDown = 0, most = 0;
+		for (int t = 0; t < ticks; t++) {
+			double[] now = ctx.computeOnClient(mc -> {
+				var car = myCar(mc);
+				if (car == null) return null;
+				double v = Math.hypot(car.getDeltaMovement().x, car.getDeltaMovement().z);
+				if (car.gear() < dev.jolly.entity.Car.TOP_GEAR && v > car.kind().gearTop(Math.max(1, car.gear())) * 0.9 || car.gear() < 1) dev.jolly.client.CarGears.shift(car, Math.max(1, car.gear() + 1));
+				boolean off = mc.level.noCollision(car, car.getBoundingBox().move(0, -0.15, 0));
+				return new double[] {off ? 1 : 0, car.getY(), v, car.nose, car.flip, until.test(car) ? 1 : 0};
+			});
+			if (now == null) return "no car";
+			air = now[0] > 0 ? air + 1 : 0;
+			longest = Math.max(longest, air);
+			top = Math.max(top, now[1]);
+			fastest = Math.max(fastest, now[2]);
+			noseUp = Math.max(noseUp, (float) now[3]);
+			noseDown = Math.min(noseDown, (float) now[3]);
+			if (Math.abs(now[4]) > Math.abs(most)) most = (float) now[4];
+			if (shotInAir != null && air == 5 && shots++ == 0) ctx.takeScreenshot(shotInAir);
+			if (now[5] > 0) return String.format("after %d ticks: %.0f km/h, %d ticks in the air, top y %.2f, nose %.0f..%.0f, lean %.0f", t, fastest * 72, longest, top, noseDown, noseUp, most);
+			ctx.waitTick();
+		}
+		return String.format("timed out: %.0f km/h, %d ticks in the air, top y %.2f, nose %.0f..%.0f, lean %.0f", fastest * 72, longest, top, noseDown, noseUp, most);
+	}
+
+	private static dev.jolly.entity.Car putCar(net.minecraft.server.level.ServerLevel level, dev.jolly.entity.Car.Kind kind, double x, double y, double z, float yaw) {
+		var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		car.setKind(kind);
+		car.snapTo(x, y, z, yaw, 0);
+		level.addFreshEntity(car);
+		return car;
+	}
+
+	/** Jumping over a crest, landing, hitting a parked car in its side, rolling over and getting back onto the wheels. */
+	private static void carFlips(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("tp @p 0.5 200 0.5 0 5");
+			ctx.waitTicks(20);
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				for (int z = -5; z < 260; z++) for (int x = -12; x <= 12; x++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, 199, z), Blocks.SMOOTH_STONE.defaultBlockState());
+				// a crest 3.5 high and 30 long, like the ones on the roads
+				for (int z = 60; z < 90; z++) for (int x = -7; x <= 7; x++) {
+					int eighths = (int) Math.round(3.5 * Math.pow(Math.sin(Math.PI * (z + 0.5 - 60) / 30), 2) * 8);
+					for (int h = 0; h * 8 < eighths; h++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, 200 + h, z), (Math.abs(x) < 5 ? dev.jolly.JollyRegistry.ASPHALT : dev.jolly.JollyRegistry.GRASS_SLOPE).defaultBlockState()
+						.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.min(8, eighths - h * 8)).setValue(dev.jolly.world.SlopeBlock.LINE, x == 0 ? dev.jolly.world.SlopeBlock.Line.YELLOW_Z : dev.jolly.world.SlopeBlock.Line.NONE));
+				}
+				s.getPlayerList().getPlayers().getFirst().startRiding(putCar(level, dev.jolly.entity.Car.Kind.JESKO, 0.5, 200, 0.5, 0), true, true);
+			});
+			ctx.waitFor(mc -> myCar(mc) != null, 40);
+			ctx.waitTicks(60); // the server catches up with the building
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				mc.player.setYRot(-60);
+				mc.player.setXRot(8);
+			});
+			ctx.getInput().holdKey(o -> o.keyUp);
+			String slope = driveUntil(ctx, 200, null, c -> c.getZ() > 68);
+			ctx.takeScreenshot("flip_1_up_the_slope");
+			String jump = driveUntil(ctx, 200, "flip_2_jump", c -> c.getZ() > 125);
+			ctx.takeScreenshot("flip_3_landed");
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.println("FLIP slope " + slope + "; jump " + jump + "; damage " + server.computeOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).getFirst().wear()));
+			if (slope.contains("timed out") || jump.contains("timed out") || jump.contains(" 0 ticks in the air")) throw new AssertionError("No jump over the crest: " + jump);
+			if (server.computeOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).getFirst().wear()) > 0.15F) throw new AssertionError("A crest wrecks the car");
+
+			// into the side of a parked car
+			int victim = server.computeOnServer(s -> {
+				var level = s.overworld();
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.stopRiding();
+				level.getEntities(dev.jolly.JollyRegistry.CAR, c -> true).forEach(net.minecraft.world.entity.Entity::discard);
+				p.startRiding(putCar(level, dev.jolly.entity.Car.Kind.MUSTANG, 0.5, 200, 100.5, 0), true, true);
+				return putCar(level, dev.jolly.entity.Car.Kind.TRANS_AM, 0.5, 200, 150.5, 90).getId();
+			});
+			ctx.waitFor(mc -> myCar(mc) != null && myCar(mc).kind() == dev.jolly.entity.Car.Kind.MUSTANG, 40);
+			ctx.runOnClient(mc -> mc.player.setYRot(-40));
+			ctx.getInput().holdKey(o -> o.keyUp);
+			String ram = driveUntil(ctx, 200, null, c -> c.level().getEntity(victim) instanceof dev.jolly.entity.Car o && Math.abs(o.flip) > 20);
+			ctx.takeScreenshot("flip_4_rammed");
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("flip_5_rolling");
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("flip_6_rests");
+			String after = server.computeOnServer(s -> {
+				var o = (dev.jolly.entity.Car) s.overworld().getEntity(victim);
+				return String.format("victim flip %.0f nose %.0f moved to %.1f %.1f %.1f wear %.2f parts %s", o.flip, o.nose, o.getX(), o.getY(), o.getZ(), o.wear(), parts(o.lost()));
+			});
+			System.out.println("FLIP ram " + ram + "; " + after);
+			if (ram.contains("timed out")) throw new AssertionError("A hit in the side didn't roll the car over");
+
+			// the driver's own car goes over; A or D brings it back
+			ctx.runOnClient(mc -> {
+				var car = myCar(mc);
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setYRot(car.getYRot());
+				mc.player.setXRot(5);
+				car.shove(new net.minecraft.world.phys.Vec3(0.3, 0.3, 0), 0, -17);
+			});
+			ctx.waitTicks(6);
+			ctx.takeScreenshot("flip_7_inside");
+			ctx.waitTicks(60);
+			float lies = ctx.computeOnClient(mc -> myCar(mc).flip);
+			float server1 = server.computeOnServer(s -> ((dev.jolly.entity.Car) s.getPlayerList().getPlayers().getFirst().getVehicle()).flip);
+			ctx.takeScreenshot("flip_8_inside_rests");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("flip_9_outside_rests");
+			ctx.getInput().holdKey(lies > 0 ? o -> o.keyLeft : o -> o.keyRight);
+			int ticks = 0;
+			while (ticks < 200 && ctx.computeOnClient(mc -> myCar(mc).tumbling())) {
+				ctx.waitTick();
+				ticks++;
+			}
+			ctx.getInput().releaseKey(lies > 0 ? o -> o.keyLeft : o -> o.keyRight);
+			ctx.waitTicks(10);
+			System.out.println("FLIP own car lies at " + lies + " (server " + server1 + "), back on its wheels after " + ticks + " ticks at " + ctx.computeOnClient(mc -> myCar(mc).flip));
+			if (Math.abs(lies) < 45 || Math.abs(server1 - lies) > 5 || ticks >= 200) throw new AssertionError("Rolling over and back doesn't work");
+			ctx.takeScreenshot("flip_10_recovered");
+
+			// somebody outside pushes the other one upright
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.stopRiding();
+				var o = (dev.jolly.entity.Car) level.getEntity(victim);
+				if (!o.overturned()) o.shove(new net.minecraft.world.phys.Vec3(0, 0.3, 0), 0, 16);
+			});
+			ctx.waitTicks(60);
+			String pushed = server.computeOnServer(s -> {
+				var o = (dev.jolly.entity.Car) s.overworld().getEntity(victim);
+				boolean over = o.overturned();
+				o.interact(s.getPlayerList().getPlayers().getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+				return "over " + over + " at " + o.flip;
+			});
+			ctx.waitTicks(50);
+			System.out.println("FLIP push: " + pushed + ", then " + server.computeOnServer(s -> ((dev.jolly.entity.Car) s.overworld().getEntity(victim)).flip));
+			if (server.computeOnServer(s -> ((dev.jolly.entity.Car) s.overworld().getEntity(victim)).overturned()) && pushed.contains(" 9")) throw new AssertionError("Nobody can push a car upright");
+		}
+	}
+
+	/** The crossing the road test looks at: the numbers of the roads along z and along x. */
+	private static final int[] SITE = new int[2];
+
+	/** Roads in a new world, the villagers that drive on them, a road rager, the police, and blood. */
+	private static void roads(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			ctx.runOnClient(mc -> mc.options.renderDistance().set(9));
+			// how the land and the road compare along one road, and its steepest place
+			server.runOnServer(s -> {
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				var source = s.overworld().getChunkSource();
+				double best = -1;
+				for (int k = -3; k <= 3; k++) for (int j = -3; j <= 3; j++) {
+					double x = roads.line(true, k), z = roads.line(false, j), low = 999, high = 0;
+					int dry = 0;
+					for (int d = -240; d <= 240; d += 40) {
+						if (source.getGenerator().getBaseHeight((int) x, (int) z + d, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, s.overworld(), source.randomState()) > 63) dry++;
+						if (source.getGenerator().getBaseHeight((int) x + d, (int) z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, s.overworld(), source.randomState()) > 63) dry++;
+						low = Math.min(low, roads.height(true, k, z + d));
+						high = Math.max(high, roads.height(true, k, z + d));
+					}
+					if (dry * 10 + high - low > best) {
+						best = dry * 10 + high - low;
+						SITE[0] = k;
+						SITE[1] = j;
+					}
+				}
+				System.out.println("ROADS site " + SITE[0] + " " + SITE[1] + " score " + best);
+			});
+			System.out.println("ROADS " + server.computeOnServer(s -> {
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				double steep = 0, low = 999, high = 0;
+				long start = System.nanoTime();
+				for (int i = -1500; i < 1500; i++) {
+					double h = roads.height(true, SITE[0], i), g = Math.abs(roads.height(true, SITE[0], i + 1) - h);
+					steep = Math.max(steep, g);
+					low = Math.min(low, h);
+					high = Math.max(high, h);
+				}
+				return String.format("3000 blocks in %d ms, heights %.1f to %.1f, steepest %.2f; crossing at %.1f %.1f, both %.2f and %.2f", (System.nanoTime() - start) / 1_000_000, low, high, steep,
+					roads.line(true, SITE[0]), roads.line(false, SITE[1]), roads.height(true, SITE[0], roads.line(false, SITE[1])), roads.height(false, SITE[1], roads.line(true, SITE[0])));
+			}));
+			server.runCommand("gamemode spectator @p");
+			for (int i = 0; i < 6; i++) {
+				int at = i * 110 - 240;
+				double[] pos = server.computeOnServer(s -> {
+					var roads = dev.jolly.world.Roads.of(s.overworld());
+					double z = roads.line(false, SITE[1]) + at;
+					return new double[] {roads.centre(true, SITE[0], z), roads.height(true, SITE[0], z), z};
+				});
+				server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.1f %.1f %.1f 0 %d", pos[0] + (i % 2 == 0 ? 0 : 14), pos[1] + (i % 2 == 0 ? 5 : 22), pos[2], i % 2 == 0 ? 12 : 35));
+				ctx.waitTicks(i == 0 ? 160 : 90);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("roads_" + i);
+			}
+			// traffic comes by itself
+			server.runCommand("gamemode creative @p");
+			double[] cross = server.computeOnServer(s -> {
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				double x = roads.line(true, SITE[0]), z = roads.line(false, SITE[1]);
+				return new double[] {roads.centre(true, SITE[0], z + 26), roads.height(true, SITE[0], z + 26), z + 26};
+			});
+			server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.1f %.1f %.1f 165 12", cross[0] + 6, cross[1] + 3, cross[2]));
+			for (int i = 0; i < 5; i++) {
+				ctx.waitTicks(100);
+				int n = i;
+				System.out.println("ROADS traffic " + n + ": " + server.computeOnServer(s -> {
+					StringBuilder out = new StringBuilder(String.format("%.1f ms a tick;", s.getAverageTickTimeNanos() / 1e6));
+					for (var m : s.overworld().getEntities(dev.jolly.JollyRegistry.MOTORIST, m -> true)) {
+						var roads = dev.jolly.world.Roads.of(s.overworld());
+						var car = m.getVehicle() instanceof dev.jolly.entity.Car c ? c : null;
+						out.append(String.format(" [look %d %s %.0f km/h, %.1f across, flip %.0f]", m.look(), car == null ? "on foot" : car.kind().id, car == null ? 0 : car.moved().length() * 72, roads.across(m.alongZ, m.road, m.getX(), m.getZ()), car == null ? 0 : car.flip));
+					}
+					return out.toString();
+				}));
+				ctx.takeScreenshot("roads_traffic_" + i);
+			}
+			if (server.computeOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.MOTORIST, m -> m.getVehicle() instanceof dev.jolly.entity.Car).size()) < 3) throw new AssertionError("No traffic");
+			// a driver, a cop and a rager from close by
+			server.runCommand("kill @e[type=jollymod:motorist]");
+			server.runCommand("kill @e[type=jollymod:car]");
+			server.runOnServer(s -> {
+				dev.jolly.JollyMod.config.trafficPerPlayer = 0;
+				var level = s.overworld();
+				var roads = dev.jolly.world.Roads.of(level);
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				double z = roads.line(false, SITE[1]) + 40;
+				for (int look = 0; look < 5; look++) {
+					var m = dev.jolly.feature.Traffic.put(level, roads, true, SITE[0], z + look * 9, -1, look, look == 3 ? null : dev.jolly.entity.Car.Kind.values()[look]);
+					if (m == null) System.out.println("ROADS no room for " + look);
+					else {
+						m.setNoAi(true);
+						if (look == 3 && m.getVehicle() instanceof dev.jolly.entity.Car c) c.setPolice(2);
+					}
+				}
+				double x = roads.centre(true, SITE[0], z + 18);
+				p.teleportTo(x + 7, roads.height(true, SITE[0], z + 18) + 1.5, z + 12);
+			});
+			ctx.waitTicks(20);
+			for (int look = 0; look < 5; look++) {
+				int l = look;
+				ctx.runOnClient(mc -> mc.level.entitiesForRendering().forEach(e -> {
+					if (e instanceof dev.jolly.entity.Motorist m && m.look() == l) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 1, 0));
+				}));
+				ctx.waitTicks(2);
+				ctx.takeScreenshot("roads_driver_" + look);
+			}
+			// a rager after the player's car
+			server.runCommand("kill @e[type=jollymod:motorist]");
+			server.runCommand("kill @e[type=jollymod:car]");
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				var roads = dev.jolly.world.Roads.of(level);
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				double z = roads.line(false, SITE[1]) + 60, x = roads.centre(true, SITE[0], z) + 2.3;
+				p.startRiding(putCar(level, dev.jolly.entity.Car.Kind.TRANS_AM, x, roads.height(true, SITE[0], z) + 1, z, 180), true, true);
+				var rager = dev.jolly.feature.Traffic.put(level, roads, true, SITE[0], z + 45, -1, dev.jolly.entity.Motorist.RAGER, dev.jolly.entity.Car.Kind.MUSTANG);
+				if (rager != null) {
+					rager.prey = p;
+					rager.chase = 700;
+				}
+				var cop = dev.jolly.feature.Traffic.put(level, roads, true, SITE[0], z - 60, 1, dev.jolly.entity.Motorist.COP, null);
+				System.out.println("ROADS rager " + (rager != null) + ", cop " + (cop != null));
+			});
+			ctx.waitFor(mc -> myCar(mc) != null, 40);
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.player.setYRot(180);
+				mc.player.setXRot(-12);
+			});
+			for (int i = 0; i < 8; i++) {
+				ctx.waitTicks(25);
+				System.out.println("ROADS chase " + i + ": " + server.computeOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					StringBuilder out = new StringBuilder();
+					for (var m : s.overworld().getEntities(dev.jolly.JollyRegistry.MOTORIST, m -> true))
+						out.append(String.format("look %d %.0f away, hits %d, after %s; ", m.look(), m.distanceTo(p), m.hits, m.prey == null ? "nobody" : m.prey.getType().toShortString()));
+					return out + (p.getVehicle() instanceof dev.jolly.entity.Car c ? "my car flip " + Math.round(c.flip) + " wear " + c.wear() + " parts " + parts(c.lost()) : "on foot");
+				}));
+				ctx.takeScreenshot("roads_chase_" + i);
+			}
+			if (server.computeOnServer(s -> !(s.getPlayerList().getPlayers().getFirst().getVehicle() instanceof dev.jolly.entity.Car c) || c.wear() == 0)) throw new AssertionError("The road rager never hit the player's car");
+			// blood
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			server.runCommand("kill @e[type=jollymod:motorist]");
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.stopRiding();
+				var level = s.overworld();
+				level.getEntities(dev.jolly.JollyRegistry.CAR, c -> true).forEach(net.minecraft.world.entity.Entity::discard);
+				var roads = dev.jolly.world.Roads.of(level);
+				double z = roads.line(false, SITE[1]) + 90;
+				p.teleportTo(level, roads.centre(true, SITE[0], z), roads.height(true, SITE[0], z) + 2.5, z + 1, java.util.Set.of(), 0, 40, false);
+				p.getAbilities().flying = true;
+				p.onUpdateAbilities();
+				for (int i = -1; i <= 1; i++) {
+					var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					cow.snapTo(roads.centre(true, SITE[0], z + 5) + i * 2.2, roads.height(true, SITE[0], z + 5) + 0.3, z + 5, 90, 0);
+					level.addFreshEntity(cow);
+				}
+			});
+			ctx.waitTicks(15);
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (var cow : s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.COW, c -> c.distanceTo(p) < 9)) cow.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(p), 8);
+			});
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("roads_blood_0");
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (var cow : s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.COW, c -> c.distanceTo(p) < 12)) {
+					cow.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(p), 30);
+				}
+			});
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("roads_blood_1");
 		}
 	}
 

@@ -284,6 +284,22 @@ public final class Net {
 		@Override public Type<CarCrashC2S> type() { return TYPE; }
 	}
 
+	/** The driver's car tips over: how far it leans to its right and lifts its nose, in degrees (upright: not tumbling any more). */
+	public record CarTiltC2S(int car, boolean tumbling, float flip, float nose) implements CustomPacketPayload {
+		public static final Type<CarTiltC2S> TYPE = t("car_tilt");
+		public static final StreamCodec<ByteBuf, CarTiltC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CarTiltC2S::car, ByteBufCodecs.BOOL, CarTiltC2S::tumbling,
+			ByteBufCodecs.FLOAT, CarTiltC2S::flip, ByteBufCodecs.FLOAT, CarTiltC2S::nose, CarTiltC2S::new);
+		@Override public Type<CarTiltC2S> type() { return TYPE; }
+	}
+
+	/** Something hit the car you drive: it is shoved (blocks per tick), and spins and rolls (degrees per tick). */
+	public record CarShoveS2C(int car, float x, float y, float z, float spin, float roll) implements CustomPacketPayload {
+		public static final Type<CarShoveS2C> TYPE = t("car_shove");
+		public static final StreamCodec<ByteBuf, CarShoveS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CarShoveS2C::car, ByteBufCodecs.FLOAT, CarShoveS2C::x,
+			ByteBufCodecs.FLOAT, CarShoveS2C::y, ByteBufCodecs.FLOAT, CarShoveS2C::z, ByteBufCodecs.FLOAT, CarShoveS2C::spin, ByteBufCodecs.FLOAT, CarShoveS2C::roll, CarShoveS2C::new);
+		@Override public Type<CarShoveS2C> type() { return TYPE; }
+	}
+
 	/** One of a player's cars, for the mechanic's list. */
 	public record CarEntry(String id, String kind, float wear, int lost, float fuel, String where) {
 		public static final StreamCodec<ByteBuf, CarEntry> CODEC = StreamCodec.composite(
@@ -334,6 +350,8 @@ public final class Net {
 		c2s.registerLarge(PhoneImageC2S.TYPE, PhoneImageC2S.CODEC, MAX_PHONE_IMAGE + 64);
 		c2s.register(CarGearC2S.TYPE, CarGearC2S.CODEC);
 		c2s.register(CarCrashC2S.TYPE, CarCrashC2S.CODEC);
+		c2s.register(CarTiltC2S.TYPE, CarTiltC2S.CODEC);
+		s2c.register(CarShoveS2C.TYPE, CarShoveS2C.CODEC);
 		c2s.register(WorkerC2S.TYPE, WorkerC2S.CODEC);
 		s2c.register(WorkerS2C.TYPE, WorkerS2C.CODEC);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);
