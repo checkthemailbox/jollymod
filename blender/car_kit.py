@@ -555,8 +555,10 @@ class Panel:
 
 # Parts, in the order of Car.PARTS in the game, then the ones that never come off (CarMesh.java has the same list)
 PARTS = ["front", "rear", "mirror_l", "mirror_r", "glass", "trim", "wheel_fl", "wheel_fr", "wheel_bl", "wheel_br",
-         "body", "shifter", "steering", "hub_fl", "hub_fr"]
+         "hood", "trunk", "door_l", "door_r",
+         "body", "shifter", "steering", "hub_fl", "hub_fr", "bay_front", "bay_back"]  # the bays only show without their lids
 ID = {p: i for i, p in enumerate(PARTS)}
+ACROSS = np.array([ID[{"_r": p[:-2] + "_l", "fr": p[:-2] + "fl", "br": p[:-2] + "bl"}.get(p[-2:], p)] for p in PARTS])  # each part on the other side
 
 
 def quads(tris):
@@ -614,18 +616,18 @@ class Car:
         self._put(P, N, M, G)
         if mirror:
             flip = np.array([-1, 1, 1])
-            H = np.where(G == ID["mirror_r"], ID["mirror_l"], np.where(G == ID["wheel_fr"], ID["wheel_fl"], np.where(G == ID["wheel_br"], ID["wheel_bl"], np.where(G == ID["hub_fr"], ID["hub_fl"], G))))
+            H = ACROSS[G]
             self._put(P[:, ::-1] * flip, N[:, ::-1] * flip, M, H)
 
     def skin(self, s, at=(0, 0, 0), group=None, mirror=False, turn=0.0, tilt=0.0):
         """A Skin with both its halves, moved to at. mirror: and another one across the car."""
         P, N, M, G = s if isinstance(s, tuple) else s.triangles()
         if group is not None:
-            G = np.full(len(P), ID[group])
+            G = np.where(G < 0, ID[group], G)
         flip = np.array([-1, 1, 1])
         P, N = np.concatenate([P, P[:, ::-1] * flip]), np.concatenate([N, N[:, ::-1] * flip])
         r = np.array((Matrix.Rotation(turn, 3, "Y") @ Matrix.Rotation(-tilt, 3, "X")).transposed())
-        self.put(P @ r + np.array(at), N @ r, np.concatenate([M, M]), np.concatenate([G, G]), mirror)
+        self.put(P @ r + np.array(at), N @ r, np.concatenate([M, M]), np.concatenate([G, np.where(G < 0, G, ACROSS[G])]), mirror)
 
     def tucked(self, v, d=0.9):
         p = np.array(v, float)
@@ -645,24 +647,21 @@ class Car:
         glass = table[M, 3] < 255
         # shadows: how much of the sky each corner sees, in what is not glass
         solid = ~glass
-        if "CAR_COUNT" in os.environ:
-            for m in np.unique(np.stack([G, M], 1), axis=0):
-                n = int(((G == m[0]) & (M == m[1])).sum())
-                if n > 700:
-                    print("  ", PARTS[m[0]], MATS[m[1]], n)
         rolls = (G >= ID["wheel_fl"]) & (G <= ID["wheel_br"])
+        lids, bay = (G == ID["hood"]) | (G == ID["trunk"]), G >= ID["bay_front"]
+        light = np.where(rolls, 1, np.where(bay, 2, 0))  # what shades what: wheels only themselves, a bay is lit as if its lid were off
         q = np.round(np.concatenate([P, N * 40], 2).reshape(-1, 6) * 20).astype(np.int64)
-        u, first, back = np.unique(np.concatenate([q, np.repeat(rolls, 3)[:, None]], 1), axis=0, return_index=True, return_inverse=True)
+        u, first, back = np.unique(np.concatenate([q, np.repeat(light, 3)[:, None]], 1), axis=0, return_index=True, return_inverse=True)
         p, n = P.reshape(-1, 3)[first], N.reshape(-1, 3)[first]
         tree = lambda keep: BVHTree.FromPolygons(P[keep].reshape(-1, 3).tolist(), np.arange(keep.sum() * 3).reshape(-1, 3).tolist())
-        trees = {False: tree(solid), True: tree(solid & rolls)}
+        trees = [tree(solid), tree(solid & rolls), tree(solid & ~lids)]
         rng = np.random.default_rng(1)
         rays = rng.normal(size=(20, 3))
         rays /= np.linalg.norm(rays, axis=1)[:, None]
         ao = np.ones(len(u))
         for i in range(len(u)):
             nn = n[i]
-            t = trees[bool(u[i, 6])]
+            t = trees[u[i, 6]]
             o = Vector(p[i] + nn * 0.12)
             seen = 0.0
             for r in rays:

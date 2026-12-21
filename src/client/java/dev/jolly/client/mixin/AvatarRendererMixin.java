@@ -29,6 +29,7 @@ public class AvatarRendererMixin {
 		data.right.clear();
 		data.phoneOut = false;
 		data.elytra = net.minecraft.world.item.ItemStack.EMPTY;
+		data.leftHand = data.rightHand = null;
 		if (!(entity instanceof Player player)) return;
 		data.elytra = dev.jolly.feature.BackElytra.get(player).copy();
 		Pockets.Contents pockets = Pockets.get(player);
@@ -39,6 +40,15 @@ public class AvatarRendererMixin {
 		data.time = player.tickCount + partialTicks;
 		if (data.phoneOut) {
 			state.rightHandItemState.clear(); // the phone replaces whatever is in the main hand
+		}
+		if (dev.jolly.client.render.DriverArms.driving(player) && player.getVehicle() instanceof dev.jolly.entity.Car car) {
+			float steer = net.minecraft.util.Mth.lerp(partialTicks, car.steerO, car.steer);
+			data.leftHand = dev.jolly.client.render.DriverArms.hand(car.kind(), steer, -1);
+			state.leftHandItemState.clear();
+			if (!data.phoneOut) { // one hand on the wheel is enough for a phone call
+				data.rightHand = dev.jolly.client.render.DriverArms.hand(car.kind(), steer, 1);
+				state.rightHandItemState.clear();
+			}
 		}
 	}
 }

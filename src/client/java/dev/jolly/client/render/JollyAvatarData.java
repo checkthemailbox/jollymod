@@ -13,6 +13,8 @@ public final class JollyAvatarData {
 	public final ItemStackRenderState right = new ItemStackRenderState();
 	public boolean phoneOut;
 	public float time;
+	/** Where the left and the right hand are on the steering wheel (see DriverArms), or null when not driving. */
+	public org.joml.Vector3f leftHand, rightHand;
 	public ItemStack elytra = ItemStack.EMPTY;
 
 	/** What a player has on the back: the elytra from the extra slot, or else what is in the chest slot. */

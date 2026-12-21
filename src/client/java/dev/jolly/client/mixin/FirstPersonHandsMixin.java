@@ -24,6 +24,11 @@ public abstract class FirstPersonHandsMixin {
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
 	private void jolly$holdPhone(float partialTicks, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState playerState,
 		FirstPersonHandsAndItemsRenderState state, CallbackInfo ci) {
+		var player = Minecraft.getInstance().player;
+		if (player != null && dev.jolly.client.render.DriverArms.firstPerson(player)) { // they are on the steering wheel (see DriverArms)
+			ci.cancel();
+			return;
+		}
 		if (!(Minecraft.getInstance().gui.screen() instanceof PhoneScreen)) return;
 		ci.cancel();
 		if (playerState.avatarRenderState == null || playerState.avatarRenderState.isInvisible) return;

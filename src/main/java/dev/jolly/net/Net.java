@@ -276,11 +276,11 @@ public final class Net {
 	}
 
 	/** The driver's game felt a crash: how much speed the car lost, which way it was going, and the car it hit (-1: none). */
-	public record CarCrashC2S(int car, float impact, float dirX, float dirZ, int victim) implements CustomPacketPayload {
+	public record CarCrashC2S(int car, float impact, float dirX, float dirZ, float hitX, float hitZ, int victim) implements CustomPacketPayload {
 		public static final Type<CarCrashC2S> TYPE = t("car_crash");
 		public static final StreamCodec<ByteBuf, CarCrashC2S> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, CarCrashC2S::car, ByteBufCodecs.FLOAT, CarCrashC2S::impact, ByteBufCodecs.FLOAT, CarCrashC2S::dirX,
-			ByteBufCodecs.FLOAT, CarCrashC2S::dirZ, ByteBufCodecs.VAR_INT, CarCrashC2S::victim, CarCrashC2S::new);
+			ByteBufCodecs.FLOAT, CarCrashC2S::dirZ, ByteBufCodecs.FLOAT, CarCrashC2S::hitX, ByteBufCodecs.FLOAT, CarCrashC2S::hitZ, ByteBufCodecs.VAR_INT, CarCrashC2S::victim, CarCrashC2S::new);
 		@Override public Type<CarCrashC2S> type() { return TYPE; }
 	}
 

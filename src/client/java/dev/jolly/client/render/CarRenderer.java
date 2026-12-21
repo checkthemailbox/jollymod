@@ -21,7 +21,7 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 
 	/**
 	 * How to pose and show it: wheel spin (radians), front wheel angle (degrees), the gear (for the lever), the parts that
-	 * broke off (bits of Car.PARTS, hidden) and, for a flying part, the only part to draw (-1: the whole car).
+	 * broke off or hang loose (see Car.lost) and, for a flying part, the only part to draw (-1: the whole car).
 	 */
 	public record Wheels(float spin, float steer, int gear, int lost, int only) {
 		public static final Wheels STILL = new Wheels(0, 0, Car.NEUTRAL, 0, -1);
@@ -43,6 +43,8 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		Car.Kind kind = Car.Kind.values()[0];
 		float yaw, spin, steer, roll, hurt, tumbleX, tumbleY;
 		int hurtDir, gear, lost, only = -1;
+		/** You, when you drive it and look out of your own eyes: then your arms are drawn on the steering wheel. */
+		net.minecraft.client.player.LocalPlayer driver;
 	}
 
 	public CarRenderer(EntityRendererProvider.Context ctx) {
@@ -68,6 +70,7 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		state.gear = car.gear();
 		state.lost = car.lost();
 		state.only = car.debrisPart;
+		state.driver = car.getControllingPassenger() instanceof net.minecraft.client.player.LocalPlayer p && DriverArms.firstPerson(p) ? p : null;
 		if (car.debrisPart >= 0) {
 			float[] t = dev.jolly.client.CarDebris.tumble(car, partialTicks);
 			state.tumbleX = t[0];
@@ -87,10 +90,12 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		if (state.hurt > 0) pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(state.hurt) * state.hurt * 0.4F * state.hurtDir)); // wobbles when hit, like a boat
 		pose.rotate(Axis.ZP.rotationDegrees(-state.roll));
 		if (state.only >= 0) {
-			pose.rotate(Axis.XP.rotationDegrees(state.tumbleX));
+			pose.translate(0, Car.isWheel(state.only) ? 0.16F : 0.08F, 0); // it lies on the ground, not in it
 			pose.rotate(Axis.YP.rotationDegrees(state.tumbleY));
+			pose.rotate((dev.jolly.client.CarDebris.onSide(state.only) ? Axis.ZP : Axis.XP).rotationDegrees(state.tumbleX));
 		}
 		submit(CarMesh.of(state.kind, state.distanceToCameraSq > NEAR), pose, collector, new Wheels(state.spin, state.steer, state.gear, state.lost, state.only), state.lightCoords, true);
+		if (state.driver != null) DriverArms.submit(state.driver, state.kind, state.steer, pose, collector, state.lightCoords);
 		pose.popPose();
 		super.submit(state, pose, collector, camera);
 	}

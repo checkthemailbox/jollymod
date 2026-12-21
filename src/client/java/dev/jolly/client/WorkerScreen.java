@@ -57,9 +57,9 @@ public class WorkerScreen extends Screen {
 			Net.CarEntry e = cars.get(i);
 			Car.Kind kind = Car.Kind.byName(e.kind());
 			int damage = Math.round(e.wear() * 100);
-			int broken = Integer.bitCount(e.lost());
+			int broken = Integer.bitCount(e.lost() & Car.GONE), bent = Integer.bitCount(e.lost() >> Car.PARTS.length);
 			String label = Component.translatable("item.jollymod." + kind.id).getString() + ": " + damage + "% damage"
-				+ (broken > 0 ? ", " + broken + (broken == 1 ? " part" : " parts") + " off" : "");
+				+ (broken > 0 ? ", " + broken + (broken == 1 ? " part" : " parts") + " off" : "") + (bent > 0 ? ", " + bent + " bent" : "");
 			boolean fine = e.wear() <= 0 && e.lost() == 0;
 			Button b = Button.builder(Component.literal(fine ? label + " ✔" : label), x2 -> act(Net.REPAIR, e.id())).bounds(x + 8, y + i * ROW, w - 16, 20).build();
 			b.active = !fine && data.busy().isEmpty();

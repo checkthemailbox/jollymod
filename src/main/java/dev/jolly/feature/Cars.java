@@ -54,11 +54,12 @@ public final class Cars {
 			if (!(player.level() instanceof ServerLevel level) || !(level.getEntity(pkt.car()) instanceof Car car) || car.getControllingPassenger() != player) return;
 			double impact = Math.min(Float.isFinite(pkt.impact()) ? pkt.impact() : 0, car.kind().maxSpeed * 1.2);
 			net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(pkt.dirX(), 0, pkt.dirZ());
-			if (!(dir.lengthSqr() > 0.01) || !Double.isFinite(dir.x) || !Double.isFinite(dir.z)) return;
+			net.minecraft.world.phys.Vec3 hit = new net.minecraft.world.phys.Vec3(pkt.hitX(), 0, pkt.hitZ());
+			if (!(dir.lengthSqr() > 0.01) || !Double.isFinite(dir.x) || !Double.isFinite(dir.z) || !(hit.lengthSqr() < 9)) return;
 			dir = dir.normalize();
-			car.crash(level, impact, dir);
+			car.crash(level, impact, dir, hit);
 			if (pkt.victim() >= 0 && level.getEntity(pkt.victim()) instanceof Car other && other != car && other.distanceToSqr(car) < 8 * 8)
-				other.crash(level, impact * 0.8, dir.reverse());
+				other.crash(level, impact * 0.8, dir.reverse(), hit.add(car.position()).subtract(other.position()));
 		});
 		// a button in a gas station attendant's or a mechanic's screen
 		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.jolly.net.Net.WorkerC2S.TYPE, (pkt, ctx) -> {

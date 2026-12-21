@@ -70,11 +70,16 @@ public final class CarDebris {
 		p.velocity = forward.scale(car.clientSpeed * 0.6).add(out.scale(0.15 + r.nextFloat() * 0.2 + speed * 0.2)).add(r.nextGaussian() * 0.05, heave, r.nextGaussian() * 0.05);
 		p.spinX = (r.nextFloat() - 0.5F) * 50;
 		p.spinY = (r.nextFloat() - 0.5F) * 40;
-		if (part >= Car.WHEEL_FL) p.spinX *= 0.3F;
+		if (Car.isWheel(part)) p.spinX *= 0.3F;
 		PIECES.put(copy, p);
 	}
 
-	/** The renderer's tumble for a flying part: degrees about x and y. */
+	/** Wheels and doors stand upright on the car: they tumble sideways, until they lie down. */
+	public static boolean onSide(int part) {
+		return Car.isWheel(part) || part == Car.DOOR_L || part == Car.DOOR_R;
+	}
+
+	/** The renderer's tumble for a flying part: degrees about x (or z, see onSide) and y. */
 	public static float[] tumble(Car car, float partialTicks) {
 		Piece p = PIECES.get(car);
 		return p == null ? new float[2] : new float[] {Mth.lerp(partialTicks, p.tumbleXO, p.tumbleX), Mth.lerp(partialTicks, p.tumbleYO, p.tumbleY)};
@@ -99,8 +104,8 @@ public final class CarDebris {
 				p.velocity = new Vec3(p.velocity.x * 0.6, Math.abs(p.velocity.y) > 0.15 ? -p.velocity.y * 0.35 : 0, p.velocity.z * 0.6);
 				p.spinX *= 0.5F;
 				p.spinY *= 0.5F;
-				// it comes to rest lying flat (or on its side, for a wheel)
-				float rest = car.debrisPart >= Car.WHEEL_FL ? 90 : 0;
+				// it comes to rest lying flat (or on its side, for a wheel or a door)
+				float rest = onSide(car.debrisPart) ? 90 : 0;
 				if (Math.abs(p.spinX) < 2) p.tumbleX += (Math.round((p.tumbleX - rest) / 180F) * 180F + rest - p.tumbleX) * 0.3F;
 			}
 			if (car.horizontalCollision) p.velocity = new Vec3(-p.velocity.x * 0.3, p.velocity.y, -p.velocity.z * 0.3);

@@ -56,8 +56,9 @@ import java.util.function.Function;
  * which slows the car and lets the back slide out for
  * a drift, and the scroll wheel shifts the manual gearbox: R, N and 1 to 5, each gear with its own top speed.
  * <p>
- * It runs on fuel (coal, or a fill-up at a gas station), and it can crash: hitting something hard wears it, breaks parts
- * off (bumpers, mirrors, glass, the wing, at worst a wheel), which fly away and stay missing until a mechanic fixes it.
+ * It runs on fuel (coal, or a fill-up at a gas station), and it can crash: hitting something hard wears it and damages the
+ * parts near where it was hit. A damaged part first bends and hangs loose, then breaks off and flies away, and it stays like
+ * that until a mechanic fixes it. Bent wheels pull the car to their side, and a worn engine is weaker.
  * The first player to drive it, or the one who placed it, owns it ({@link CarRecords} remembers where it is for the mechanic).
  */
 public class Car extends VehicleEntity {
@@ -82,10 +83,15 @@ public class Car extends VehicleEntity {
 
 	/**
 	 * The parts that can break off, by the bone they are on in the model (build_cars.py): bumpers with the lights, mirrors,
-	 * all the glass, the car's "trim" (its wing, scoop or star) and the wheels.
+	 * all the glass, the car's "trim" (its wing or star), the wheels, the hood, the trunk lid and the front doors.
 	 */
-	public static final String[] PARTS = {"front", "rear", "mirror_l", "mirror_r", "glass", "trim", "wheel_fl", "wheel_fr", "wheel_bl", "wheel_br"};
-	public static final int FRONT = 0, REAR = 1, MIRROR_L = 2, MIRROR_R = 3, GLASS = 4, TRIM = 5, WHEEL_FL = 6, WHEEL_FR = 7, WHEEL_BL = 8, WHEEL_BR = 9;
+	public static final String[] PARTS = {"front", "rear", "mirror_l", "mirror_r", "glass", "trim", "wheel_fl", "wheel_fr", "wheel_bl", "wheel_br", "hood", "trunk", "door_l", "door_r"};
+	public static final int FRONT = 0, REAR = 1, MIRROR_L = 2, MIRROR_R = 3, GLASS = 4, TRIM = 5, WHEEL_FL = 6, WHEEL_FR = 7, WHEEL_BL = 8, WHEEL_BR = 9, HOOD = 10, TRUNK = 11, DOOR_L = 12, DOOR_R = 13;
+	/** The bits of {@link #lost()} for parts that are gone. The same bits, shifted by as many as there are parts, are for bent and loose ones. */
+	public static final int GONE = (1 << PARTS.length) - 1;
+	/** Where each part is (blocks to the left and forwards of the middle) and how easily it breaks. */
+	private static final double[][] PLACE = {{0, 2.3, 1.2}, {0, -2.3, 1.2}, {1, 0.8, 1.3}, {-1, 0.8, 1.3}, {0, 0.3, 0.8}, {0, -2, 0.9}, {0.85, 1.4, 0.6}, {-0.85, 1.4, 0.6},
+		{0.85, -1.4, 0.6}, {-0.85, -1.4, 0.6}, {0, 1.6, 1.2}, {0, -1.9, 1.2}, {0.95, 0.2, 1}, {-0.95, 0.2, 1}};
 	private static final int WHEELS = 0b1111 << WHEEL_FL;
 
 	/** How fast and rare a car is: the engine its recipe needs and its item's rarity. */
@@ -189,10 +195,11 @@ public class Car extends VehicleEntity {
 	/** Client only: a part broke off this car; the client throws a copy of it (set by the client). */
 	public static BiConsumer<Car, Integer> clientDebris = (c, part) -> {};
 	/** Client only: the driver's game felt a crash and tells the server (set by the client). */
-	public static Crash clientCrash = (car, impact, dir, victim) -> {};
+	public static Crash clientCrash = (car, impact, dir, hit, victim) -> {};
 
 	public interface Crash {
-		void report(Car car, double impact, Vec3 direction, @Nullable Car victim);
+		/** hit: where it touched, from the middle of the car. */
+		void report(Car car, double impact, Vec3 direction, Vec3 hit, @Nullable Car victim);
 	}
 
 	/** Degrees the car turned this tick: passengers turn with it. */
@@ -233,6 +240,8 @@ public class Car extends VehicleEntity {
 	private @Nullable UUID owner;
 	private int copy;
 	private boolean checked, emptyTold, leaving;
+	/** Server: how damaged each part is (it bends at 0.4 and breaks off at 1). Only the bent and lost ones are saved. */
+	private final float[] damage = new float[PARTS.length];
 
 	public Car(EntityType<? extends Car> type, Level level) {
 		super(type, level);
@@ -277,13 +286,34 @@ public class Car extends VehicleEntity {
 		entityData.set(WEAR, Mth.clamp(wear, 0, 1));
 	}
 
-	/** Bits of {@link #PARTS} that broke off. */
+	/** Bits of {@link #PARTS} that broke off ({@link #GONE}), and above them those that are bent and loose. */
 	public int lost() {
 		return entityData.get(LOST);
 	}
 
 	public void setLost(int lost) {
 		entityData.set(LOST, lost);
+		if (lost == 0) java.util.Arrays.fill(damage, 0);
+	}
+
+	public static boolean gone(int lost, int part) {
+		return (lost & 1 << part) != 0;
+	}
+
+	public static boolean loose(int lost, int part) {
+		return (lost & 1 << part + PARTS.length) != 0;
+	}
+
+	public static boolean isWheel(int part) {
+		return part >= WHEEL_FL && part <= WHEEL_BR;
+	}
+
+	/** lost with one more part broken off, and what is mounted on it: a door's mirror, the wing on the trunk. */
+	private int breakOff(int lost, int part) {
+		lost = lost & ~(1 << part + PARTS.length) | 1 << part;
+		if (part == DOOR_L) return breakOff(lost, MIRROR_L);
+		if (part == DOOR_R) return breakOff(lost, MIRROR_R);
+		return part == TRUNK && kind().trim && kind() != Kind.MAYBACH ? breakOff(lost, TRIM) : lost;
 	}
 
 	/** In the mechanic's hands: nobody can get in. */
@@ -610,6 +640,13 @@ public class Car extends VehicleEntity {
 			Entity driver = getControllingPassenger();
 			for (BlockPos pos : breakableIn(getBoundingBox().inflate(0.25, 0, 0.25).expandTowards(flat))) server.destroyBlock(pos, true, driver);
 		}
+		if (speed > 0.55 && speed < 5 && random.nextInt(80) == 0) // at speed the wind tears off what hangs loose
+			for (int part : new int[] {HOOD, TRUNK, DOOR_L, DOOR_R, FRONT, REAR}) if (loose(lost(), part)) {
+				setLost(breakOff(lost(), part));
+				server.playSound(null, getX(), getY(), getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, 0.6F, 1.1F);
+				record();
+				break;
+			}
 		if (getControllingPassenger() instanceof Player driver && !locked()) {
 			if (fuel > 0 && !wrecked()) {
 				Kind k = kind();
@@ -644,7 +681,9 @@ public class Car extends VehicleEntity {
 		if (handbrakeTap > 0) handbrakeTap--;
 		boolean water = isInWater();
 		int gear = gear();
-		double top = k.gearTop(gear);
+		double health = 1 - 0.4 * Mth.clamp((wear() - 0.3) / 0.7, 0, 1); // a worn engine is weaker
+		double top = k.gearTop(gear) * health, accel = k.accel * health;
+		int lost = lost(), bent = Integer.bitCount(lost >> PARTS.length & WHEELS);
 		boolean power = fuel() > 0 && !wrecked() && !locked();
 
 		airTicks = onGround() ? 0 : airTicks + 1;
@@ -656,7 +695,7 @@ public class Car extends VehicleEntity {
 			if (in.forward() && !in.backward() && power && gear != NEUTRAL) {
 				double dir = gear > 0 ? 1 : -1, along = speed * dir;
 				if (along < 0) along = Math.min(0, along + k.accel * 3); // still rolling the other way: that stops it first
-				else if (along < top) along = Math.min(top, along + k.accel * (gear > 0 ? GEAR_PULL[gear - 1] : 1) * Math.max(0.15, 1 - (along / top) * (along / top)));
+				else if (along < top) along = Math.min(top, along + accel * (gear > 0 ? GEAR_PULL[gear - 1] : 1) * Math.max(0.15, 1 - (along / top) * (along / top)));
 				speed = along * dir;
 			} else if (in.backward() && !in.forward()) {
 				speed = speed > 0 ? Math.max(0, speed - k.accel * 3) : Math.min(0, speed + k.accel * 3); // brakes
@@ -678,7 +717,9 @@ public class Car extends VehicleEntity {
 				double highSpeed = 1 / (1 + Math.abs(speed) * 0.5);
 				deltaYaw = (float) (-steer * k.turn * rolling * highSpeed * (handbrake ? 1.6 : 1) * Math.signum(speed));
 			}
-			slide *= 1 - (handbrake ? DRIFT_GRIP : k.grip);
+			for (int part = WHEEL_FL; part <= WHEEL_BR; part++) // a bent wheel pulls the car to its side
+				if (loose(lost, part)) deltaYaw -= (float) (Math.signum(PLACE[part][0]) * (part <= WHEEL_FR ? 0.5 : 0.2) * Mth.clamp(speed / 0.3, -1, 1));
+			slide *= 1 - (handbrake ? DRIFT_GRIP : k.grip * (1 - 0.1 * bent));
 		} else {
 			speed *= 0.995; // in the air: keep going, no grip to steer with
 			slide *= 0.995;
@@ -720,10 +761,29 @@ public class Car extends VehicleEntity {
 			if (impact > 0.25 && crashCooldown == 0 && level().isClientSide()) {
 				crashCooldown = 10;
 				Vec3 dir = new Vec3(motion.x, 0, motion.z).normalize();
-				clientCrash.report(this, impact, dir, carAhead(dir));
+				Car victim = carAhead(dir);
+				clientCrash.report(this, impact, dir, touching(dir, victim), victim);
 			}
 		}
 		wasFast = hit > 0.45;
+	}
+
+	/** The middle of what it touches in a direction, from the middle of the car: a wall's edge at one corner, or all of its front. */
+	private Vec3 touching(Vec3 dir, @Nullable Car victim) {
+		AABB box = getBoundingBox().move(dir.scale(0.15));
+		box = box.setMinY(box.minY + 0.05);
+		Vec3 sum = Vec3.ZERO;
+		double weight = 0;
+		List<AABB> all = new ArrayList<>();
+		if (victim != null) all.add(victim.getBoundingBox());
+		else for (var shape : level().getBlockCollisions(this, box)) all.addAll(shape.toAabbs());
+		for (AABB one : all) if (one.intersects(box)) {
+			AABB both = one.intersect(box);
+			double size = both.getXsize() * both.getYsize() * both.getZsize();
+			sum = sum.add(both.getCenter().scale(size));
+			weight += size;
+		}
+		return weight < 1e-6 ? dir : sum.scale(1 / weight).subtract(position());
 	}
 
 	/** The car it just ran into, if it was one. */
@@ -735,35 +795,29 @@ public class Car extends VehicleEntity {
 
 	/**
 	 * Server: a crash. impact: how much speed it lost (blocks per tick); from: the way the hit came from, in the world
-	 * (towards the other thing). Wears the car, breaks parts off on that side (more the harder it was), hurts whoever is
-	 * inside a little on a hard one.
+	 * (towards the other thing); hit: where it touched, from the middle of the car. Wears the car, bends and breaks off the
+	 * parts around there (farther around the harder it was), hurts whoever is inside a little on a hard one.
 	 */
-	public void crash(ServerLevel level, double impact, Vec3 from) {
+	public void crash(ServerLevel level, double impact, Vec3 from, Vec3 hit) {
 		if (locked() || impact < 0.25) return;
 		float yaw = getYRot() * Mth.DEG_TO_RAD;
 		Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), left = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
-		double f = from.dot(forward), s = from.dot(left);
+		// the box that hits things is square and the body longer than wide, so what touches the box is stretched onto the body
+		double half = getBbWidth() / 2, f = Mth.clamp(hit.dot(forward) / half, -1, 1) * 2.3, s = Mth.clamp(hit.dot(left) / half, -1, 1) * 0.95;
 		boolean wasWrecked = wrecked();
 		setWear(wear() + (float) Math.max(0, (impact - 0.2) * 0.45));
-		int[] order;
-		if (Math.abs(f) >= Math.abs(s)) {
-			order = f > 0 ? new int[] {FRONT, MIRROR_L, MIRROR_R, TRIM, GLASS, WHEEL_FL, WHEEL_FR}
-				: new int[] {REAR, TRIM, GLASS, MIRROR_L, MIRROR_R, WHEEL_BL, WHEEL_BR};
-		} else {
-			order = s > 0 ? new int[] {MIRROR_L, GLASS, FRONT, REAR, WHEEL_FL, WHEEL_BL}
-				: new int[] {MIRROR_R, GLASS, FRONT, REAR, WHEEL_FR, WHEEL_BR};
-		}
-		int breaks = impact < 0.35 ? 0 : impact < 0.6 ? 1 : impact < 1.0 ? 2 : impact < 1.5 ? 3 : 5;
 		int lost = lost(), before = lost;
-		for (int part : order) {
-			if (breaks <= 0) break;
-			if ((lost & 1 << part) != 0 || part == TRIM && !kind().trim) continue;
-			if (part == GLASS && impact < 0.6 || part >= WHEEL_FL && impact < 1.3) continue; // glass and wheels take a hard hit
-			if (random.nextFloat() < 0.25F) continue; // not every part every time
-			lost |= 1 << part;
-			breaks--;
+		double reach = 0.8 + impact * 0.7;
+		for (int part = 0; part < PARTS.length; part++) {
+			if (gone(lost, part) || part == TRIM && !kind().trim) continue;
+			double[] at = PLACE[part];
+			double ds = s - at[0], df = f - (part == TRIM && kind() == Kind.MAYBACH ? 2.3 : at[1]); // the Maybach's trim is the star on its nose
+			if (loose(lost, part)) damage[part] = Math.max(damage[part], 0.4F);
+			damage[part] += (float) ((impact - 0.2) * 1.6 * at[2] * Math.exp(-(ds * ds + df * df) / (reach * reach)) * (0.85 + random.nextFloat() * 0.3));
+			if (damage[part] >= 1) lost = breakOff(lost, part);
+			else if (damage[part] >= 0.4 && part != GLASS) lost |= 1 << part + PARTS.length;
 		}
-		setLost(lost);
+		if (lost != before) setLost(lost);
 		float loud = (float) Mth.clamp(impact, 0.4, 1.5);
 		level.playSound(null, getX(), getY(), getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, loud, 0.75F);
 		if (impact > 0.8) level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, loud * 0.6F, 0.6F);
@@ -811,9 +865,12 @@ public class Car extends VehicleEntity {
 		steerO = steer;
 		rollO = roll;
 		wheelSpin += (float) (speed / WHEEL_RADIUS);
-		steer += (Mth.clamp(-turned * 6, -30, 30) - steer) * 0.4F;
-		roll += ((float) Mth.clamp(slide * 12, -6, 6) - roll) * 0.3F;
 		Input in = getControllingPassenger() instanceof Player p ? clientInput.apply(p) : Input.EMPTY; // only the local driver's keys are known
+		int keys = (in.left() ? 1 : 0) - (in.right() ? 1 : 0);
+		// the wheels and the steering wheel follow the driver's keys, also when it stands still; for others, how it turns
+		float lock = keys != 0 ? keys * 30 / (1 + (float) Math.abs(speed) * 0.5F) : Mth.clamp(-turned * (speed < 0 ? -6 : 6), -30, 30);
+		steer += (lock - steer) * 0.4F;
+		roll += ((float) Mth.clamp(slide * 12, -6, 6) - roll) * 0.3F;
 		clientThrottle = in.forward() || Math.abs(speed) - Math.abs(clientSpeed) > 0.002;
 		clientSpeed = (float) speed;
 		clientSliding = onGround() && Math.abs(slide) > 0.12;

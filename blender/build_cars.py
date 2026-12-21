@@ -108,7 +108,7 @@ class Build:
         self.c0 = s["screen"][0]
         self.belt = at_y(lambda x, y, z: outline(fillet(s["lower"]))(z, y), self.c0)
         self.shell = c.shell = Skin(self.f, (0, 0, zf - 2), (s["hw"] + 3, 31, zb + 2), 0.9, self.paint, keep=0.5, sharp="wedge" in s)
-        self.holes = []
+        self.holes, self.door = [], None
         self.trims()
         self.windows()
 
@@ -214,7 +214,7 @@ class Build:
         x = self.on(z, y)
         if flush:
             self.shell.region(fillet([(z - 1.6, y - 0.35, 0.3), (z + 1.6, y - 0.35, 0.3), (z + 1.6, y + 0.35, 0.3), (z - 1.6, y + 0.35, 0.3)], 3), "x", side, GAP, 0.25)
-        self.c.add(box((x - 0.35, y - 0.22, z - 1.4), (x + (0.05 if flush else 0.35), y + 0.22, z + 1.4), 0.12), self.paint if m is None else m, "body", mirror=True)
+        self.c.add(box((x - 0.35, y - 0.22, z - 1.4), (x + (0.05 if flush else 0.35), y + 0.22, z + 1.4), 0.12), self.paint if m is None else m, "door_r" if z < self.s["door"][1] + 1 else "body", mirror=True)
 
     def tip(self, x, y, r, m=CHROME, out=0.9, squash=1.0, z=None, mirror=True):
         """An exhaust: a hollow pipe out of the tail."""
@@ -266,6 +266,107 @@ class Build:
             c.add(bar((-w, 4.0, min(z, z + sign * 1.2)), (w, 5.8, max(z, z + sign * 1.2)), 0.3), STEEL, "body")  # the crash bar
             if part == "front":
                 c.add(bar((-w + 2, 3, z - 0.4), (w - 2, 8, z), 0.1), mat("#3b3e45", 0.2), "body")  # the radiator
+
+    def panels(self):
+        """The hood, the trunk lid and the front doors as parts that can come off, and what is behind them."""
+        sh, c, s = self.shell, self.c, self.s
+        for part, bay, hinge in (("hood", "bay_front", 1), ("trunk", "bay_back", 0)):
+            z0, z1, rim = s[part][:3]
+            wide = line(sorted((z, x) for x, z in rim))
+            edge = [(float(wide(z)), float(z)) for z in np.linspace(z0, z1, 7)]
+            poly = [(0, z0)] + edge + [(0, z1)]
+            low = min(at_y(self.f, z, x) for x, z in poly) - 1.5
+            up = lambda p, n: n.y > -0.3 and p.y > low and p.y > at_y(self.f, p.z, p.x) - 1.3  # not the nose, the tail or a fender below the edge
+            for q in ((poly[:2], poly[-2:]) if len(s[part]) < 4 else (poly,)):  # most cars have the lines along the sides already
+                sh.seam(q, "y", up, GAP, 0.18)
+            for fc in sh.cut([(-1, z0)] + edge + [(-1, z1)], "y", up):
+                fc[sh.g] = k.ID[part] + 1
+            z = s[part][hinge]
+            c.pivot[part] = (0, at_y(self.f, z), z)
+            self.bay(part, bay, [(x, z0) for x in np.linspace(0, edge[0][0], 4)[:-1]] + edge + [(x, z1) for x in np.linspace(edge[-1][0], 0, 4)[1:]], z0, z1)
+        c.pivot["front"], c.pivot["rear"] = (s["hw"] - 2, 8, c.nose), (-s["hw"] + 2, 8, c.tail)
+        poly = self.doorway()
+        for fc in sh.cut(poly, "x", lambda p, n: p.x > 6 and n.x > (0.35 if p.y > self.belt + 1 else -0.3) and p.x > self.on(p.z, p.y) - 1.2):  # not the windscreen next to it
+            fc[sh.g] = k.ID["door_r"] + 1
+        z, y = self.door[1]
+        c.pivot["door_r"], c.pivot["door_l"] = (self.on(z, y), y, z), (-self.on(z, y), y, z)
+
+    def doorway(self, low=0):
+        """The outline of a front door: its gap in the side, then up and over its window. low: nothing below that."""
+        w = fillet(self.s["windows"][0], 4)
+        zs, (z0, y0) = [p[0] for p in w], min(w)
+
+        def over(z):
+            ys = [p[1] + (q[1] - p[1]) * (z - p[0]) / (q[0] - p[0]) for p, q in zip(w, w[1:] + w[:1]) if min(p[0], q[0]) <= z <= max(p[0], q[0]) and p[0] != q[0]]
+            return max(ys)
+        back = self.door[-1][0]
+        chain = [(float(z), over(float(np.clip(z, z0 + 0.01, max(zs) - 0.01))) + 0.9) for z in np.linspace(back, z0, 9)]
+        return [(z, max(y, low)) for z, y in self.door] + chain + [(z0 - 0.9, y0 + 0.2)]
+
+    def bay(self, part, group, rim, z0, z1):
+        """What is under a lid: an open box down from its edge, narrower between the wheels, with an engine, or a carpet."""
+        s, c, r = self.s, self.c, self.s["r"]
+        inn = min(self.ix - 0.8, max(x for x, z in rim))
+        engine = s["engine"] == part
+        rings = [[(x, at_y(self.f, z, x) - d, z) for x, z in rim] for d in (0.1, 0.9)]
+        ledge = min(min(p[1] for p in rings[1]), 2 * r + 2.2)
+        floor = 4.2 if engine else max(4.2, ledge - 7)
+        rings.append([(x, min(y, ledge), z) for x, y, z in rings[1]])
+        rings.append([(min(x, inn), ledge, z) for x, z in rim])
+        rings.append([(min(x, inn), floor, z) for x, z in rim])
+        n = len(rim)
+        v = rings[0] + c.tucked([p for q in rings[1:] for p in q], 0.6)
+        f = [(a * n + i, a * n + i + 1, a * n + n + i + 1, a * n + n + i) for a in range(4) for i in range(n - 1)] + [tuple(range(4 * n, 5 * n))]
+        P, N = k.smooth(v, f, 20)
+        middle = np.array([0, ledge + 6, (z0 + z1) / 2])
+        turn = np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), middle - P.mean(1)) < 0
+        P[turn] = P[turn][:, ::-1]
+        N[turn] = -N[turn][:, ::-1]
+        c.put(P, N, np.full(len(P), mat("#2b2d32", 0.1) if engine else mat("#3a3c42")), np.full(len(P), k.ID[group]), True)
+        put = lambda sh, m, mirror=False: c.add(sh, m, group, mirror=mirror)
+        roof = min(p[1] for p in rings[1]) - 0.5
+        mid, half = (z0 + z1) / 2, (z1 - z0) / 2 - 1
+        if engine:
+            h, w = roof - 1.6, min(3.0, inn - 3)
+            L = min(half - 0.8, 7.5)
+            put(box((-w, floor, mid - L), (w, h - 1.2, mid + L), 0.5), STEEL)  # the block
+            cover = mat(s["paint"] if s["paint"] not in ("#111215", "#15161b", "#eff1f3", "#f3f3f0") else "#c4121b", 0.6)
+            put(moved(box((-1.3, -0.7, -L + 0.4), (1.3, 0.8, L - 0.4), 0.4), (w - 0.6, h - 0.9, mid), rz=-0.35), cover, True)
+            put(box((-1.1, h - 1.2, mid - L + 0.8), (1.1, h + 0.5, mid + L - 0.8), 0.4), mat("#1b1c20", 0.5))  # the intake
+            for i in range(4):
+                z = mid - L + 1.6 + i * (2 * L - 3.2) / 3
+                put(tube([(0.9, h, z), (w * 0.6, h + 0.5, z), (w + 0.3, h - 0.4, z)], 0.36, 7), CHROME, True)
+                put(tube([(w - 0.3, h - 2.0, z), (w + 1.0, h - 2.8, z), (w + 1.3, h - 4.5, z + 0.4)], 0.34, 6), mat("#8a6a4c", 0.5), True)
+            put(tube([(-inn + 0.2, roof - 0.3, mid + L * 0.6), (inn - 0.2, roof - 0.3, mid + L * 0.6)], 0.32, 8), mat("#c9ccd2", 0.8))  # the strut brace
+            x = inn - 1.6
+            put(box((x - 1.3, h - 3.4, mid - half + 0.6), (x + 1.3, h - 0.8, mid - half + 3.6), 0.2), mat("#17181b", 0.3))  # the battery
+            put(box((x - 0.9, h - 0.9, mid - half + 1.0), (x - 0.4, h - 0.5, mid - half + 1.5), 0.05), mat("#d22a22"))
+            put(box((-x - 1.0, h - 3.2, mid - half + 0.8), (-x + 1.0, h - 1.2, mid - half + 2.8), 0.4), mat("#e9e4cf", 0.3))  # coolant
+            put(box((-x - 0.45, h - 1.25, mid - half + 1.35), (-x + 0.45, h - 0.85, mid - half + 2.25), 0.15), mat("#2468c8", 0.3))
+        else:
+            put(box((-inn + 0.5, floor, z0 + 0.6), (inn - 0.5, floor + 0.35, z1 - 0.6), 0.15), mat("#1c1d21"))
+
+    def jamb(self):
+        """The painted frame around a doorway, between the outside and the cabin's lining, and the edge of the door in it."""
+        a, b = self.doorway(), self.doorway(self.s["floor"] + 1.2)
+        n = len(a)
+        gw, gplan = line(self.s["gw"]), line(self.s.get("gplan", [(-1, 0), (1, 0)]))
+        glass = lambda z, y: y > self.belt + 0.5 and "wedge" not in self.s  # up there the surface at (z, y) may be the windscreen instead of the side
+        out = [(gw(y) + gplan(z) if glass(z, y) else self.on(z, y), y, z) for z, y in a]
+        inn = [(x - 1 if glass(z, y) or self.wall_x(z, y) < 6 else min(self.wall_x(z, y), x), y, z) for (x, _, _), (z, y) in zip(out, b)]
+        out, inn = self.c.tucked(out, 0.12), self.c.tucked(inn, 0.7)
+        f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        mid = np.array([0, np.mean([p[1] for p in a]), np.mean([p[0] for p in a])])
+        P, N = k.smooth(out + inn, f, 30)
+        to = mid - P.mean(1)
+        to[:, 0] = 0
+        turn = np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), to) < 0
+        P[turn] = P[turn][:, ::-1]
+        N[turn] = -N[turn][:, ::-1]
+        paint = mat(self.s["paint"], 0.4)
+        M = np.where(P[:, :, 1].mean(1) > self.belt + 0.3, BLACK, paint)  # dark around the window, as it shows past the pillar
+        self.c.put(P, N, M, np.full(len(P), k.ID["body"]), True)
+        self.c.put(P[:, ::-1], -N[:, ::-1], M, np.full(len(P), k.ID["door_r"]), True)
 
     def wheels(self):
         s, c = self.s, self.c
@@ -351,6 +452,7 @@ class Build:
     def mirrors(self, z, y, out=2.6, m=None, size=(1.5, 1.0, 1.15), lens=True):
         x = self.on(z, y - 1.2)
         cx = x + out
+        self.c.pivot["mirror_r"], self.c.pivot["mirror_l"] = (x, y - 1.3, z), (-x, y - 1.3, z)
         sk = lambda px, py, pz: np.maximum(rbox(px, py, pz, (0, 0, 0), size, 0.8), pz - size[2] * 0.75)
         s = Skin(sk, (0, -2.5, -2.5), (2.6, 2.5, 2.5), 0.4, self.paint if m is None else m)
         self.c.skin(s, (cx, y, z), "mirror_r", mirror=True)
@@ -463,6 +565,8 @@ class Build:
             for fc in (g for g in r_["geom"] if isinstance(g, k.bmesh.types.BMFace)):
                 fc[li.m], fc[li.flat] = BLACK, 1
         li.bm.normal_update()
+        for fc in li.cut(self.doorway(floor + 1.2), "x", lambda p, n: p.x > 6):
+            fc[li.g] = k.ID["door_r"] + 1
         c.skin(li, group="body")
         c.add((c.tucked(tube(self.rail, 1.0, 8)[0], 0.12), tube(self.rail, 1.0, 8)[1]), head, "body", mirror=True)
         self.li = li
@@ -472,20 +576,20 @@ class Build:
         # armrest, handle, switches, speaker and a line of light on each door
         ay = hip + 3.4
         ax = wall_x(sz - 2, ay)
-        c.add(box((ax - 1.5, ay - 0.5, sz - 7), (ax + 0.6, ay + 0.55, sz + 3), 0.45), self.accent if t.get("arm") else self.main, "body", mirror=True)
-        c.add(box((ax - 1.25, ay + 0.5, sz - 6.4), (ax - 0.2, ay + 0.68, sz - 3.6), 0.08), BLACK, "body", mirror=True)
+        c.add(box((ax - 1.5, ay - 0.5, sz - 7), (ax + 0.6, ay + 0.55, sz + 3), 0.45), self.accent if t.get("arm") else self.main, "door_r", mirror=True)
+        c.add(box((ax - 1.25, ay + 0.5, sz - 6.4), (ax - 0.2, ay + 0.68, sz - 3.6), 0.08), BLACK, "door_r", mirror=True)
         if not k.LOD:
             for i in range(3):
-                c.add(box((ax - 1.05, ay + 0.65, sz - 6.1 + i * 0.8), (ax - 0.45, ay + 0.85, sz - 5.6 + i * 0.8), 0.06), metal, "body", mirror=True)
+                c.add(box((ax - 1.05, ay + 0.65, sz - 6.1 + i * 0.8), (ax - 0.45, ay + 0.85, sz - 5.6 + i * 0.8), 0.06), metal, "door_r", mirror=True)
         hx = wall_x(sz - 5, belt - 2.4)
-        c.add(tube([(hx + 0.2, belt - 2.3, sz - 7), (hx - 0.7, belt - 2.3, sz - 6.6), (hx - 0.7, belt - 2.3, sz - 4.2), (hx + 0.2, belt - 2.3, sz - 3.8)], 0.17, 6), metal, "body", mirror=True)
+        c.add(tube([(hx + 0.2, belt - 2.3, sz - 7), (hx - 0.7, belt - 2.3, sz - 6.6), (hx - 0.7, belt - 2.3, sz - 4.2), (hx + 0.2, belt - 2.3, sz - 3.8)], 0.17, 6), metal, "door_r", mirror=True)
         spx, spz, spy = None, max(d0 + 2.6, sz - 11), hip + 3.4
         spx = wall_x(spz, spy)
-        c.add(([(a + spx - 0.1, b + spy, d + spz) for a, b, d in lathe([(1.5, -0.25), (1.75, 0), (1.5, 0.2), (1.35, 0)], 20)[0]], lathe([(1.5, -0.25), (1.75, 0), (1.5, 0.2), (1.35, 0)], 20)[1]), metal, "body", mirror=True)
-        c.add(([(a + spx - 0.05, b + spy, d + spz) for a, b, d in disc(1.45, 0.3, 18, "x")[0]], disc(1.45, 0.3, 18, "x")[1]), BLACK, "body", mirror=True)
+        c.add(([(a + spx - 0.1, b + spy, d + spz) for a, b, d in lathe([(1.5, -0.25), (1.75, 0), (1.5, 0.2), (1.35, 0)], 20)[0]], lathe([(1.5, -0.25), (1.75, 0), (1.5, 0.2), (1.35, 0)], 20)[1]), metal, "door_r", mirror=True)
+        c.add(([(a + spx - 0.05, b + spy, d + spz) for a, b, d in disc(1.45, 0.3, 18, "x")[0]], disc(1.45, 0.3, 18, "x")[1]), BLACK, "door_r", mirror=True)
         gy = hip + 6.9 if belt - hip > 9 else hip + 6.2
         zs = np.linspace(d0 + 0.6, d1 - 0.6, 7)
-        c.add(tube([(wall_x(z, gy) - 0.02, gy, z) for z in zs], 0.13, 5), self.glow, "body", mirror=True)
+        c.add(tube([(wall_x(z, gy) - 0.02, gy, z) for z in zs], 0.13, 5), self.glow, "door_r", mirror=True)
 
         self.dash(dx, hip, sz)
         self.console(dx, hip, sz)
@@ -817,11 +921,15 @@ class Build:
     def finish(self):
         self.arches()
         self.ends()
+        self.panels()
         P, N, M, G = self.shell.triangles()
         self.c.put(P, N, M, G, True)
+        lid = (G == k.ID["hood"]) | (G == k.ID["trunk"])  # the underside of the lids
+        self.c.put((P - N * 0.3)[lid][:, ::-1], -N[lid][:, ::-1], np.full(lid.sum(), CARBON2), G[lid], True)
         self.wheels()
         self.wipers()
         self.cabin()
+        self.jamb()
 
     def check(self):
         """Every player fits: the corners of each head are under the ceiling."""
@@ -855,6 +963,7 @@ def lamp(b, poly, where, drl=(), dots=(), axis="z", group=None, lens=LENS, light
 
 
 def doors(b, *lines):
+    b.door = lines[0]
     for pts in lines:
         b.shell.seam(pts, "x", side, GAP, 0.2)
 
@@ -1028,7 +1137,7 @@ def trans_am(b):
     f = lambda x, y, z: rmax(outline(fillet([(-19.4, 9, 0), (-19.4, 15.0, 0.8), (-18.4, 16.0, 1.2), (-11.6, 15.4, 1.4), (-10.6, 13, 0.4), (-10.6, 9, 0)]))(z, y), np.abs(x) - 4.2 + 0.05 * (z + 19), 0.7)
     sc = Skin(f, (0, 11, -21), (5, 17, -9), 0.6, b.paint, keep=0.7)
     sc.region(fillet([(0, 13.9), (3.5, 13.9, 0.3), (3.3, 15.3, 0.4), (0, 15.4)], 3), "z", lambda c, n: n.z < -0.4, DARK, 0.6)
-    b.c.skin(sc, group="trim")
+    b.c.skin(sc, group="hood")
     sh.seam([(12.2, -37), (11.8, -28), (12.2, -9.5)], "y", top, GAP, 0.18)
     doors(b, [(-7.4, 13.4), (-8.0, 8), (-7.2, 3), (9.8, 3), (10.8, 8), (10.6, 14)])
     sh.only = b.paint
@@ -1102,7 +1211,8 @@ def cybertruck(b):
         sh.region(big, "x", side, clad, -0.5)
     sh.region([(-15.8, 5.0), (15.8, 5.0), (15.8, 7.4), (-15.8, 7.4)], "x", side, clad, -0.4)
     doors(b, [(-15.4, 7.6), (-16.2, 12), (-15.6, 20.0)], [(-0.4, 7.6), (-0.4, 21.6)], [(15.2, 7.6), (13.4, 12.6), (13.8, 23.2)], [(-44, 12.8), (45, 12.8)])
-    b.c.add(box((b.on(-3, 19) - 0.3, 18.6, -3.6), (b.on(-3, 19) + 0.12, 19.0, -1.6), 0.05), BLACK, "body", mirror=True)
+    b.door = [(-15.6, 20.0), (-16.2, 12), (-15.4, 7.6), (-0.4, 7.6), (-0.4, 21.6)]
+    b.c.add(box((b.on(-3, 19) - 0.3, 18.6, -3.6), (b.on(-3, 19) + 0.12, 19.0, -1.6), 0.05), BLACK, "door_r", mirror=True)
     b.c.add(box((b.on(11, 20.4) - 0.3, 20.2, 9.8), (b.on(11, 20.4) + 0.12, 20.6, 11.8), 0.05), BLACK, "body", mirror=True)
     b.mirrors(-17.4, 20.2, m=clad, size=(1.5, 1.2, 0.9), out=2.4)
     n = 14
@@ -1240,6 +1350,7 @@ def revuelto(b):
 FLARE = (0.35, 2.0, 2.0)
 CARS = {
     "civic_type_r": (civic, dict(
+        hood=(-31.4, -17.0, [(12.0, -34), (11.4, -28), (11.8, -17.5)]), trunk=(30.6, 35.6, [(11.5, 30), (11.0, 36)], True), engine="hood",
         hw=15, axle_f=-21, axle_b=23, r=5.5, ww=4.5, floor=2.5, nose=-31.5, tail=32,
         lower=[(-36, 2, 1), (-37.6, 4.5, 2), (-37.2, 9, 2), (-34.6, 11.8, 3), (-26, 13.4, 10), (-15, 15, 10), (12, 16.2, 30), (30, 17.2, 6), (36.2, 17, 2), (37.4, 15, 1.5), (36.6, 9, 2), (37.4, 6, 1.5), (35.5, 2.2, 1.5)],
         green=[(-19, 13, 0), (-1.5, 24.2, 7), (7, 25.2, 20), (17, 24.6, 14), (29, 18.6, 5), (34.5, 16.6, 1), (34, 10, 0), (-19, 10, 0)],
@@ -1250,6 +1361,7 @@ CARS = {
         paint="#f3f3f0", rim="#1b1c20", cap="#c81e1e", wheel="multi", caliper="#d01818",
         inside=dict(main="#1d1e22", accent="#b3151c", stitch="#e2383c", seat="bucket", pattern="rows", groove="#7d0c12", dash="honey", screens="tablet", glow="#ff3b30", strip="#8f949c", carpet="#9c1218", knob="#d8dbe0", badge="#d01818", wheel="flat", rim="#1a1a1d"))),
     "mustang": (mustang, dict(
+        hood=(-32.9, -13.3, [(12.2, -35), (11.6, -28), (12.0, -13.5)]), trunk=(32.6, 36.2, [(11.8, 32), (11.4, 38)], True), engine="hood",
         hw=15, axle_f=-24, axle_b=20, r=5.5, ww=5, floor=2.5, nose=-33, tail=34,
         lower=[(-36.5, 2.2, 1), (-38.8, 5.4, 2), (-38.8, 10.8, 1.4), (-35.6, 13.0, 3), (-26, 14.2, 12), (-12, 15.4, 12), (10, 16, 30), (28, 17.4, 14), (37.6, 18.4, 1.0), (39.2, 16.6, 1), (37.8, 9, 2), (38.8, 5.4, 1.5), (36.5, 2.2, 1.5)],
         green=[(-15.5, 13, 0), (2.5, 24.2, 8), (9, 25.1, 20), (17.5, 24.6, 16), (35, 17.4, 8), (36, 11, 0), (-15.5, 11, 0)],
@@ -1260,6 +1372,7 @@ CARS = {
         paint="#1673d6", rim="#202125", cap="#c9ccd2", wheel="y5", caliper="#f2c21a",
         inside=dict(main="#1b1c20", accent="#2b2e35", stitch="#4fa3ff", seat="sport", pattern="rows", dash="wide", screens="twin", glow="#2f8dff", strip="#a5abb4", knob="#eef0f2", badge="#d3d7de", wheel="flat"))),
     "trans_am": (trans_am, dict(
+        hood=(-34.4, -8.5, [(12.2, -37), (11.8, -28), (12.2, -9.5)]), trunk=(31.1, 37.4, [(12.2, 31), (12.0, 38)], True), engine="hood",
         hw=15, axle_f=-25, axle_b=19, r=5.5, ww=4.5, floor=2.5, nose=-34.5, tail=35,
         lower=[(-37.5, 2.6, 1.5), (-39.4, 5.2, 1.5), (-40.2, 8.6, 1.0), (-37.6, 10.8, 2), (-28, 12.4, 12), (-8, 13.6, 14), (24, 14.4, 30), (38.2, 14.6, 1.2), (40.2, 13.0, 0.8), (39.6, 7, 1.5), (38, 3.4, 1.5), (34, 2.4, 1.5)],
         green=[(-10.8, 11, 0), (3.0, 23.7, 5), (10, 24.8, 20), (20.5, 24.4, 7), (32, 14.0, 4), (32.5, 9, 0), (-10.8, 9, 0)],
@@ -1271,6 +1384,7 @@ CARS = {
         paint="#111215", rim="#d8a62a", cap="#111215", wheel="snow", caliper="#4a4c52", gloss=0.95,
         inside=dict(main="#6b3f22", accent="#8a5732", stitch="#d9b27a", seat="classic", pattern="flutes", groove="#4a2a15", dash="round", screens="classic", glow="#ffb347", strip="#a9adb4", strip_gloss=0.7, strip_glow=False, soft="#1e1a18", carpet="#3b2415", roof="#c9b08c", knob="#141416", wheel="thin", metal="#c9ccd2", badge="#d8a62a", paddles=False, rim="#141416", crest=False))),
     "gr_supra": (supra, dict(
+        hood=(-29.4, -7.6, [(12.2, -30), (11.0, -22), (11.8, -8)]), trunk=(29.2, 33.4, [(10.6, 29), (10.2, 34)], True), engine="hood",
         hw=15, axle_f=-19, axle_b=21, r=5.5, ww=5, floor=2, nose=-29.5, tail=30.5,
         lower=[(-32.5, 1.6, 1), (-35.2, 4.2, 2), (-34.8, 7.6, 3), (-29, 10.8, 8), (-17, 12.8, 12), (-6, 13.6, 14), (10, 14.4, 24), (22, 16.4, 14), (32, 17.8, 1.5), (35.4, 16.6, 0.8), (33.8, 10, 3), (34.6, 5, 1.5), (32, 1.8, 1)],
         green=[(-9.5, 11.6, 0), (4.6, 23.8, 7), (11, 24.7, 20), (17.5, 23.7, 14), (31, 16.0, 8), (31.5, 10, 0), (-9.5, 10, 0)], bubble=0.7,
@@ -1281,6 +1395,7 @@ CARS = {
         paint="#c4121b", rim="#1d1e22", cap="#c9ccd2", wheel="twin5", caliper="#1c1d21",
         inside=dict(main="#1a1b1f", accent="#a5121a", stitch="#e7e7e7", seat="sport", pattern="rows", groove="#6e0b11", dash="jet", screens="tablet", glow="#ff4b3a", strip="#2c2e34", strip_gloss=0.6, wheel="round", badge="#d3d7de"))),
     "cybertruck": (cybertruck, dict(
+        hood=(-43.4, -33.2, [(13.8, -44), (13.0, -25)]), trunk=(18.6, 43.8, [(12.6, 18.4), (11.8, 44)]), engine="none",
         hw=16, axle_f=-29, axle_b=29, r=7, ww=6, floor=5.5, nose=-39.5, tail=40.5, edge=0.15, gedge=0.15, blend=0.1, crown=0, gcrown=0, bow=(0, 0), gbow=(0, 0),
         lower=[(-43.6, 4.8, 0.3), (-45.4, 9.2, 0.3), (-44.8, 16.9, 0.2), (46, 21.0, 0.2), (45.4, 9.2, 0.3), (43.6, 5.0, 0.3)],
         green=[(-45, 16.4, 0), (-3.5, 29.8, 0.3), (46, 21.0, 0), (45, 15, 0), (-44, 13, 0)], wedge=(-45, 17.0, 46, 21.0, 0.52), wide=lambda y: 16 - 0.52 * (y - 18.6),
@@ -1292,6 +1407,7 @@ CARS = {
         paint="#b4b9be", gloss=0.6, rim="#2a2b2f", cap="#4a4c52", wheel="cover", caliper="#4a4c52", rim_size=0.68,
         inside=dict(main="#d9dadc", accent="#c4c6ca", stitch="#8d9198", seat="slab", pattern="rows", groove="#a4a7ad", dash="slab", screens="one", glow="#dfe9ff", strip="#ececee", strip_gloss=0.1, soft="#3a3c41", carpet="#2a2b2f", roof="#d3d4d7", wheel="yoke", rim="#1a1b1f", paddles=False, crest=False))),
     "maybach": (maybach, dict(
+        hood=(-37.4, -17.6, [(12.6, -40), (11.8, -30), (12.4, -17.5)]), trunk=(33.3, 41.6, [(12.2, 33), (11.8, 42)], True), engine="hood",
         hw=15, axle_f=-28, axle_b=26, r=6, ww=5, floor=3, nose=-37.5, tail=38.5,
         lower=[(-41.4, 2.8, 1.5), (-43.4, 6, 1.5), (-43.4, 12.8, 1.8), (-40, 15.2, 3), (-28, 16.4, 12), (-16, 17, 12), (10, 17.6, 30), (32, 18.2, 14), (42.4, 17.4, 2), (44, 14.8, 1.5), (43.2, 8, 2), (43.6, 5.4, 1.5), (41.6, 2.8, 1.5)],
         green=[(-19.5, 14.6, 0), (-2, 25.8, 7), (8, 26.6, 24), (19, 25.6, 14), (35, 17.4, 7), (35.5, 12, 0), (-19.5, 12, 0)],
@@ -1303,6 +1419,7 @@ CARS = {
         paint="#15161b", gloss=0.95, rim="#dfe2e7", cap="#c9ccd2", wheel="dish", caliper="#6b6e75",
         inside=dict(main="#e3d9c6", accent="#efe7d8", stitch="#a88f63", seat="lounge", pattern="quilt", groove="#b9a98c", dash="wide", screens="pod", glow="#b98cff", strip="#4a2a18", strip_gloss=0.85, soft="#3a2b24", carpet="#cdbf a6".replace(" ", ""), roof="#e6ddcd", wheel="round", rim="#3a2b24", rim2="#5a3319", metal="#d9c9a4", knob="#4a2a18", arm=True, badge="#d3d7de"))),
     "jesko": (jesko, dict(
+        hood=(-31.4, -15.2, [(8.6, -32), (8.8, -15)], True), trunk=(14.0, 31.6, [(8.0, 14), (8.0, 26), (6.6, 32)], True), engine="trunk",
         hw=16, axle_f=-21, axle_b=22, r=6, ww=5.5, floor=1.5, nose=-31.5, tail=32, bow=(5.5, 3),
         lower=[(-35, 1.1, 0.6), (-37.4, 2.8, 1), (-36.8, 5.6, 2), (-30, 8.8, 8), (-20, 10.6, 10), (-8, 12, 14), (14, 13.6, 24), (28, 14.6, 12), (36, 13.6, 1.2), (37.4, 11.4, 1), (35.6, 6, 3), (33, 1.3, 1)],
         green=[(-19, 9, 0), (-3, 22.5, 7), (4, 24.0, 16), (11, 22.8, 14), (30, 13.4, 10), (30, 8, 0), (-19, 8, 0)], gbow=(7.0, 2.0), gcrown=1.6, gedge=3.2,
@@ -1314,6 +1431,7 @@ CARS = {
         paint="#eff1f3", rim="#17181b", cap="#a6d92a", wheel="blade", caliper="#a6d92a", gloss=0.9,
         inside=dict(main="#17181c", accent="#26282e", stitch="#a6d92a", seat="bucket", pattern="hex", groove="#a6d92a", dash="jet", screens="pod", glow="#b4ff3a", strip="#1b1c20", strip_gloss=0.7, metal="#c9ccd2", wheel="flat", rim="#17181c", rim2="#a6d92a", badge="#a6d92a"))),
     "revuelto": (revuelto, dict(
+        hood=(-33.4, -20.4, [(6.6, -33.4), (8.0, -30.6), (9.4, -28.0), (9.6, -20.4)], True), trunk=(12.0, 34.0, [(8.0, 12), (8.0, 28), (6.6, 34)], True), engine="trunk",
         hw=16, axle_f=-22, axle_b=23, r=6, ww=5.5, floor=1.5, nose=-33.5, tail=34.5, edge=0.9, gedge=1.6, bow=(6.5, 2.5),
         lower=[(-36, 1.1, 0.4), (-39.4, 2.4, 0.4), (-39.0, 4.2, 0.6), (-30, 8.0, 5), (-18, 11.0, 10), (5, 13.6, 20), (20, 15.6, 10), (34, 15.2, 1.5), (39.6, 13.4, 0.4), (39.2, 10.6, 0.5), (36.4, 4, 1), (35, 1.2, 0.8)],
         green=[(-22.5, 8.8, 0), (-5, 22.0, 8), (2, 23.4, 12), (8.6, 22.2, 8), (31, 14.6, 8), (31, 8, 0), (-22.5, 8, 0)], gbow=(6.0, 2.0),
@@ -1352,8 +1470,9 @@ def load(path):
     return rec, q[(q[:, 0] != q[:, 1]) & (q[:, 1] != q[:, 2])]
 
 
-def show(name, scene, at=(0, 0, 0), far=False):
+def show(name, scene, at=(0, 0, 0), far=False, off=()):
     rec, idx = load(os.path.join(MESHES, f"car_{name}{'_far' if far else ''}.bin"))
+    idx = idx[~np.isin(rec["part"][idx[:, 0]], [k.ID[p] for p in off])]
     P, N = rec["p"] / 512 / 16, rec["n"] / 127.0
     to = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)  # Blender's z is up
     me = bpy.data.meshes.new("car_" + name)
@@ -1406,12 +1525,12 @@ def stage(scene):
     scene.collection.objects.link(bpy.data.objects.new("ground", me))
 
 
-def picture(name, out, far=False):
+def picture(name, out, far=False, off=()):
     from mathutils import Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     stage(scene)
-    show(name, scene, far=far)
+    show(name, scene, far=far, off=off)
     s = CARS[name][1]
     x, y, z = (q / 16 for q in s["seats"][0])
     eye = Vector((x, -z, y + 16.3 / 16))
@@ -1425,6 +1544,8 @@ def picture(name, out, far=False):
     scene.render.resolution_x, scene.render.resolution_y = 900, 560
     views = {"front": (Vector((-3.6, 5.2, 2.1)), Vector((0, 0.2, 0.62)), 38), "back": (Vector((3.7, -5.4, 2.3)), Vector((0, -0.1, 0.65)), 38), "side": (Vector((-8.5, 0, 1.3)), Vector((0, 0, 0.7)), 42),
              "driver": (eye, eye + Vector((0.12, 1, -0.38)), 17), "seats": (Vector((0.0, -z + 1.1, y + 1.15)), Vector((0.1, -z - 0.6, y + 0.42)), 16), "top": (Vector((-2.4, 2.2, 5.6)), Vector((0, 0, 0.5)), 32)}
+    if off:
+        views = {"open_front": (Vector((-2.6, 4.2, 2.9)), Vector((0, 0.7, 0.6)), 34), "open_back": (Vector((2.6, -4.4, 3.0)), Vector((0, -0.8, 0.7)), 34), "open_side": (Vector((-4.6, 0.9, 1.5)), Vector((0, 0.2, 0.7)), 34)}
     for v, (at, to, lens) in views.items():
         cam.location, cam.data.lens = at, lens
         cam.rotation_euler = (to - at).to_track_quat("-Z", "Y").to_euler()
@@ -1449,6 +1570,7 @@ def main():
             assert lod or min(room) >= 0 or "--rough" in args, f"{name}: a head goes through the roof: {room}"
         if out:
             picture(name, out, "--far" in args)
+            picture(name, out, "--far" in args, ("hood", "trunk", "door_l", "door_r", "mirror_l", "mirror_r", "trim"))
     if save:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         stage(bpy.context.scene)

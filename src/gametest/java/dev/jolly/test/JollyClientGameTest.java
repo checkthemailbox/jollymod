@@ -46,6 +46,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			carLook(ctx);
 			return;
 		}
+		if ("cardamage".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			carDamage(ctx);
+			return;
+		}
 		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			cars(ctx);
 			return;
@@ -1607,6 +1611,129 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("carlook_items");
 		}
+	}
+
+	/** The driver's hands on the wheel, the gear lever, and which parts bend and break off where a car is hit. */
+	private static void carDamage(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("tp @p 0.5 200 0.5");
+			ctx.waitTicks(20);
+			server.runCommand("fill -20 199 -20 20 199 20 smooth_stone");
+			for (var kind : List.of(dev.jolly.entity.Car.Kind.TRANS_AM, dev.jolly.entity.Car.Kind.JESKO, dev.jolly.entity.Car.Kind.CYBERTRUCK)) {
+				server.runOnServer(s -> {
+					var level = s.overworld();
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.stopRiding();
+					level.getEntities(dev.jolly.JollyRegistry.CAR, c -> true).forEach(net.minecraft.world.entity.Entity::discard);
+					var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					car.setKind(kind);
+					car.snapTo(0.5, 200, 0.5, 0, 0);
+					level.addFreshEntity(car);
+					p.startRiding(car, true, true);
+				});
+				ctx.waitFor(mc -> myCar(mc) != null && myCar(mc).kind() == kind, 40);
+				ctx.runOnClient(mc -> {
+					mc.options.setCameraType(CameraType.FIRST_PERSON);
+					mc.player.setYRot(0);
+					mc.player.setXRot(30);
+					mc.gui.hud.getChat().clearMessages(false);
+				});
+				ctx.waitTicks(4);
+				ctx.takeScreenshot("cardamage_" + kind.id + "_hands");
+				ctx.getInput().holdKey(o -> o.keyLeft);
+				ctx.waitTicks(12);
+				ctx.takeScreenshot("cardamage_" + kind.id + "_hands_left");
+				ctx.runOnClient(mc -> {
+					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+					mc.player.setYRot(-50);
+					mc.player.setXRot(-25);
+				});
+				ctx.waitTicks(2);
+				ctx.takeScreenshot("cardamage_" + kind.id + "_hands_outside");
+				ctx.getInput().releaseKey(o -> o.keyLeft);
+				ctx.runOnClient(mc -> {
+					mc.options.setCameraType(CameraType.FIRST_PERSON);
+					mc.player.setYRot(35);
+					mc.player.setXRot(62);
+					dev.jolly.client.CarGears.shift(myCar(mc), 2);
+				});
+				ctx.waitTicks(10);
+				ctx.takeScreenshot("cardamage_" + kind.id + "_gear");
+				ctx.runOnClient(mc -> {
+					mc.player.setYRot(0);
+					mc.player.setXRot(12);
+				});
+				// a middling knock in the nose, then the left side, then a hard one in the nose
+				double[][] knocks = {{0.62, 0, 1}, {0.9, 1, 0}, {1.0, 0, 1}, {0.9, 0, -1}};
+				int[] lost = new int[knocks.length];
+				for (int i = 0; i < knocks.length; i++) {
+					double[] k = knocks[i];
+					lost[i] = server.computeOnServer(s -> {
+						var car = s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).getFirst();
+						var at = new net.minecraft.world.phys.Vec3(k[1], 0, k[2]);
+						car.crash(s.overworld(), k[0], at, at);
+						return car.lost();
+					});
+					ctx.waitTicks(3);
+					ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+					ctx.waitTicks(2);
+					ctx.takeScreenshot("cardamage_" + kind.id + "_knock" + i);
+				}
+				ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+				ctx.waitTicks(30);
+				ctx.takeScreenshot("cardamage_" + kind.id + "_behind");
+				System.out.println("CARDAMAGE " + kind.id + ": " + java.util.Arrays.stream(lost).mapToObj(JollyClientGameTest::parts).toList());
+				int back = 1 << dev.jolly.entity.Car.REAR | 1 << dev.jolly.entity.Car.TRUNK | 1 << dev.jolly.entity.Car.DOOR_R;
+				if (((lost[0] | lost[0] >> dev.jolly.entity.Car.PARTS.length) & back) != 0) throw new AssertionError("a knock in the nose damaged the back: " + parts(lost[0]));
+				if (!dev.jolly.entity.Car.loose(lost[0], dev.jolly.entity.Car.HOOD)) throw new AssertionError("the hood did not come loose: " + parts(lost[0]));
+				if (((lost[1] | lost[1] >> dev.jolly.entity.Car.PARTS.length) & 1 << dev.jolly.entity.Car.DOOR_L) == 0) throw new AssertionError("a knock in the left side left the door alone: " + parts(lost[1]));
+				if (!dev.jolly.entity.Car.gone(lost[2], dev.jolly.entity.Car.HOOD)) throw new AssertionError("the hood did not fly off: " + parts(lost[2]));
+			}
+			// at speed the wind tears off a loose hood, and a bent left front wheel pulls the car to the left
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.stopRiding();
+				level.getEntities(dev.jolly.JollyRegistry.CAR, c -> true).forEach(net.minecraft.world.entity.Entity::discard);
+				for (var pos : net.minecraft.core.BlockPos.betweenClosed(-8, 199, 21, 24, 199, 420)) level.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+				var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				car.setKind(dev.jolly.entity.Car.Kind.JESKO);
+				car.snapTo(0.5, 200, 0.5, 0, 0);
+				car.setLost(1 << dev.jolly.entity.Car.HOOD + dev.jolly.entity.Car.PARTS.length);
+				level.addFreshEntity(car);
+				p.startRiding(car, true, true);
+			});
+			ctx.waitFor(mc -> myCar(mc) != null && dev.jolly.entity.Car.loose(myCar(mc).lost(), dev.jolly.entity.Car.HOOD), 40);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			int ticks = 0;
+			for (; ticks < 320 && !ctx.computeOnClient(mc -> dev.jolly.entity.Car.gone(myCar(mc).lost(), dev.jolly.entity.Car.HOOD)); ticks++) {
+				ctx.waitTick();
+				if (ticks == 14 || ticks == 28) ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), myCar(mc).gear() + 1));
+				if (ticks == 45) ctx.takeScreenshot("cardamage_loose_hood_driving");
+			}
+			float straight = ctx.computeOnClient(mc -> myCar(mc).getYRot());
+			server.runOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).getFirst().setLost(1 << dev.jolly.entity.Car.WHEEL_FL + dev.jolly.entity.Car.PARTS.length));
+			ctx.waitTicks(20);
+			float pulled = ctx.computeOnClient(mc -> myCar(mc).getYRot());
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.println("CARDAMAGE the wind took the hood after " + ticks + " ticks; heading " + straight + ", with a bent left wheel " + pulled);
+			if (ticks == 320) throw new AssertionError("the loose hood never came off at speed");
+			if (Math.abs(straight) > 1 || pulled > straight - 3) throw new AssertionError("a bent left wheel should pull to the left, and nothing before it");
+		}
+	}
+
+	private static String parts(int lost) {
+		StringBuilder out = new StringBuilder();
+		for (int p = 0; p < dev.jolly.entity.Car.PARTS.length; p++)
+			if (dev.jolly.entity.Car.gone(lost, p)) out.append(dev.jolly.entity.Car.PARTS[p]).append(" off, ");
+			else if (dev.jolly.entity.Car.loose(lost, p)) out.append(dev.jolly.entity.Car.PARTS[p]).append(" bent, ");
+		return out.toString();
 	}
 
 	/** Every car parked in a row, driving with W, a handbrake drift, top speed, the recipes, cars in new land and the Jabba bar. */

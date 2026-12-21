@@ -78,8 +78,8 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.JABBA_WORKER, dev.jolly.client.render.JabbaRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(Net.WorkerS2C.TYPE, (p, c) -> WorkerScreen.open(p));
 		// crashes the driver's game feels go to the server; parts that break off fly away here
-		dev.jolly.entity.Car.clientCrash = (car, impact, dir, victim) -> ClientPlayNetworking.send(
-			new Net.CarCrashC2S(car.getId(), (float) impact, (float) dir.x, (float) dir.z, victim == null ? -1 : victim.getId()));
+		dev.jolly.entity.Car.clientCrash = (car, impact, dir, hit, victim) -> ClientPlayNetworking.send(
+			new Net.CarCrashC2S(car.getId(), (float) impact, (float) dir.x, (float) dir.z, (float) hit.x, (float) hit.z, victim == null ? -1 : victim.getId()));
 		dev.jolly.entity.Car.clientDebris = CarDebris::breakOff;
 		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));

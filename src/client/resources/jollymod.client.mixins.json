@@ -3,6 +3,6 @@
 	"package": "dev.jolly.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": ["AvatarRendererMixin", "MapRendererMixin", "GameRendererMixin", "FirstPersonHandsMixin",
-		"WingsLayerMixin", "CapeLayerMixin", "LevelExtractorMixin", "ElytraSlotFrameMixin", "CreativeElytraSlotMixin", "SkyRendererMixin", "CarScrollMixin", "CameraMixin"],
+		"WingsLayerMixin", "CapeLayerMixin", "LevelExtractorMixin", "ElytraSlotFrameMixin", "CreativeElytraSlotMixin", "SkyRendererMixin", "CarScrollMixin", "CameraMixin", "PlayerModelMixin"],
 	"injectors": {"defaultRequire": 1}
 }

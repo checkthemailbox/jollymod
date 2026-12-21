@@ -22,16 +22,16 @@ import java.util.Map;
 /**
  * A car modelled by blender/build_cars.py (meshes/car_NAME.bin, and car_NAME_far.bin with less detail). Every corner has a
  * colour with the shadows baked in, how much it shines, whether it glows, and the part it belongs to: Car.PARTS first, then
- * the body, the gear lever, the steering wheel and the front brakes.
+ * the body, the gear lever, the steering wheel, the front brakes and what is under the hood and the trunk lid.
  */
 public final class CarMesh {
 	private static final Identifier WHITE = JollyMod.id("textures/entity/white.png");
 	private static final int FULL_BRIGHT = 0xF000F0;
-	private static final int BODY = Car.PARTS.length, SHIFTER = BODY + 1, STEERING = BODY + 2, HUB_FL = BODY + 3, HUB_FR = BODY + 4;
+	private static final int BODY = Car.PARTS.length, SHIFTER = BODY + 1, STEERING = BODY + 2, HUB_FL = BODY + 3, HUB_FR = BODY + 4, BAY_FRONT = BODY + 5, BAY_BACK = BODY + 6;
 	/** How far the steering wheel leans back (TILT in build_cars.py), and how many times further it turns than the wheels. */
-	private static final float TILT = 22 * Mth.DEG_TO_RAD, STEERING_RATIO = 4;
-	/** Where the gear lever leans in each gear, in pixels (x to the right, z backwards): R, N, 1 to 5 in an H. */
-	private static final float[][] SHIFT = {{1.2F, 1.2F}, {0, 0}, {-1.2F, -1.2F}, {-1.2F, 1.2F}, {0, -1.2F}, {0, 1.2F}, {1.2F, -1.2F}};
+	private static final float TILT = 22 * Mth.DEG_TO_RAD, STEERING_RATIO = 3, STEERING_RADIUS = 2.95F / 16;
+	/** Which way the gear lever leans in each gear, in radians (to the right, backwards): R, N, 1 to 5 in an H. */
+	private static final float[][] SHIFT = {{0.3F, 0.3F}, {0, 0}, {-0.3F, -0.3F}, {-0.3F, 0.3F}, {0, -0.3F}, {0, 0.3F}, {0.3F, -0.3F}};
 	private static final Vector3f SUN = new Vector3f(0.35F, 0.85F, 0.4F).normalize();
 	private static final Map<Car.Kind, CarMesh> NEAR = new EnumMap<>(Car.Kind.class), FAR = new EnumMap<>(Car.Kind.class);
 
@@ -123,35 +123,57 @@ public final class CarMesh {
 	/** How each part moves, on top of the pose of the car. */
 	private Matrix4f move(int p, CarRenderer.Wheels w) {
 		Matrix4f m = new Matrix4f();
-		if (p == SHIFTER) {
-			float[] at = SHIFT[Mth.clamp(w.gear() + 1, 0, SHIFT.length - 1)];
-			return m.translate(at[0] / 16, 0, at[1] / 16);
-		}
-		int wheel = p - java.util.List.of(Car.PARTS).indexOf("wheel_fl");
-		boolean rolls = wheel >= 0 && wheel < 4, steers = rolls && wheel < 2 || p == HUB_FL || p == HUB_FR;
-		if (!rolls && !steers && p != STEERING) return m;
+		boolean loose = p < Car.PARTS.length && w.only() < 0 && Car.loose(w.lost(), p);
+		int wheel = p - Car.WHEEL_FL;
+		boolean rolls = Car.isWheel(p), steers = rolls && wheel < 2 || p == HUB_FL || p == HUB_FR;
+		if (!rolls && !steers && !loose && p != STEERING && p != SHIFTER) return m;
 		float x = pivot[p * 3], y = pivot[p * 3 + 1], z = pivot[p * 3 + 2];
+		float shake = 0.04F * Mth.sin(w.spin() * 1.7F); // what hangs loose rattles while the car rolls
 		m.translate(x, y, z);
 		if (steers) m.rotateY(w.steer() * Mth.DEG_TO_RAD);
+		if (loose) switch (p) {
+			case Car.HOOD -> m.rotateX(0.32F + shake); // it hangs on its hinge at the windscreen, the trunk lid at the back window
+			case Car.TRUNK -> m.rotateX(-0.3F - shake);
+			case Car.DOOR_L -> m.rotateY(-0.35F - shake * 2);
+			case Car.DOOR_R -> m.rotateY(0.35F + shake * 2);
+			case Car.MIRROR_L -> m.rotateZ(0.5F + shake);
+			case Car.MIRROR_R -> m.rotateZ(-0.5F - shake);
+			case Car.TRIM -> m.translate(centres[p][0], centres[p][1], centres[p][2]).rotateZ(0.1F + shake).translate(-centres[p][0], -centres[p][1], -centres[p][2]);
+			default -> m.rotateZ(rolls ? wheel % 2 == 0 ? 0.16F : -0.16F : 0.07F + shake * 0.3F); // a bent axle; a bumper hanging down on one side
+		}
 		if (rolls) m.rotateX(-w.spin()); // the model's front is -z, so rolling forwards turns the wheels backwards about x
 		if (p == STEERING) m.rotateX(-TILT).rotateZ(w.steer() * STEERING_RATIO * Mth.DEG_TO_RAD).rotateX(TILT);
+		if (p == SHIFTER) { // it leans in its boot
+			float[] lean = SHIFT[Mth.clamp(w.gear() + 1, 0, SHIFT.length - 1)];
+			m.rotateX(lean[1]).rotateZ(-lean[0]);
+		}
 		return m.translate(-x, -y, -z);
+	}
+
+	/** Where a hand holds the turned steering wheel (side: -1 the left hand, 1 the right one), in blocks, the front at -z. */
+	public Vector3f grip(int side, float steer) {
+		int p = STEERING * 3;
+		return new Matrix4f().rotateX(-TILT).rotateZ(steer * STEERING_RATIO * Mth.DEG_TO_RAD).transformPosition(new Vector3f(side * STEERING_RADIUS, 0.03F, 0)).add(pivot[p], pivot[p + 1], pivot[p + 2]);
 	}
 
 	/** Draws it at the current pose. inWorld: the camera is at the origin, so what shines follows it. */
 	public void submit(PoseStack pose, SubmitNodeCollector collector, CarRenderer.Wheels w, int light, boolean inWorld) {
 		boolean[] shown = new boolean[parts];
+		boolean[] bent = new boolean[parts];
 		Matrix4f[] moves = new Matrix4f[parts];
+		int open = w.lost() | w.lost() >> Car.PARTS.length;
 		for (int p = 0; p < parts; p++) {
-			shown[p] = w.only() >= 0 ? p == w.only() : p >= Car.PARTS.length || (w.lost() & 1 << p) == 0;
+			shown[p] = w.only() >= 0 ? p == w.only() : p == BAY_FRONT ? Car.gone(open, Car.HOOD) : p == BAY_BACK ? Car.gone(open, Car.TRUNK) : p >= Car.PARTS.length || !Car.gone(w.lost(), p);
+			bent[p] = p < Car.PARTS.length && !Car.isWheel(p) && p != Car.GLASS && (w.only() >= 0 || Car.loose(w.lost(), p));
 			moves[p] = move(p, w);
 		}
-		collector.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(WHITE), (at, out) -> draw(at, out, shown, moves, light, inWorld, 0, solid));
+		collector.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(WHITE), (at, out) -> draw(at, out, shown, bent, moves, light, inWorld, 0, solid));
 		// the glass goes last, or it would hide the people behind it
-		collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(WHITE), (at, out) -> draw(at, out, shown, moves, light, inWorld, solid, quads.length));
+		if (Car.gone(w.lost(), Car.GLASS)) return; // the doors' windows too
+		collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(WHITE), (at, out) -> draw(at, out, shown, bent, moves, light, inWorld, solid, quads.length));
 	}
 
-	private void draw(PoseStack.Pose at, VertexConsumer out, boolean[] shown, Matrix4f[] moves, int light, boolean inWorld, int from, int to) {
+	private void draw(PoseStack.Pose at, VertexConsumer out, boolean[] shown, boolean[] bent, Matrix4f[] moves, int light, boolean inWorld, int from, int to) {
 		Matrix4f[] place = new Matrix4f[parts];
 		Matrix3f[] turn = new Matrix3f[parts];
 		Vector3f[] camera = new Vector3f[parts]; // where the camera is, as each part sees it
@@ -170,7 +192,9 @@ public final class CarMesh {
 				if (drawn[i] != draw) {
 					drawn[i] = draw;
 					place[part[i]].transformPosition(position[a], position[a + 1], position[a + 2], v);
-					turn[part[i]].transform(normal[a], normal[a + 1], normal[a + 2], m).normalize();
+					m.set(normal[a], normal[a + 1], normal[a + 2]);
+					if (bent[part[i]]) crumple(part[i], a, v, m, place[part[i]]);
+					turn[part[i]].transform(m).normalize();
 					if (inWorld) eye.set(v).negate().normalize();
 					else eye.set(0, 0.45F, 0.89F);
 					argb[i] = shine(i, m, eye);
@@ -185,6 +209,15 @@ public final class CarMesh {
 				out.addVertex(xyz[a], xyz[a + 1], xyz[a + 2], argb[i], 0.5F, 0.5F, OverlayTexture.NO_OVERLAY, glow[i] ? FULL_BRIGHT : light, n[a], n[a + 1], n[a + 2]);
 			}
 		}
+	}
+
+	/** Dents in a damaged part: pushes a corner in (all of one place the same way, or it would tear) and turns its normal the way the dent slopes. */
+	private void crumple(int p, int a, Vector3f v, Vector3f n, Matrix4f place) {
+		float x = position[a] * 11, y = position[a + 1] * 13, z = position[a + 2] * 9;
+		float dent = 0.03F * (1 + Mth.sin(x + y) * Mth.cos(z - y));
+		boolean lid = p == Car.HOOD || p == Car.TRUNK, end = p == Car.FRONT || p == Car.REAR;
+		place.transformPosition(position[a] - (lid || end ? 0 : Math.signum(centres[p][0]) * dent), position[a + 1] - (lid ? dent : 0), position[a + 2] - (end ? Math.signum(centres[p][2]) * dent : 0), v);
+		n.add(0.35F * Mth.cos(x + y) * Mth.cos(z - y), 0, -0.35F * Mth.sin(x + y) * Mth.sin(z - y));
 	}
 
 	private boolean away(int p, Vector3f camera) {
