@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.jolly.JollyMod;
 import dev.jolly.JollyRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -23,8 +24,8 @@ import java.util.List;
 
 /**
  * Builds the piece of a road (see {@link Roads}) that runs through a chunk: asphalt with lines, grass shoulders and slopes cut
- * into or heaped against the land, lamps, bridges over water and dips, tunnels through mountains. Villages and other
- * buildings are left alone: the road stops at them. It runs before trees and plants, so those grow around it.
+ * into or heaped against the land, lamps, bridges over water and dips, tunnels through mountains. The road itself goes on
+ * whatever is in its way (Roads keeps it away from villages); only its banks leave buildings alone. It runs before trees and plants, so those grow around it.
  */
 public record RoadFeature() implements Feature {
 	public static final MapCodec<RoadFeature> CODEC = MapCodec.unit(new RoadFeature());
@@ -45,12 +46,13 @@ public record RoadFeature() implements Feature {
 		if (!northSouth && !eastWest) return false;
 		List<BoundingBox> buildings = buildings(level, x0, z0);
 		for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
-			double a = northSouth && roads.exists(true, kz, z) ? roads.across(true, kz, x + 0.5, z + 0.5) : 99, b = eastWest && roads.exists(false, kx, x) ? roads.across(false, kx, x + 0.5, z + 0.5) : 99;
+			double a = northSouth ? roads.across(true, kz, x + 0.5, z + 0.5) : 99, b = eastWest ? roads.across(false, kx, x + 0.5, z + 0.5) : 99;
 			boolean alongZ = Math.abs(a) <= Math.abs(b);
 			double d = alongZ ? a : b, away = Math.abs(d);
 			if (away > SIDE) continue;
 			int s = alongZ ? z : x;
-			column(level, buildings, x, z, d, s, roads.height(alongZ, alongZ ? kz : kx, s + 0.5), alongZ, Math.max(Math.abs(a), Math.abs(b)) < 8,
+			double lean = roads.centre(alongZ, alongZ ? kz : kx, s + 1.5) - roads.centre(alongZ, alongZ ? kz : kx, s - 0.5), wide = Math.sqrt(1 + lean * lean / 4);
+			column(level, buildings, x, z, d, d * wide - 0.5, (Roads.HALF - 0.5) * wide, s, roads.height(alongZ, alongZ ? kz : kx, s + 0.5), alongZ, Math.max(Math.abs(a), Math.abs(b)) < 8,
 				roads.tunnel(alongZ, alongZ ? kz : kx, s + 0.5) && Math.max(Math.abs(a), Math.abs(b)) > SIDE);
 		}
 		return true;
@@ -66,10 +68,14 @@ public record RoadFeature() implements Feature {
 		return out;
 	}
 
-	private static void column(WorldGenLevel level, List<BoundingBox> buildings, int x, int z, double d, int s, double height, boolean alongZ, boolean crossing, boolean tunnel) {
+	private static void column(WorldGenLevel level, List<BoundingBox> buildings, int x, int z, double d, double left, double edge, int s, double height, boolean alongZ, boolean crossing, boolean tunnel) {
 		double away = Math.abs(d);
 		int eighths = (int) Math.round(height * 8), y = Math.floorDiv(eighths - 1, 8), layers = eighths - y * 8;
-		for (BoundingBox b : buildings) if (x >= b.minX() - 1 && x <= b.maxX() + 1 && z >= b.minZ() - 1 && z <= b.maxZ() + 1 && b.maxY() >= y - 3 && b.minY() <= y + HEADROOM + 2) return;
+		int roofs = 0;
+		for (BoundingBox b : buildings) if (x >= b.minX() - 1 && x <= b.maxX() + 1 && z >= b.minZ() - 1 && z <= b.maxZ() + 1 && b.maxY() >= y - 3 && b.minY() <= y + HEADROOM + 2) {
+			if (away >= SHOULDER) return;
+			roofs = Math.max(roofs, b.maxY());
+		}
 		// the first free block above solid ground, and above ground or water
 		int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z), top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
 		boolean wet = top > ground, bridge = !tunnel && (wet || ground < y - 6);
@@ -81,14 +87,14 @@ public record RoadFeature() implements Feature {
 		if (away < Roads.HALF || away < SHOULDER && bridge) {
 			boolean asphalt = away < Roads.HALF;
 			BlockState under = bridge ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.GRAVEL.defaultBlockState();
-			set(level, at.setY(y), asphalt ? asphalt(d, s, layers, alongZ, crossing) : Blocks.SMOOTH_STONE.defaultBlockState());
+			set(level, at.setY(y), asphalt ? asphalt(left, edge, s, layers, alongZ, crossing) : Blocks.SMOOTH_STONE.defaultBlockState());
 			set(level, at.setY(y - 1), under);
 			if (bridge) {
 				set(level, at.setY(y - 2), under);
 				if (Math.floorMod(s, 24) < 2 && away < 5.5 && away > 3) for (int h = y - 3; h >= ground - 1; h--) set(level, at.setY(h), Blocks.STONE_BRICKS.defaultBlockState());
 				if (away >= SHOULDER - 1.2) for (int h = 1; h <= 1; h++) set(level, at.setY(y + h), Blocks.STONE_BRICKS.defaultBlockState()); // the railing
 			} else for (int h = y - 2; h >= ground; h--) set(level, at.setY(h), Blocks.DIRT.defaultBlockState());
-			clear(level, at, y + (asphalt || away < SHOULDER - 1.2 ? 1 : 2), tunnel ? y + HEADROOM - 1 : Math.max(top, y + HEADROOM));
+			clear(level, at, y + (asphalt || away < SHOULDER - 1.2 ? 1 : 2), tunnel ? y + HEADROOM - 1 : Math.max(Math.max(top, roofs), y + HEADROOM));
 			if (tunnel) roof(level, at, y, away, s);
 			return;
 		}
@@ -118,11 +124,12 @@ public record RoadFeature() implements Feature {
 		}
 	}
 
-	private static BlockState asphalt(double d, int s, int layers, boolean alongZ, boolean crossing) {
+	/** left: from the middle of the road to the block's side of smaller x (or z), straight along x (or z); edge: to the white line. Each line is one block wide in every row. */
+	private static BlockState asphalt(double left, double edge, int s, int layers, boolean alongZ, boolean crossing) {
 		SlopeBlock.Line line = SlopeBlock.Line.NONE;
 		if (!crossing) {
-			if (Math.abs(d) < 0.5 && Math.floorMod(s, 6) < 3) line = alongZ ? SlopeBlock.Line.YELLOW_Z : SlopeBlock.Line.YELLOW_X;
-			else if (Math.abs(d) >= Roads.HALF - 1) line = alongZ ? SlopeBlock.Line.WHITE_Z : SlopeBlock.Line.WHITE_X;
+			if (left <= 0 && left > -1 && Math.floorMod(s, 6) < 3) line = alongZ ? SlopeBlock.Line.YELLOW_Z : SlopeBlock.Line.YELLOW_X;
+			else if (left <= edge && left > edge - 1 || left <= -edge && left > -edge - 1) line = alongZ ? SlopeBlock.Line.WHITE_Z : SlopeBlock.Line.WHITE_X;
 		}
 		return JollyRegistry.ASPHALT.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers).setValue(SlopeBlock.LINE, line);
 	}
@@ -131,8 +138,14 @@ public record RoadFeature() implements Feature {
 		set(level, at.setY(y + HEADROOM), away < 1 && Math.floorMod(s, 10) == 0 ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState());
 	}
 
+	/** Makes room, and walls off any water or lava beside or above it: it would run onto the road. */
 	private static void clear(WorldGenLevel level, BlockPos.MutableBlockPos at, int from, int to) {
-		for (int h = from; h <= to; h++) if (!level.getBlockState(at.setY(h)).isAir()) set(level, at, Blocks.AIR.defaultBlockState());
+		BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
+		for (int h = from; h <= to; h++) {
+			if (!level.getBlockState(at.setY(h)).isAir()) set(level, at, Blocks.AIR.defaultBlockState());
+			for (Direction d : Direction.values())
+				if ((d.getAxis().isHorizontal() || d == Direction.UP && h == to) && !level.getFluidState(next.setWithOffset(at, d)).isEmpty()) set(level, next, Blocks.STONE.defaultBlockState());
+		}
 	}
 
 	private static void set(WorldGenLevel level, BlockPos at, BlockState state) {

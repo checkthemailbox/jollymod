@@ -43,6 +43,15 @@ public final class SlopeModel implements BlockStateModel {
 		return NONE;
 	}
 
+	/** How far to the side the same line goes on in the next row (row: -1 or 1), or 9 if it ends. */
+	private static int shift(BlockAndTintGetter level, BlockPos.MutableBlockPos at, BlockPos pos, SlopeBlock.Line line, boolean alongX, int row) {
+		for (int side : new int[] {0, -1, 1, -2, 2}) for (int dy = 1; dy >= -1; dy--) {
+			BlockState state = level.getBlockState(at.setWithOffset(pos, alongX ? row : side, dy, alongX ? side : row));
+			if (state.getBlock() instanceof SlopeBlock && state.getValue(SlopeBlock.LINE) == line) return side;
+		}
+		return 9;
+	}
+
 	/** The height of each corner of the top, by x * 2 + z. */
 	public static float[] corners(BlockAndTintGetter level, BlockPos pos, BlockState state) {
 		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -91,13 +100,24 @@ public final class SlopeModel implements BlockStateModel {
 		nx /= length;
 		nz /= length;
 		float shade = Math.min(1, 0.4F + 0.6F / length + nx * 0.25F - nz * 0.1F);
-		surface(e, h, light, colour(tint, shade), nx, 1 / length, nz, top, 0, 1, 0, 1, 0);
+		surface(e, h, light, colour(tint, shade), nx, 1 / length, nz, top);
 		SlopeBlock.Line painted = state.getValue(SlopeBlock.LINE);
 		if (painted != SlopeBlock.Line.NONE) {
 			boolean yellow = painted == SlopeBlock.Line.YELLOW_X || painted == SlopeBlock.Line.YELLOW_Z, alongX = painted == SlopeBlock.Line.YELLOW_X || painted == SlopeBlock.Line.WHITE_X;
 			int colour = colour(yellow ? 0xE8B020 : 0xE6E6E0, shade);
-			if (alongX) surface(e, h, light, colour, nx, 1 / length, nz, line, 0, 1, 0.4F, 0.6F, 0.006F);
-			else surface(e, h, light, colour, nx, 1 / length, nz, line, 0.4F, 0.6F, 0, 1, 0.006F);
+			// it runs on into the painted blocks of the rows before and after, so it stays one line where the road goes at a slant
+			int before = shift(level, at, pos, painted, alongX, -1), after = shift(level, at, pos, painted, alongX, 1);
+			float a = 0.5F + (before == 9 ? after == 9 ? 0 : -after : before) / 2F, b = 0.5F + (after == 9 ? before == 9 ? 0 : -before : after) / 2F;
+			for (int k = 0; k < 4; k++) {
+				float x = k < 2 ? 0 : 1, z = k == 0 || k == 3 ? 0 : 1;
+				float along = alongX ? x : z, across = a + (b - a) * along + ((alongX ? z : x) - 0.5F) * 0.2F;
+				if (alongX) z = across;
+				else x = across;
+				float y = (h[0] * (1 - x) + h[2] * x) * (1 - z) + (h[1] * (1 - x) + h[3] * x) * z;
+				e.pos(k, x, y + 0.006F, z).color(k, colour).lightmap(k, light[(k < 2 ? 0 : 2) + (k == 0 || k == 3 ? 0 : 1)]).normal(k, nx, 1 / length, nz);
+				uv(e, line, k, 0.5F, 0.5F);
+			}
+			e.nominalFace(Direction.UP).cullFace(null).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
 		}
 		// the sides that stand free
 		for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -129,12 +149,12 @@ public final class SlopeModel implements BlockStateModel {
 		return 0xFF000000 | (int) ((rgb >> 16 & 255) * shade) << 16 | (int) ((rgb >> 8 & 255) * shade) << 8 | (int) ((rgb & 255) * shade);
 	}
 
-	/** A piece of the top, raised a little. */
-	private static void surface(QuadEmitter e, float[] h, int[] light, int colour, float nx, float ny, float nz, Material.Baked m, float x0, float x1, float z0, float z1, float raise) {
+	/** The top. */
+	private static void surface(QuadEmitter e, float[] h, int[] light, int colour, float nx, float ny, float nz, Material.Baked m) {
 		for (int k = 0; k < 4; k++) {
-			float x = k < 2 ? x0 : x1, z = k == 0 || k == 3 ? z0 : z1;
+			float x = k < 2 ? 0 : 1, z = k == 0 || k == 3 ? 0 : 1;
 			float y = (h[0] * (1 - x) + h[2] * x) * (1 - z) + (h[1] * (1 - x) + h[3] * x) * z;
-			e.pos(k, x, y + raise, z).color(k, colour).lightmap(k, light[(k < 2 ? 0 : 2) + (k == 0 || k == 3 ? 0 : 1)]).normal(k, nx, ny, nz);
+			e.pos(k, x, y, z).color(k, colour).lightmap(k, light[(k < 2 ? 0 : 2) + (k == 0 || k == 3 ? 0 : 1)]).normal(k, nx, ny, nz);
 			uv(e, m, k, x, z);
 		}
 		e.nominalFace(Direction.UP).cullFace(null).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();

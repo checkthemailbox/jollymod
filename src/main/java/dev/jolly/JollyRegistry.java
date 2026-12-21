@@ -255,7 +255,7 @@ public final class JollyRegistry {
 		FabricDefaultAttributeRegistry.register(MOTORIST, dev.jolly.entity.Motorist.createAttributes());
 		Registry.register(BuiltInRegistries.PARTICLE_TYPE, JollyMod.id("blood"), BLOOD);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, JollyMod.id("road"), dev.jolly.world.RoadFeature.CODEC);
-		BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS,
+		BiomeModifications.addFeature(BiomeSelectors.all(), net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS,
 			ResourceKey.create(Registries.PLACED_FEATURE, JollyMod.id("road")));
 		ASPHALT = block("asphalt", dev.jolly.world.SlopeBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.8F, 6F).sound(SoundType.STONE));
 		GRASS_SLOPE = block("grass_slope", dev.jolly.world.SlopeBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).strength(0.6F).sound(SoundType.GRASS));

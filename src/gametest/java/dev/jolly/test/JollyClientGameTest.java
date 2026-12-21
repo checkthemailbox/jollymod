@@ -50,6 +50,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			carFlips(ctx);
 			return;
 		}
+		if ("endless".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			endlessRoads(ctx);
+			return;
+		}
 		if ("roads".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			roads(ctx);
 			return;
@@ -1770,6 +1774,77 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(50);
 			System.out.println("FLIP push: " + pushed + ", then " + server.computeOnServer(s -> ((dev.jolly.entity.Car) s.overworld().getEntity(victim)).flip));
 			if (server.computeOnServer(s -> ((dev.jolly.entity.Car) s.overworld().getEntity(victim)).overturned()) && pushed.contains(" 9")) throw new AssertionError("Nobody can push a car upright");
+		}
+	}
+
+	/** Follows roads over the sea and past villages: asphalt everywhere, and nothing and no water in the way. */
+	private static void endlessRoads(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("time set 2500");
+			server.runCommand("gamemode spectator @p");
+			// the stretches between two crossings: three on end over the sea, and the nearest that swing out around something
+			List<int[]> stretches = new java.util.ArrayList<>(List.of(new int[] {0, -1}, new int[] {0, 0}, new int[] {0, 1}));
+			stretches.addAll(server.computeOnServer(s -> {
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				List<int[]> out = new java.util.ArrayList<>();
+				int all = 0, swing = 0;
+				long start = System.nanoTime();
+				for (int k = -6; k <= 6; k++) for (int j = -6; j <= 6; j++) {
+					all++;
+					if (Math.abs(roads.bend(true, k, j)) <= 45) continue;
+					swing++;
+					if (out.size() < 3) out.add(new int[] {k, j});
+				}
+				System.out.println("ENDLESS " + swing + " of " + all + " stretches swing out, worked out in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+				return out;
+			}));
+			int bad = 0, shot = 0;
+			for (int[] at : stretches) {
+				String found = server.computeOnServer(s -> {
+					var level = s.overworld();
+					var roads = dev.jolly.world.Roads.of(level);
+					int from = (int) roads.line(false, at[1]), to = (int) roads.line(false, at[1] + 1), gaps = 0, blocked = 0, wet = 0, over = 0;
+					String first = "";
+					java.util.Set<net.minecraft.world.level.levelgen.structure.StructureStart> near = new java.util.HashSet<>();
+					for (int z = from; z < to; z++) for (int d = -3; d <= 3; d += 3) {
+						int x = (int) Math.floor(roads.centre(true, at[0], z + 0.5) + d), y = Math.floorDiv((int) Math.round(roads.height(true, at[0], z + 0.5) * 8) - 1, 8);
+						var pos = new net.minecraft.core.BlockPos(x, y, z);
+						if (!level.getBlockState(pos).is(dev.jolly.JollyRegistry.ASPHALT)) {
+							gaps++;
+							if (first.isEmpty()) first = pos.toShortString() + " is " + level.getBlockState(pos);
+						}
+						for (int h = 1; h <= 4; h++) {
+							var state = level.getBlockState(pos.above(h));
+							if (!state.getFluidState().isEmpty()) wet++;
+							else if (!state.getCollisionShape(level, pos.above(h)).isEmpty() && !state.is(net.minecraft.tags.BlockTags.LEAVES)) {
+								blocked++;
+								if (first.isEmpty()) first = pos.above(h).toShortString() + " is " + state;
+							}
+						}
+						if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x + 12, z) < 60) over++;
+						near.addAll(level.structureManager().startsForStructure(net.minecraft.world.level.ChunkPos.containing(pos).x(), net.minecraft.world.level.ChunkPos.containing(pos).z(), t -> t.step() == net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES));
+						for (var start : near) for (var piece : start.getPieces()) if (piece.getBoundingBox().isInside(pos.above(2))) blocked++;
+					}
+					return String.format("road %d stretch %d bend %.0f: %d gaps, %d blocked, %d wet, %d of %d over water, near %s %s", at[0], at[1], roads.bend(true, at[0], at[1]), gaps, blocked, wet, over, (to - from) * 3,
+						near.stream().map(t -> t.getStructure().getClass().getSimpleName()).toList(), first);
+				});
+				System.out.println("ENDLESS " + found);
+				if (!found.contains(" 0 gaps, 0 blocked, 0 wet")) bad++;
+				double[] look = server.computeOnServer(s -> {
+					var roads = dev.jolly.world.Roads.of(s.overworld());
+					double z = roads.line(false, at[1]) + 150;
+					return new double[] {roads.centre(true, at[0], z), roads.height(true, at[0], z) + 28, z};
+				});
+				server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %.1f %.1f %.1f 0 25", look[0], look[1], look[2]));
+				ctx.waitTicks(80);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("endless_" + shot++);
+			}
+			if (bad > 0) throw new AssertionError(bad + " stretches of road can't be driven");
 		}
 	}
 

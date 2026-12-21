@@ -151,21 +151,18 @@ public final class Traffic {
 			double left = (roads.line(!m.alongZ, next) - s) * m.way;
 			if (left < 7 && m.crossing != next) { // at a crossing: straight on, or into the other road
 				m.crossing = next;
-				int turn = level.getRandom().nextBoolean() ? 1 : -1;
-				double from = m.alongZ ? x : z;
-				if (!roads.exists(!m.alongZ, next, from + turn * 24)) turn = -turn;
-				if ((level.getRandom().nextInt(5) < 2 || !roads.exists(m.alongZ, m.road, s + m.way * 30)) && roads.exists(!m.alongZ, next, from + turn * 24)) {
+				if (level.getRandom().nextInt(5) < 2) {
 					m.crossing = m.road;
 					m.alongZ = !m.alongZ;
 					m.road = next;
-					m.way = turn;
+					m.way = level.getRandom().nextBoolean() ? 1 : -1;
 					s = m.alongZ ? z : x;
 				}
 			}
 			double ahead = s + m.way * (6 + speed * 9), across = roads.centre(m.alongZ, m.road, ahead) + lane(m.alongZ, m.way);
 			target = m.alongZ ? new Vec3(across, 0, ahead) : new Vec3(ahead, 0, across);
 			wish = left < 22 ? 0.3 : CRUISE;
-			// the road ends here (new land, or a village in the way): turn round
+			// no road further on (not loaded yet, or land from before the roads): turn round
 			if (car.tickCount % 10 == 0 && !asphalt(level, roads, m.alongZ, m.road, s + m.way * 12)) {
 				m.way = -m.way;
 				m.crossing = Integer.MIN_VALUE;

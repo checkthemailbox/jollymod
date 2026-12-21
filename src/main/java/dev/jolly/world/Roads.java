@@ -2,20 +2,32 @@ package dev.jolly.world;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidStructure;
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
+import net.minecraft.world.level.levelgen.structure.structures.JungleTempleStructure;
+import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionStructure;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where the overworld's roads run, worked out from the seed alone, so every chunk agrees without knowing its neighbours:
  * a net of winding roads about {@link #SPACING} blocks apart, north-south (alongZ) and east-west, that cross each other level.
  * "s" is how far along a road something is (its z or its x), and a road's number is k. A road follows the land smoothed out,
- * with extra crests in it, through tunnels and over bridges where the land is too steep.
+ * with extra crests in it, through tunnels and over bridges where the land is too steep or under water, and swings out around
+ * villages. It never ends.
  */
 public final class Roads {
 	public static final int SPACING = 512;
@@ -23,8 +35,6 @@ public final class Roads {
 	public static final double HALF = 4.5, LANE = 2.3;
 	/** The land's height is looked at every so many blocks, and a road climbs at most so much between two of those. */
 	private static final int NODE = 16, REACH = 26;
-	/** Water wider than so many of those is a sea. */
-	private static final int SEA = 9;
 	private static final double CLIMB = 2.5;
 
 	private static volatile @Nullable Roads current;
@@ -35,6 +45,7 @@ public final class Roads {
 	private final long seed;
 	private final int sea;
 	private final ConcurrentHashMap<Long, Integer> land = new ConcurrentHashMap<>();
+	private final ConcurrentHashMap<Long, Double> bends = new ConcurrentHashMap<>();
 	private final ConcurrentHashMap<Long, Double> nodes = new ConcurrentHashMap<>();
 
 	private Roads(ServerLevel level, NoiseBasedChunkGenerator generator) {
@@ -95,8 +106,56 @@ public final class Roads {
 	public double centre(boolean alongZ, int k, double s) {
 		int j = before(alongZ, s);
 		double from = line(!alongZ, j), t = (s - from) / (line(!alongZ, j + 1) - from), wave = Mth.square(Math.sin(Math.PI * t));
-		int a = alongZ ? 3 : 4;
-		return line(alongZ, k) + wave * ((hash(a, k, j) * 2 - 1) * 45 + (hash(a + 2, k, j) * 2 - 1) * 30 * Math.sin(2 * Math.PI * t));
+		return line(alongZ, k) + wave * (bend(alongZ, k, j) + (hash(alongZ ? 5 : 6, k, j) * 2 - 1) * 30 * Math.sin(2 * Math.PI * t));
+	}
+
+	/** How far a road swings out between two crossings: a little, or as far as it takes to get past a village. */
+	public double bend(boolean alongZ, int k, int j) {
+		Double known = bends.get(key(alongZ, k, j));
+		if (known != null) return known;
+		if (bends.size() > 10_000) bends.clear();
+		double usual = (hash(alongZ ? 3 : 4, k, j) * 2 - 1) * 45, best = usual, most = -1e9;
+		double middle = line(alongZ, k), from = line(!alongZ, j), length = line(!alongZ, j + 1) - from;
+		List<double[]> avoid = alongZ ? buildings(middle - 280, from - 100, middle + 280, from + length + 100) : buildings(from - 100, middle - 280, from + length + 100, middle + 280);
+		for (double tried : new double[] {usual, 80, -80, 140, -140}) {
+			double room = 0;
+			for (double[] b : avoid) for (double s = 0; s <= length; s += 8) {
+				double t = s / length, c = middle + Mth.square(Math.sin(Math.PI * t)) * (tried + (hash(alongZ ? 5 : 6, k, j) * 2 - 1) * 30 * Math.sin(2 * Math.PI * t));
+				room = Math.min(room, Math.hypot((alongZ ? c : from + s) - b[0], (alongZ ? from + s : c) - b[1]) - b[2]);
+			}
+			if (room > most) {
+				most = room;
+				best = tried;
+			}
+		}
+		bends.put(key(alongZ, k, j), best);
+		return best;
+	}
+
+	/** The villages and other big buildings that will stand in an area, before any of it is generated: x, z and how far to stay away. */
+	private List<double[]> buildings(double x0, double z0, double x1, double z1) {
+		List<double[]> out = new ArrayList<>();
+		if (!level.getServer().getWorldGenSettings().options().generateStructures()) return out;
+		var state = level.getChunkSource().getGeneratorState();
+		for (var set : state.possibleStructureSets()) {
+			if (!(set.value().placement() instanceof RandomSpreadStructurePlacement spread)) continue;
+			for (var entry : set.value().structures()) {
+				Structure structure = entry.structure().value();
+				int size = structure instanceof JigsawStructure && structure.step() == GenerationStep.Decoration.SURFACE_STRUCTURES ? 80
+					: structure instanceof WoodlandMansionStructure ? 75 : structure instanceof DesertPyramidStructure || structure instanceof JungleTempleStructure ? 40 : 0;
+				if (size == 0) continue;
+				int step = spread.spacing();
+				for (int gx = Math.floorDiv(Mth.floor(x0) >> 4, step); gx <= Math.floorDiv(Mth.floor(x1) >> 4, step); gx++)
+					for (int gz = Math.floorDiv(Mth.floor(z0) >> 4, step); gz <= Math.floorDiv(Mth.floor(z1) >> 4, step); gz++) {
+						ChunkPos at = spread.getPotentialStructureChunk(state.getLevelSeed(), gx * step, gz * step);
+						if (at.getMinBlockX() < x0 || at.getMinBlockX() > x1 || at.getMinBlockZ() < z0 || at.getMinBlockZ() > z1 || !spread.isStructureChunk(state, at.x(), at.z())) continue;
+						structure.findValidGenerationPoint(new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(), random.createClimateSampler(SamplerContext.builder().build()),
+							random, level.getServer().getStructureTemplateManager(), seed, at, level, structure.biomes()::contains))
+							.ifPresent(stub -> out.add(new double[] {stub.position().getX(), stub.position().getZ(), size}));
+					}
+			}
+		}
+		return out;
 	}
 
 	/** Blocks from the middle of a road, measured straight across it: positive on the side of larger x (or z). */
@@ -118,24 +177,10 @@ public final class Roads {
 		});
 	}
 
-	/** Whether the road is built there: it bridges rivers and lakes, but ends at the shore of a sea. */
-	public boolean exists(boolean alongZ, int k, double s) {
-		int n = Mth.floor(s / NODE);
-		if (!wet(alongZ, k, n) || !wet(alongZ, k, n + 1)) return true;
-		int from = n, to = n + 1;
-		while (from > n - SEA && wet(alongZ, k, from - 1)) from--;
-		while (to < n + SEA && wet(alongZ, k, to + 1)) to++;
-		return to - from < SEA;
-	}
-
 	/** Whether it goes through the mountain there: a cutting would be too deep. */
 	public boolean tunnel(boolean alongZ, int k, double s) {
 		int n = Mth.floor(s / NODE);
 		return Mth.lerp(s / NODE - n, land(alongZ, k, n), land(alongZ, k, n + 1)) > height(alongZ, k, s) + 14;
-	}
-
-	private boolean wet(boolean alongZ, int k, int n) {
-		return land(alongZ, k, n) <= sea;
 	}
 
 	/** The road's height at a node before smoothing: between the lowest and the highest line that never climbs too fast. */
