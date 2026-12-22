@@ -1,0 +1,13 @@
+{
+	"carvers": [],
+	"downfall": 0.4,
+	"effects": {
+		"water_color": "#1cc4d6"
+	},
+	"features": [],
+	"has_precipitation": false,
+	"temperature": 1.2,
+	"attributes": {
+		"minecraft:visual/sky_color": "#4fa8ff"
+	}
+}

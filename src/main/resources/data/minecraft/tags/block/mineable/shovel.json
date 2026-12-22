@@ -1,10 +1,5 @@
 {
 	"values": [
-		"jollymod:frostgrave_ground",
-		"jollymod:bloodmire_ground",
-		"jollymod:hollow_woods_ground",
-		"jollymod:crystal_depths_ground",
-		"jollymod:ashen_void_ground",
 		"jollymod:grass_slope"
 	]
 }

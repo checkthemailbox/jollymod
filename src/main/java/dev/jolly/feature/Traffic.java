@@ -65,8 +65,14 @@ public final class Traffic {
 
 	private static void spawn(MinecraftServer server) {
 		int most = JollyMod.config.trafficPerPlayer;
-		ServerLevel level = server.overworld();
-		Roads roads = most > 0 && JollyMod.config.roads ? Roads.of(level) : null;
+		if (most <= 0) return;
+		if (JollyMod.config.roads) spawn(server, server.overworld(), most);
+		ServerLevel city = server.getLevel(City.CALORA);
+		if (city != null) spawn(server, city, most * 2);
+	}
+
+	private static void spawn(MinecraftServer server, ServerLevel level, int most) {
+		Roads roads = Roads.of(level);
 		if (roads == null) return;
 		for (ServerPlayer player : level.players()) {
 			if (player.isSpectator()) continue;
@@ -79,7 +85,7 @@ public final class Traffic {
 				double s = (alongZ ? player.getZ() : player.getX()) + ahead;
 				int k = roads.nearest(alongZ, alongZ ? player.getX() : s, alongZ ? s : player.getZ());
 				if (Math.abs(roads.centre(alongZ, k, s) - (alongZ ? player.getX() : player.getZ())) > 110) continue;
-				int role = random.nextFloat() < (wanted(player) ? 0.6F : 0.13F) ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : random.nextInt(Motorist.OUTFITS);
+				int role = random.nextFloat() < (City.in(level) ? 0.05F : wanted(player) ? 0.6F : 0.13F) ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : Motorist.anyone(random);
 				// they come towards the player
 				if (put(level, roads, alongZ, k, s, ahead > 0 ? -1 : 1, role, null) != null) break;
 			}
@@ -101,7 +107,7 @@ public final class Traffic {
 		car.snapTo(x, at.getY() + 1.05, z, heading(alongZ ? 0 : way, alongZ ? way : 0), 0);
 		if (!level.noCollision(car) || !level.getEntitiesOfClass(Car.class, car.getBoundingBox().inflate(6)).isEmpty()) return null;
 		car.traffic = true;
-		if (role == Motorist.COP) car.setPolice(1);
+		if (role == Motorist.COP || role == Motorist.SWAT) car.setPolice(1);
 		driver.setLook(role);
 		driver.alongZ = alongZ;
 		driver.road = road;
@@ -136,7 +142,7 @@ public final class Traffic {
 		}
 		if (car.fuel() < 0.2F) car.setFuel(1); // they fill up somewhere
 		double x = car.getX(), z = car.getZ(), speed = Math.hypot(car.getDeltaMovement().x, car.getDeltaMovement().z);
-		if (m.look() >= Motorist.COP) hunt(level, m, car, speed);
+		if (m.look() == Motorist.RAGER || m.isPolice()) hunt(level, m, car, speed);
 		Vec3 target;
 		double wish;
 		if (m.prey != null) {
@@ -144,7 +150,7 @@ public final class Traffic {
 			double gap = there.subtract(car.position()).horizontalDistance();
 			Vec3 moves = m.prey.getRootVehicle() instanceof Car c ? c.moved() : Vec3.ZERO;
 			target = there.add(moves.scale(Math.min(20, gap / Math.max(0.4, speed)))); // where they will be
-			wish = m.look() == Motorist.COP && gap < 12 ? Mth.clamp((gap - 6) * 0.08, 0, HURRY) : HURRY;
+			wish = m.isPolice() && gap < 12 ? Mth.clamp((gap - 6) * 0.08, 0, HURRY) : HURRY;
 		} else {
 			double s = m.alongZ ? z : x;
 			int before = roads.before(m.alongZ, s), next = m.way > 0 ? before + 1 : before;
@@ -170,7 +176,7 @@ public final class Traffic {
 		}
 		float off = Mth.wrapDegrees(heading(target.x - x, target.z - z) - car.getYRot());
 		wish *= Mth.clamp(1 - Math.abs(off) / 70, 0.3, 1);
-		if (m.prey == null || m.look() == Motorist.COP) wish = Math.min(wish, room(level, m, car, speed));
+		if (m.prey == null || m.isPolice()) wish = Math.min(wish, room(level, m, car, speed));
 		car.botSteer = Mth.clamp(-off / 10, -1, 1);
 		car.botGas = speed < wish;
 		car.botBrake = speed > wish + 0.04;
@@ -219,6 +225,7 @@ public final class Traffic {
 	// ---------- police and ragers ----------
 
 	private static boolean wanted(ServerPlayer player) {
+		if (City.in(player.level())) return City.stars(player) > 0;
 		Integer until = wanted.get(player.getUUID());
 		if (until == null) return false;
 		if (player.level().getServer().getTickCount() < until && player.isAlive()) return true;
@@ -229,6 +236,10 @@ public final class Traffic {
 	/** A player did something wrong on the road: any police near enough to notice come after them. */
 	public static void offence(ServerPlayer player, BlockPos where) {
 		ServerLevel level = player.level();
+		if (City.in(level)) {
+			City.crime(player, level.getNearestEntity(Motorist.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), null, where.getX(), where.getY(), where.getZ(), new AABB(where).inflate(6)), 1.2);
+			return;
+		}
 		if (level.getEntitiesOfClass(Motorist.class, new AABB(where).inflate(90), m -> m.look() == Motorist.COP && m.isPassenger()).isEmpty()) return;
 		if (!wanted(player)) player.sendOverlayMessage(Component.literal("The police are after you!"));
 		wanted.put(player.getUUID(), level.getServer().getTickCount() + CHASE);
@@ -251,12 +262,18 @@ public final class Traffic {
 
 	/** Whom a cop or a rager goes after. */
 	private static void hunt(ServerLevel level, Motorist m, Car car, double speed) {
-		boolean cop = m.look() == Motorist.COP;
+		boolean cop = m.isPolice();
 		if (m.calm > 0) m.calm--;
 		if (m.prey != null) {
 			boolean over = m.prey.isRemoved() || !m.prey.isAlive() || m.prey.level() != level || m.prey.distanceToSqr(car) > 110 * 110 || --m.chase <= 0
 				|| (cop ? m.prey instanceof ServerPlayer p && !wanted(p) : m.hits >= 2 || !(m.prey.getVehicle() instanceof Car));
-			if (cop && !over) over = arrest(level, m, car);
+			if (cop && !over && City.in(level) && m.prey instanceof ServerPlayer p) { // there the police get out
+				Vec3 moves = p.getRootVehicle() instanceof Car c ? c.moved() : Vec3.ZERO;
+				if (p.distanceToSqr(car) < 16 * 16 && moves.horizontalDistance() < 0.15 || m.stuck > 60 && p.distanceToSqr(car) < 45 * 45) {
+					City.getOut(car);
+					return;
+				}
+			} else if (cop && !over) over = arrest(level, m, car);
 			if (over) {
 				m.prey = null;
 				m.near = m.hits = 0;

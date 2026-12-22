@@ -96,7 +96,9 @@ public final class JollyRegistry {
 	/** Ground in eighths of a block (dev.jolly.world.SlopeBlock). */
 	public static Block ASPHALT, GRASS_SLOPE;
 	public static final net.minecraft.core.particles.SimpleParticleType BLOOD = net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple();
-	public static Block GAS_PUMP, JOLLY_GAS_SIGN, GARAGE_SIGN;
+	public static Block GAS_PUMP, JOLLY_GAS_SIGN, GARAGE_SIGN, GUN_COUNTER, COMPUTER;
+	/** Glowing tubes for Calora: red, blue, pink, orange, cyan, purple, green. */
+	public static final Block[] NEON = new Block[7];
 	/** Car parts: wheels for every car, an engine for everyday cars, turbo for sports cars, V12 for supercars and hypercars. */
 	public static Item WHEEL, ENGINE, TURBO_ENGINE, V12_ENGINE;
 	private static final java.util.List<Item> CAR_ITEMS = new java.util.ArrayList<>();
@@ -267,6 +269,17 @@ public final class JollyRegistry {
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(2F, 6F).sound(SoundType.METAL).noOcclusion());
 		GARAGE_SIGN = block("garage_sign", p -> new dev.jolly.block.RoadsideBlock(dev.jolly.block.RoadsideBlock.Type.GARAGE_SIGN, p),
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2F, 6F).sound(SoundType.METAL).noOcclusion());
+		String[] neon = {"red", "blue", "pink", "orange", "cyan", "purple", "green"};
+		for (int i = 0; i < NEON.length; i++) {
+			NEON[i] = block(neon[i] + "_neon", Block::new, BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).lightLevel(s -> 15));
+			CAR_ITEMS.add(blockItem(neon[i] + "_neon", NEON[i]));
+		}
+		GUN_COUNTER = block("gun_counter", dev.jolly.feature.Guns.Counter::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2F, 6F).sound(SoundType.METAL));
+		CAR_ITEMS.add(blockItem("gun_counter", GUN_COUNTER));
+		COMPUTER = block("computer", dev.jolly.block.ComputerBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.5F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5));
+		CAR_ITEMS.add(blockItem("computer", COMPUTER));
+		dev.jolly.feature.Guns.register(CAR_ITEMS);
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, JollyMod.id("calora"), dev.jolly.world.Calora.CODEC);
 		CAR_ITEMS.add(blockItem("gas_pump", GAS_PUMP));
 		CAR_ITEMS.add(blockItem("jolly_gas_sign", JOLLY_GAS_SIGN));
 		CAR_ITEMS.add(blockItem("garage_sign", GARAGE_SIGN));

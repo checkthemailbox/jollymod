@@ -45,26 +45,22 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - `/png2map file <path>` skips the picker.
 - Players with the mod see each map at 512×512 HD. Players without the mod see a dithered vanilla map.
 
-### Dimensions
-Build a portal frame like a nether portal (any size with room for 2 x 3 blocks inside, up to 441) from the block below and light the inside with flint and steel or a fire charge. A portal leads to the same coordinates on the other side and back. The Jolly Dimensions tab of the advancements shows them all.
+### Calora
+Calora is a dimension with an endless sunny coast: a big city with towers, a neon hotel strip and beaches, and around it suburbs, docks, farms, marshes and parks, joined by roads with traffic. Build a portal frame like a nether portal (any size with room for 2 x 3 blocks inside) from **pink concrete** and light the inside with flint and steel. You arrive in the street.
 
-| Frame | Dimension | What is there | Monsters | Animal | Boss |
-| --- | --- | --- | --- | --- | --- |
-| Snow blocks | **Frostgrave** | a graveyard among huge mountains, frozen pines, ice spikes, ruins | Hollow Knight, Frost Wolf | Snow Elk | The Frozen King |
-| Bone blocks | **Bloodmire** | hills of flesh and pools of blood under an eclipse, giant ribs and skulls | Flayed One, Flesh Crawler | Bone Hog | The Great Maw |
-| Moss blocks | **Hollow Woods** | a dead forest with lanterns, statues and glowing mushrooms | Bark Walker, Thorn Stalker | Lantern Deer | The Elder Root |
-| Blocks of amethyst | **Crystal Depths** | one endless cave, lit by its crystals | Crystal Golem, Crystal Spider | Glow Beetle | The Crystal Titan |
-| Purpur blocks, **lit in the End** | **Ashen Void** | burning islands with the ruins of a kingdom | Ash Knight, Ash Wraith | Cinder Ram | The Lord of Ash |
+- **Arriving:** a sunset fades in over your view in the portal (two seconds, in every game mode), then you swoop down to the city from the sky. On the way home it fades out again. Moving makes it faster. With Distortion Effects (Accessibility Settings) at 0% there is only the fade.
+- **Third person:** the camera sits over your shoulder and follows smoothly. F5 still changes it.
+- **Guns:** pistol, SMG, rifle, shotgun and sniper rifle. Hold right-click to aim, left-click to fire, R to reload; you see everybody raise, fire and reload them. You start with a pistol. Hits to the head count double.
+- **Stores:** gas stations (F on the radar) and gun shops (G) have a clerk, and gas stations have customers and goods on the shelves. With no gun in your hand, right-click the clerk to buy with emeralds, or left-click something on a shelf.
+- **Robberies:** aim at a clerk until the till is empty. The alarm brings two stars, also when you stop halfway. Some gun shop clerks shoot back. A till fills up again after ten minutes.
+- **Offices:** the towers and apartment blocks have desks on every floor. People in suits type, talk on the phone and take breaks at the water cooler, and run when there is trouble. Towers from an older version get their desks when you come near; a floor where you built something stays as it is.
+- **People** run and scream when you aim at them, shoot or hurt somebody. Some put their hands up or drop to the ground, drivers leave their cars, and they jump out of the way of a fast car.
+- **Stars:** crimes earn one to six stars. Police come by car and on foot, and from four stars on SWAT comes too. Stay out of sight to lose them. Get caught and you wake at the police station, get knocked out and you wake at the hospital.
+- **Radar:** the map in the corner shows streets, police, hospitals (H), police stations (P), gun shops, gas stations and the way home (E).
+- **Way home:** a lit pink portal stands beside the store of every gas station. It takes you back to where you entered Calora, or to your spawn point if you came by command.
+- **Look:** sun shadows, reflections on the streets, waves and foam on the water, glow, sun rays and film colors, only in Calora. Turn it off with `caloraShaders` in the config. It turns itself off while an Iris shader pack is in use.
 
-- Land, trees, ruins, plants, skies and creatures are all made in Blender. The land is drawn as a smooth surface, but you mine and build with it block by block as usual.
-- It is never day there, so monsters come at any time. They wind up before they strike: step back and they miss. Bosses also leap and strike the ground (jump, or get 7 blocks away), and call for help at half health. They are rare, and drop diamonds, netherite and more.
-- You walk up single blocks there without jumping.
-- **Bonfires** heal you, and you come back there when you die. You can craft one: an iron sword over bone, coal, bone over three stones.
-- **Coffins** hold treasure, and sometimes an Ash Wraith.
-- Every world has its own iron, gold, diamond and soul ore (soul ore gives bottles of experience). Its wood makes planks and its rock works as cobblestone.
-- Felling the foot of a tree or ruin brings all of it down.
-
-The models, textures and skies come from the scripts in `blender/worlds`; `tools/make_dimensions.py` writes the data files.
+Worlds that used the five older dimensions (Frostgrave, Bloodmire, Hollow Woods, Crystal Depths, Ashen Void) lose them, with their blocks, items and creatures.
 
 ### Christmas world
 - It snows instead of raining, as often as it normally rains. Snow lies at most one layer deep, and water only freezes in snowy biomes. Deep snow and lake ice that older versions left in warm biomes disappear around players.
@@ -151,7 +147,7 @@ Eight real cars, modelled in Blender at real size (1 block = 1 metre): smooth, s
 - **Passengers:** right-click a car someone is already in to take the next free seat. Players and mobs can ride along. The first one in drives. If the driver gets out, the next passenger takes the wheel. Everyone gets out beside their own seat.
 - **Drifting:** hold Space while you steer at speed. The back loses grip and slides out, with tyre smoke and screeching tyres that get louder the harder you slide. Let go of Space to grip again. The handbrake also slows the car, a little less than the foot brake.
 - **Engine sounds:** every car has its own engine: the Civic's buzzy turbo four, the Trans Am's lumpy old V8, the Mustang's burbling V8, the Supra's straight six, the Maybach's hushed V12, the Revuelto's smooth V12 and the Jesko's hard twin-turbo V8. The Cybertruck has no engine: its motors hum and need no starter. They are all tuned deep and soft, so long drives don't grate. The engine cranks and starts when someone takes the wheel, and dies away when they get out. The revs climb with your speed in each gear, drop when you shift up, run free in neutral, fall off when you lift off the gas and flare in a drift.
-- **Hills, jumps and rolling over:** a car leans with the slope it is on. Go over a crest fast enough and it takes off, then bounces when it lands; a hard landing damages it. A hard hit in the side, or launching off a steep bank, rolls it over, onto its side or its roof, and the view from inside rolls with it. A car on its side doesn't drive: hold **A** or **D** to rock it back onto its wheels, or get out and right-click it to push it over. A crash also shoves and spins the other car.
+- **Hills, jumps and rolling over:** a car leans with the slope it is on. Go over a crest fast enough and it takes off; a hard landing damages it. A hard hit in the side, or launching off a steep bank, rolls it over, onto its side or its roof, and the view from inside rolls with it. A car on its side doesn't drive: hold **A** or **D** to rock it back onto its wheels, or get out and right-click it to push it over. A crash also shoves and spins the other car.
 - Cars climb one block, don't take fall damage, and run over animals, Jabbas, monsters and players in the way, harder the faster you go: most animals die at once, and mobs no longer stop the car. Punch one about 16 times (or once in creative) to pick it up as an item. Use the item on the ground to park it.
 - **Finding them:** about one new overworld chunk in 200 has a car parked in it. Usually a Civic, Trans Am or Cybertruck, sometimes a Mustang, Supra or Maybach, very rarely the Revuelto or the Jesko. `"naturalCars": false` in `config/jollymod-server.json` turns this off.
 
@@ -247,7 +243,7 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
-Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=flip` for jumps, crashes and rolling over, `JOLLY_TEST_NEW_ONLY=roads` for roads, traffic, police, ragers and blood, `JOLLY_TEST_NEW_ONLY=endless` for roads over the sea and past villages without a gap, `JOLLY_TEST_NEW_ONLY=rules` for a quick check (half a minute) of what Jabba may get, his portal trips, one for each player, destroying a build and running over mobs, `JOLLY_TEST_NEW_ONLY=sources` for a trip for every block Jabba can break (add `JOLLY_TEST_SOURCES=oak_log,stone` for only some), `JOLLY_TEST_NEW_ONLY=carspawn` for how rare wild cars are, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, `JOLLY_TEST_NEW_ONLY=build` for a schematic, `JOLLY_TEST_NEW_ONLY=dims` for the portals and Krampus, `JOLLY_TEST_NEW_ONLY=worlds` for what is in the dimensions, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, a bounce off the wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
+Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=flip` for jumps, crashes and rolling over, `JOLLY_TEST_NEW_ONLY=roads` for roads, traffic, police, ragers and blood, `JOLLY_TEST_NEW_ONLY=endless` for roads over the sea and past villages without a gap, `JOLLY_TEST_NEW_ONLY=rules` for a quick check (half a minute) of what Jabba may get, his portal trips, one for each player, destroying a build and running over mobs, `JOLLY_TEST_NEW_ONLY=sources` for a trip for every block Jabba can break (add `JOLLY_TEST_SOURCES=oak_log,stone` for only some), `JOLLY_TEST_NEW_ONLY=carspawn` for how rare wild cars are, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, `JOLLY_TEST_NEW_ONLY=build` for a schematic, `JOLLY_TEST_NEW_ONLY=dims` for the portals and Krampus, `JOLLY_TEST_NEW_ONLY=calora` for the city, guns, stars and police, `JOLLY_TEST_NEW_ONLY=arrive` for the way into it, `JOLLY_TEST_NEW_ONLY=offices` for the people at work in its towers, `JOLLY_TEST_NEW_ONLY=stores` for its stores, people, water and way home, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, stopping dead at a wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.
 

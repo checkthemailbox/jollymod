@@ -39,7 +39,7 @@ public record RoadFeature() implements Feature {
 	@Override
 	public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
 		Roads roads = JollyMod.config.roads ? Roads.of(level.getLevel()) : null;
-		if (roads == null) return false;
+		if (roads == null || roads instanceof Calora.CaloraRoads) return false;
 		int x0 = origin.getX(), z0 = origin.getZ();
 		int kz = roads.nearest(true, x0 + 8, z0 + 8), kx = roads.nearest(false, x0 + 8, z0 + 8);
 		boolean northSouth = Math.abs(roads.across(true, kz, x0 + 8, z0 + 8)) < SIDE + 13, eastWest = Math.abs(roads.across(false, kx, x0 + 8, z0 + 8)) < SIDE + 13;

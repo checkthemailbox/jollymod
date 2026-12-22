@@ -78,8 +78,20 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			dimensions(ctx);
 			return;
 		}
-		if ("worlds".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
-			worlds(ctx);
+		if ("arrive".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			arrive(ctx);
+			return;
+		}
+		if ("offices".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			offices(ctx);
+			return;
+		}
+		if ("stores".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			stores(ctx);
+			return;
+		}
+		if ("calora".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			calora(ctx);
 			return;
 		}
 		if ("goggles".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
@@ -528,7 +540,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if (back != null) throw new AssertionError(back);
 	}
 
-	/** Through a portal to each of the mod's dimensions and back again, then Krampus. */
+	/** Through a portal to each of the mod's dimensions (one, Calora) and back again, then Krampus. */
 	private static void dimensions(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getServer().runCommand("gamemode creative @a");
@@ -563,7 +575,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					var at = p.position();
 					p.getAbilities().flying = true;
 					p.onUpdateAbilities();
-					boolean roof = place.name().equals("crystal_depths");
+					boolean roof = false;
 					p.teleportTo(p.level(), at.x, at.y + (roof ? 1 : 12), at.z + (roof ? 4 : 14), java.util.Set.of(), 160, roof ? 0 : 25, true);
 					return at.x + " " + at.y + " " + at.z;
 				});
@@ -583,8 +595,15 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					return mobs + " " + blocks;
 				}));
 				String[] xyz = there.split(" ");
+				if (Double.parseDouble(xyz[1]) > dev.jolly.world.Calora.GROUND + 2) throw new AssertionError("arrived on a roof: " + there);
 				sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getAbilities().flying = false);
-				go(ctx, sp, new net.minecraft.world.phys.Vec3(Double.parseDouble(xyz[0]), Double.parseDouble(xyz[1]), Double.parseDouble(xyz[2])), place.from());
+				String portal = sp.getServer().computeOnServer(server -> { // they arrive beside it
+					var at = net.minecraft.core.BlockPos.containing(Double.parseDouble(xyz[0]), Double.parseDouble(xyz[1]), Double.parseDouble(xyz[2]));
+					var level = server.getPlayerList().getPlayers().getFirst().level();
+					return net.minecraft.core.BlockPos.betweenClosedStream(at.offset(-1, 0, -1), at.offset(1, 0, 1)).filter(b -> level.getBlockState(b).is(place.portal())).findFirst().map(b -> b.getX() + " " + b.getZ()).orElse(null);
+				});
+				if (portal == null) throw new AssertionError("no portal beside " + there);
+				go(ctx, sp, new net.minecraft.world.phys.Vec3(Integer.parseInt(portal.split(" ")[0]) + 0.5, Double.parseDouble(xyz[1]), Integer.parseInt(portal.split(" ")[1]) + 0.5), place.from());
 				double off = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position().distanceTo(new net.minecraft.world.phys.Vec3(100.5, 101, 97.5)));
 				if (off > 4) throw new AssertionError("back from " + place.name() + " " + off + " blocks away from the portal");
 			}
@@ -594,148 +613,496 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Pictures of the mod's dimensions and their creatures; and bonfires, coffins, falling trees, ores and a boss. One of them only: JOLLY_TEST_WORLD=name. */
-	private static void worlds(ClientGameTestContext ctx) {
+	/** Calora: the land is the same whichever chunk asks, pictures of its zones, shooting, stars, police and waking up in hospital. */
+	/** The way into Calora: the picture in the portal, the swoop from the sky, and the view back behind the player after it. */
+	private static void arrive(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
-			sp.getServer().runCommand("gamemode creative @a");
-			sp.getServer().runCommand("difficulty normal");
-			sp.getServer().runCommand("gamerule spawn_mobs false");
+			sp.getServer().runCommand("gamemode survival @a");
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1600, 900);
+				mc.options.renderDistance().set(12);
+			});
+			sp.getServer().runCommand("time set 3000");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var level = p.level();
+				var frame = net.minecraft.world.level.block.Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.PINK);
+				var at = p.blockPosition().above(20);
+				for (int x = -1; x <= 2; x++) for (int y = -1; y <= 3; y++) level.setBlockAndUpdate(at.offset(x, y, 0), (x < 0 || x > 1 || y < 0 || y > 2 ? frame : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+				if (!dev.jolly.feature.Dimensions.light(level, at, frame)) throw new AssertionError("the portal did not light");
+				p.teleportTo(level, at.getX() + 1, at.getY(), at.getZ() + 0.5, java.util.Set.of(), 30, 0, true);
+			});
+			ctx.waitTicks(14);
+			ctx.takeScreenshot("jolly_70_portal_a");
+			ctx.waitTicks(12);
+			ctx.takeScreenshot("jolly_70_portal_b");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("jolly_70_portal_c");
+			ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen && dev.jolly.feature.City.in(mc.level), 200);
+			ctx.takeScreenshot("jolly_71_loading");
+			ctx.waitFor(mc -> !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen), 600);
+			double highest = 0;
+			int pictures = 0;
+			for (int i = 0; i < 60 && (i < 3 || ctx.computeOnClient(mc -> dev.jolly.client.CityArrival.on())); i++) {
+				highest = Math.max(highest, ctx.computeOnClient(mc -> mc.gameRenderer.mainCamera().position().y - mc.player.getY()));
+				if (i % 2 == 0) ctx.takeScreenshot("jolly_72_swoop" + (char) ('a' + pictures++));
+				ctx.waitTicks(5);
+			}
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("jolly_73_there");
+			double end = ctx.computeOnClient(mc -> mc.gameRenderer.mainCamera().position().distanceTo(mc.player.getEyePosition()));
+			System.out.printf(java.util.Locale.ROOT, "ARRIVED from %.1f blocks up, the view ends %.1f from the player%n", highest, end);
+			if (ctx.computeOnClient(mc -> mc.player.portalEffectIntensity) > 0) throw new AssertionError("the game's own portal effect shows");
+			if (ctx.computeOnClient(mc -> dev.jolly.client.CityArrival.on()) || highest < 60 || end > 5) throw new AssertionError("the view did not swoop down: from " + highest + " to " + end);
+			// and home again
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var out = dev.jolly.world.Calora.of(p.level()).nearestWayOut(p.blockPosition());
+				p.teleportTo(p.level(), out.getX() + 0.5, 64, out.getZ() - 3, java.util.Set.of(), 0, 0, true);
+			});
+			ctx.waitTicks(40);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.level(), p.getX(), 64, p.getZ() + 3.5, java.util.Set.of(), 0, 0, true);
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("jolly_74_home_a");
+			ctx.waitFor(mc -> !dev.jolly.feature.City.in(mc.level) && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen), 400);
+			ctx.waitTicks(12);
+			ctx.takeScreenshot("jolly_74_home_b");
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("jolly_74_home_c");
+			if (ctx.computeOnClient(mc -> dev.jolly.feature.City.in(mc.level) || dev.jolly.client.CityArrival.on())) throw new AssertionError("not home, or the picture stays");
+		}
+	}
+
+	/** The offices in Calora's towers: desks on every floor, people at them, a break and back, somebody who runs, and a tower from before there were desks. */
+	private static void offices(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamemode survival @a");
+			sp.getServer().runCommand("time set 3000");
 			ctx.runOnClient(mc -> {
 				mc.getWindow().setWindowed(1600, 900);
 				mc.options.renderDistance().set(10);
 			});
-			var creatures = new java.util.ArrayList<>(dev.jolly.world.Worlds.CREATURES.keySet());
-			for (var place : dev.jolly.feature.Dimensions.ALL) {
-				int index = dev.jolly.world.Worlds.NAMES.indexOf(place.name());
-				String only = System.getenv("JOLLY_TEST_WORLD");
-				if (only != null && !only.equals(place.name())) continue;
-				for (int shot = 0; shot < 3; shot++) {
-					int x = shot * 400 + 40, yaw = shot * 110;
-					sp.getServer().runOnServer(server -> {
-						var level = server.getLevel(place.level());
-						ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-						p.getAbilities().flying = true;
-						p.onUpdateAbilities();
-						var at = ground(level, x, 40);
-						p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5, java.util.Set.of(), yaw, 0, true);
-					});
-					long start = System.currentTimeMillis();
-					ctx.waitTicks(200);
-					System.out.println("WAITED " + (System.currentTimeMillis() - start) + " ms, frame " + ctx.computeOnClient(mc -> mc.getFrameTimeNs()) / 1e6 + " ms");
-					ctx.takeScreenshot("jolly_85_" + place.name() + "_" + shot);
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 7.5 64 13.5");
+			ctx.waitTicks(20);
+			dev.jolly.world.Calora.Office[] at = new dev.jolly.world.Calora.Office[1];
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var land = dev.jolly.world.Calora.of(p.level());
+				at[0] = land.offices(land.nearest(dev.jolly.world.Calora.Zone.DOWNTOWN, p.blockPosition()), 60).stream().filter(o -> o.each() == 5).findFirst().orElseThrow();
+				p.teleportTo(p.level(), at[0].x() + at[0].w() / 2.0, 64, at[0].z() - 9, java.util.Set.of(), 0, -14, true);
+			});
+			ctx.waitTicks(120);
+			ctx.takeScreenshot("jolly_60_tower");
+			System.out.println("OFFICE staff seen from the street " + sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), m -> m.desk != null).size()));
+			sp.getServer().runOnServer(server -> { // empty the third floor, as in a world from before; and one with somebody's chest stays as it is
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var o = at[0];
+				p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, o.inside()).forEach(net.minecraft.world.entity.Entity::discard);
+				for (int s = 3; s <= 4; s++) for (int u = 1; u < o.w() - 1; u++) for (int v = 1; v < o.d() - 1; v++) for (int h = 0; h < 2; h++)
+					if (Math.abs(u - o.w() / 2) > 1 || Math.abs(v - o.d() / 2) > 1) p.level().setBlock(new net.minecraft.core.BlockPos(o.x() + u, 64 + s * 5 + h, o.z() + v), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+				p.level().setBlock(new net.minecraft.core.BlockPos(o.x() + 1, 64 + 20, o.z() + 1), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2);
+				p.level().removeAttached(dev.jolly.feature.Offices.FURNISHED);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.teleportTo(p.level(), o.x() + 1.5, 64 + 15, o.z() + 1.6, java.util.Set.of(), -48, 14, true);
+			});
+			ctx.waitTicks(160);
+			ctx.takeScreenshot("jolly_61_office");
+			String problem = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var land = dev.jolly.world.Calora.of(p.level());
+				var chairs = land.chairs(at[0], 3);
+				long desks = chairs.stream().filter(c -> p.level().getBlockState(c.north().above()).is(dev.jolly.JollyRegistry.COMPUTER)).count(), touched = land.chairs(at[0], 4).stream().filter(c -> !p.level().getBlockState(c).isAir()).count();
+				var staff = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), m -> m.desk != null);
+				long sit = staff.stream().filter(m -> m.mood() == dev.jolly.entity.Motorist.WORKING).count(), floor = staff.stream().filter(m -> Math.abs(m.getY() - 79) < 1).count();
+				System.out.println("OFFICE desks " + desks + " of " + chairs.size() + ", staff " + staff.size() + ", sitting " + sit + ", on this floor " + floor + ", storeys " + at[0].storeys());
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.feature.Guns.Gun.PISTOL.item));
+				return desks != chairs.size() || desks < 5 ? "not every desk came back" : touched > 0 ? "a floor with a chest was changed" : sit < 5 || floor < 3 ? "nobody works here" : null;
+			});
+			if (problem != null) throw new AssertionError(problem);
+			sp.getServer().runOnServer(server -> { // behind a row of desks, to see their screens
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var c = dev.jolly.world.Calora.of(p.level()).chairs(at[0], 3).stream().filter(x -> x.getZ() > at[0].z() + at[0].d() / 2 && x.getX() < at[0].x() + at[0].w() / 2).findFirst().orElseThrow();
+				p.teleportTo(p.level(), c.getX() + 2.6, c.getY(), c.getZ() + 2.4, java.util.Set.of(), 155, 12, true);
+			});
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("jolly_61b_screens");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			ctx.waitTicks(100);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("jolly_62_office_own");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(16);
+			ctx.takeScreenshot("jolly_63_aimed");
+			ctx.waitTicks(20);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			String ran = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var near = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(9, 2, 9), m -> m.desk != null);
+				long afraid = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), dev.jolly.entity.Motorist::afraid).size();
+				System.out.println("OFFICE afraid " + afraid + ", still near " + near.size());
+				return afraid == 0 ? "nobody at work minds a gun" : null;
+			});
+			if (ran != null) throw new AssertionError(ran);
+			sp.getServer().runOnServer(server -> { // calm again, and back to their desks
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside()).forEach(dev.jolly.entity.Motorist::calmDown);
+			});
+			ctx.waitTicks(300);
+			ctx.takeScreenshot("jolly_64_back");
+			String back = sp.getServer().computeOnServer(server -> {
+				var staff = server.getPlayerList().getPlayers().getFirst().level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), m -> m.desk != null);
+				long sit = staff.stream().filter(m -> m.mood() == dev.jolly.entity.Motorist.WORKING).count();
+				System.out.println("OFFICE sitting again " + sit + " of " + staff.size());
+				return sit * 10 < staff.size() * 7 ? "they do not go back to work" : null;
+			});
+			if (back != null) throw new AssertionError(back);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.level(), at[0].x() + at[0].w() / 2.0, 64, at[0].z() - 7, java.util.Set.of(), 0, -25, true);
+			});
+			ctx.runOnClient(mc -> {
+				mc.options.enableVsync().set(false);
+				mc.options.framerateLimit().set(260);
+			});
+			sp.getServer().runCommand("time set 14500");
+			ctx.waitTicks(140);
+			ctx.takeScreenshot("jolly_65_night");
+			System.out.println("OFFICE fps " + ctx.computeOnClient(mc -> mc.getFps()));
+		}
+	}
+
+	/** Calora's stores and people: shelves, clerk and customers, buying, a robbery, somebody who is aimed at, reloading, the way home and the sea. */
+	private static void stores(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamemode survival @a");
+			sp.getServer().runCommand("time set 3000");
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1600, 900);
+				mc.options.renderDistance().set(10);
+			});
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 7.5 64 13.5");
+			ctx.waitTicks(20);
+			dev.jolly.world.Calora.Store[] at = new dev.jolly.world.Calora.Store[1];
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var land = dev.jolly.world.Calora.of(p.level());
+				var gas = land.nearest(dev.jolly.world.Calora.Zone.GAS, p.blockPosition());
+				at[0] = land.store(Math.floorDiv(gas.getX(), 96), Math.floorDiv(gas.getZ(), 96));
+				p.teleportTo(p.level(), at[0].clerk().getX() - 6.5, 64, at[0].clerk().getZ() - 1.5, java.util.Set.of(), -78, 3, true);
+			});
+			ctx.waitTicks(70);
+			// a store from before there was anything in it is furnished when somebody comes
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				for (var b : net.minecraft.core.BlockPos.betweenClosed(at[0].clerk().offset(-21, 0, -5), at[0].clerk().offset(4, 3, 8))) p.level().setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, at[0].inside()).forEach(net.minecraft.world.entity.Entity::discard);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 5));
+			});
+			ctx.waitTicks(50);
+			ctx.takeScreenshot("jolly_80_store");
+			String open = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var clerk = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), dev.jolly.entity.Motorist::isClerk);
+				int frames = p.level().getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, at[0].inside()).size();
+				System.out.println("STORE clerks " + clerk.size() + ", goods " + frames);
+				if (clerk.size() != 1 || frames != at[0].shelves().size()) return "the store is not open: clerks " + clerk.size() + " goods " + frames + " of " + at[0].shelves().size();
+				p.teleportTo(p.level(), at[0].clerk().getX() - 1.7, 64, at[0].clerk().getZ() + 0.5, java.util.Set.of(), -90, 5, true);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.getInventory().setItem(5, new ItemStack(net.minecraft.world.item.Items.EMERALD, 5));
+				clerk.getFirst().interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+				if (!(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu)) return "the clerk does not sell";
+				return null;
+			});
+			if (open != null) throw new AssertionError(open);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("jolly_81_shop");
+			String bought = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				int before = dev.jolly.feature.Shop.emeralds(p);
+				p.containerMenu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+				int paid = before - dev.jolly.feature.Shop.emeralds(p);
+				p.closeContainer();
+				p.getInventory().clearContent();
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.feature.Guns.Gun.RIFLE.item));
+				p.getMainHandItem().set(dev.jolly.feature.Guns.LOADED, 3);
+				p.getInventory().add(new ItemStack(dev.jolly.feature.Guns.BULLETS, 40));
+				p.teleportTo(p.level(), at[0].clerk().getX() - 3.5, 64, at[0].clerk().getZ() + 0.5, java.util.Set.of(), -90, 5, true);
+				return paid == 1 ? null : "paid " + paid + " emeralds for a good of one";
+			});
+			if (bought != null) throw new AssertionError(bought);
+			// the robbery
+			ctx.waitTicks(5);
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(70);
+			ctx.takeScreenshot("jolly_82_robbery");
+			ctx.waitTicks(130);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			String robbed = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				int got = dev.jolly.feature.Shop.emeralds(p) + p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(8), e -> e.getItem().is(net.minecraft.world.item.Items.EMERALD)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+				int stars = dev.jolly.feature.City.stars(p);
+				System.out.println("ROBBED " + got + " emeralds, stars " + stars);
+				dev.jolly.feature.City.setStars(p, 0);
+				p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(100), dev.jolly.entity.Motorist::isPolice).forEach(net.minecraft.world.entity.Entity::discard);
+				return got < 14 || stars < 2 ? "the till gave " + got + " emeralds and " + stars + " stars" : null;
+			});
+			if (robbed != null) throw new AssertionError(robbed);
+			// somebody in the street, aimed at; then reloading, from the side
+			double[] stood = new double[2];
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.level(), 7.5, 64, 33.5, java.util.Set.of(), 0, 5, true);
+				for (int i = 0; i < 4; i++) {
+					var m = dev.jolly.JollyRegistry.MOTORIST.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					m.setLook(6 + i);
+					m.snapTo(5.9 + i, 64, 39 + i % 2, 180, 0);
+					m.addTag("aimed");
+					p.level().addFreshEntity(m);
 				}
-				// its creatures in a row, seen from the front
+			});
+			ctx.waitTicks(30);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				stood[0] = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(40), m -> m.entityTags().contains("aimed")).stream().mapToDouble(m -> m.distanceTo(p)).average().orElse(-1);
+			});
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(14);
+			ctx.takeScreenshot("jolly_83_aimed");
+			ctx.waitTicks(50);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			String ran = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var them = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(60), m -> m.entityTags().contains("aimed"));
+				double now = them.stream().mapToDouble(m -> m.distanceTo(p)).average().orElse(99);
+				long afraid = them.stream().filter(dev.jolly.entity.Motorist::afraid).count();
+				System.out.printf(java.util.Locale.ROOT, "AIMED at: %.1f blocks away before, %.1f after, %d of %d afraid%n", stood[0], now, afraid, them.size());
+				return afraid < them.size() || now < stood[0] + 4 && them.stream().allMatch(m -> m.mood() == 0) ? "nobody ran" : null;
+			});
+			if (ran != null) throw new AssertionError(ran);
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+				p.teleportTo(p.level(), 7.5, 64, 30.5, java.util.Set.of(), 0, 5, true);
+			});
+			ctx.waitTicks(5);
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("jolly_83b_raised");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("jolly_83c_raised_front");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("jolly_83d_own_view");
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_R);
+			for (int i = 0; i < 4; i++) {
+				ctx.waitTicks(i == 0 ? 8 : 9);
+				if (i == 0) ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				ctx.waitTicks(1);
+				ctx.takeScreenshot("jolly_84_reload" + i);
+			}
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			int loaded = sp.getServer().computeOnServer(server -> dev.jolly.feature.Guns.loaded(server.getPlayerList().getPlayers().getFirst().getMainHandItem()));
+			if (loaded != 30) throw new AssertionError("reloaded to " + loaded);
+			// the sea, twice: it moves; then while walking on a street
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 297 65 40 -75 14");
+			ctx.waitTicks(50);
+			ctx.takeScreenshot("jolly_85_sea");
+			ctx.waitTicks(12);
+			ctx.takeScreenshot("jolly_85_sea_later");
+			sp.getServer().runCommand("time set 11800");
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 297 68 60 -30 18");
+			ctx.waitTicks(6);
+			ctx.takeScreenshot("jolly_85_sea_sunset");
+			sp.getServer().runCommand("time set 3000");
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 189.5 64 40 0 8");
+			ctx.waitTicks(40);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			for (int i = 0; i < 4; i++) {
+				if (i == 1) ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON)); // there the view sways
+				ctx.waitTicks(i == 0 ? 10 : 3);
+				ctx.takeScreenshot("jolly_86_walk" + i);
+			}
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			// home through the portal at the gas station
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var out = dev.jolly.world.Calora.of(p.level()).nearestWayOut(at[0].clerk());
+				p.teleportTo(p.level(), out.getX() + 0.5, 64, out.getZ() - 6.5, java.util.Set.of(), 0, 0, true);
+			});
+			ctx.waitTicks(50);
+			ctx.takeScreenshot("jolly_87_way_out");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.teleportTo(p.level(), p.getX(), 64, p.getZ() + 6.5, java.util.Set.of(), 0, 0, true);
+			});
+			ctx.waitTicks(130);
+			boolean home = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level() == server.overworld());
+			if (!home) throw new AssertionError("the portal at the gas station does not lead home");
+		}
+	}
+
+	private static void calora(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("gamemode creative @a");
+			sp.getServer().runCommand("time set 2000");
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1600, 900);
+				mc.options.renderDistance().set(14);
+			});
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 13 65 13");
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("jolly_90_arrive");
+			String zones = sp.getServer().computeOnServer(server -> {
+				var land = dev.jolly.world.Calora.of(server.getLevel(dev.jolly.feature.City.CALORA));
+				var out = new StringBuilder();
+				for (var z : dev.jolly.world.Calora.Zone.values()) {
+					var at = land.nearest(z, net.minecraft.core.BlockPos.ZERO);
+					if (at != null) out.append(z).append(' ').append(at.getX()).append(' ').append(at.getZ()).append(';');
+				}
+				return out.toString();
+			});
+			System.out.println("ZONES " + zones);
+			if (System.getenv("JOLLY_TEST_ZONES") != null) sp.getServer().runOnServer(server -> {
+				var level = server.getLevel(dev.jolly.feature.City.CALORA);
+				long t = System.nanoTime();
+				for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++) level.getChunkSource().getGenerator().getBaseHeight(x + 100, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
+				long columns = System.nanoTime() - t;
+				t = System.nanoTime();
+				for (int x = 0; x < 6; x++) for (int z = 0; z < 6; z++) level.getChunk(-30 + x, z);
+				System.out.println("LAND " + columns / 16e6 + " ms a chunk of columns, " + (System.nanoTime() - t) / 36e6 + " ms a whole chunk");
+			});
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.getAbilities().flying = true;
+				p.onUpdateAbilities();
+			});
+			String only = System.getenv("JOLLY_TEST_ZONES");
+			if (only != null) for (String z : zones.split(";")) {
+				String[] at = z.split(" ");
+				if (!only.contains(at[0])) continue;
+				sp.getServer().runCommand("execute in jollymod:calora run tp @a " + at[1] + " 84 " + (Integer.parseInt(at[2]) - 40) + " 25 22");
+				ctx.waitTicks(60);
+				ctx.takeScreenshot("jolly_91_" + at[0]);
+				for (boolean shaders : new boolean[] {true, false}) {
+					dev.jolly.JollyMod.config.caloraShaders = shaders;
+					ctx.waitTicks(10);
+					var times = new java.util.ArrayList<Long>();
+					for (int i = 0; i < 20; i++) {
+						ctx.waitTicks(1);
+						times.add(ctx.computeOnClient(mc -> mc.getFrameTimeNs()));
+					}
+					java.util.Collections.sort(times);
+					System.out.println("CALORA " + at[0] + (shaders ? " with" : " without") + " shaders " + Math.round(1e9 / times.get(10)) + " fps, cars " + sp.getServer().computeOnServer(server ->
+						server.getLevel(dev.jolly.feature.City.CALORA).getEntitiesOfClass(dev.jolly.entity.Car.class, server.getPlayerList().getPlayers().getFirst().getBoundingBox().inflate(150)).size()));
+				}
+				dev.jolly.JollyMod.config.caloraShaders = true;
+			}
+			if (only != null) {
+				sp.getServer().runCommand("time set 18000");
+				ctx.waitTicks(30);
+				ctx.takeScreenshot("jolly_92_night");
+				// behind the wheel on the beach front, and officers with their guns
 				sp.getServer().runOnServer(server -> {
 					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-					var level = p.level();
-					var at = ground(level, 440, 140);
-					for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-9, 0, -4), at.offset(9, 9, 10))) level.setBlock(b, (b.getY() == at.getY() ? dev.jolly.world.Worlds.block(place.name() + "_ground") : Blocks.AIR).defaultBlockState(), 18);
-					double side = -6.5;
-					for (int i = 0; i < 4; i++) {
-						var type = dev.jolly.world.Worlds.CREATURES.get(creatures.get(index * 4 + i));
-						side += 1 + type.getWidth() * 1.2;
-						var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-						mob.snapTo(at.getX() + side, at.getY() + 1, at.getZ(), 0, 0);
-						mob.setYHeadRot(0);
-						mob.setYBodyRot(0);
-						mob.setNoAi(true);
-						level.addFreshEntity(mob);
-						side += 1 + type.getWidth() * 1.2;
-					}
-					p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 9.5, java.util.Set.of(), 180, -4, true);
+					p.getAbilities().flying = false;
+					p.teleportTo(p.level(), 190, 65, 40, java.util.Set.of(), 0, 8, true);
 				});
 				ctx.waitTicks(60);
-				ctx.takeScreenshot("jolly_86_" + place.name());
-				for (var move : new dev.jolly.world.Fiend.Move[] {dev.jolly.world.Fiend.Move.CHOP, dev.jolly.world.Fiend.Move.SWEEP, dev.jolly.world.Fiend.Move.SLAM, dev.jolly.world.Fiend.Move.ROAR}) {
-					sp.getServer().runOnServer(server -> {
-						for (var e : server.getPlayerList().getPlayers().getFirst().level().getAllEntities()) if (e instanceof dev.jolly.world.Fiend f) f.begin(move);
-					});
-					for (int i = 0; i < 3; i++) {
-						ctx.waitTicks(6);
-						ctx.takeScreenshot("jolly_89_" + place.name() + "_" + move + "_" + i);
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					p.startRiding(putCar(p.level(), dev.jolly.entity.Car.Kind.JESKO, 189.7, 64.05, 40, 0), true, false);
+				});
+				ctx.getInput().holdKey(o -> o.keyUp);
+				ctx.waitTicks(50);
+				ctx.takeScreenshot("jolly_92_drive");
+				ctx.getInput().releaseKey(o -> o.keyUp);
+				sp.getServer().runCommand("time set 11500");
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("jolly_92_sunset");
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					p.stopRiding();
+					p.teleportTo(p.level(), 199.5, 64, 40.5, java.util.Set.of(), 0, 5, true);
+					for (int i = 0; i < 5; i++) {
+						var m = dev.jolly.JollyRegistry.MOTORIST.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						m.setLook(new int[] {3, 5, 6, 8, 10}[i]);
+						m.setNoAi(true);
+						m.snapTo(197.5 + i, 64, 45, 180, 0);
+						if (i < 2) m.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.feature.Guns.Gun.values()[i * 2].item));
+						p.level().addFreshEntity(m);
 					}
-					sp.getServer().runOnServer(server -> {
-						for (var e : server.getPlayerList().getPlayers().getFirst().level().getAllEntities()) if (e instanceof dev.jolly.world.Fiend f) f.begin(dev.jolly.world.Fiend.Move.NONE);
-					});
-					ctx.waitTicks(3);
-				}
-				sp.getServer().runCommand("kill @e[type=!player]");
+					for (var gun : dev.jolly.feature.Guns.Gun.values()) p.getInventory().setItem(gun.ordinal(), new ItemStack(gun.item));
+				});
+				ctx.waitTicks(30);
+				ctx.takeScreenshot("jolly_92_people");
+				return;
 			}
-			worldThings(ctx, sp);
-		}
-	}
 
-	private static net.minecraft.core.BlockPos ground(net.minecraft.server.level.ServerLevel level, int x, int z) {
-		level.getChunk(x >> 4, z >> 4);
-		for (int y = level.getMinY() + level.getLogicalHeight() - 8; y > level.getMinY() + 4; y--) {
-			var pos = new net.minecraft.core.BlockPos(x, y, z);
-			if (level.getBlockState(pos).getBlock() instanceof dev.jolly.world.SmoothBlock && level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.above(3)).isAir()) return pos;
-		}
-		return new net.minecraft.core.BlockPos(x, 100, z);
-	}
-
-	private static void worldThings(ClientGameTestContext ctx, TestSingleplayerContext sp) {
-		sp.getServer().runCommand("execute in jollymod:frostgrave run tp @a 40.5 251 43.5 180 0");
-		ctx.waitTicks(60); // the entities of a chunk come later than its blocks
-		String problem = sp.getServer().computeOnServer(server -> {
-			var level = server.getLevel(dev.jolly.feature.Dimensions.ALL.getFirst().level());
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			var at = new net.minecraft.core.BlockPos(40, 250, 40);
-			p.teleportTo(level, 40.5, 251, 43.5, java.util.Set.of(), 180, 0, true);
-			for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-12, 0, -12), at.offset(12, 0, 12))) level.setBlock(b, dev.jolly.world.Worlds.block("frostgrave_ground").defaultBlockState(), 18);
-			var tree = (dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("frozen_pine");
-			for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-				tree.put(level, at.above(), facing, null, 2);
-				java.util.function.IntSupplier left = () -> (int) net.minecraft.core.BlockPos.betweenClosedStream(at.offset(-6, 1, -6), at.offset(6, 20, 6)).filter(b -> level.getBlockState(b).is(tree)).count();
-				int before = left.getAsInt(), pieces = tree.relic.pieces().size();
-				if (before != pieces) return "only " + before + " of " + pieces + " pieces stand, facing " + facing;
-				for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-6, 1, -6), at.offset(6, 1, 6))) if (level.getBlockState(b).is(tree)) level.destroyBlock(b, true);
-				if (left.getAsInt() != 0) return left.getAsInt() + " pieces of a felled tree hang in the air";
+			// on foot in the street, with a gun and somebody in front of it
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getAbilities().flying = false);
+			sp.getServer().runCommand("gamemode survival @a");
+			sp.getServer().runCommand("execute in jollymod:calora run tp @a 7.5 64 13.5 0 0");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.jolly.feature.Guns.Gun.RIFLE.item));
+				var m = dev.jolly.JollyRegistry.MOTORIST.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				m.snapTo(6.85, 64, 20, 180, 0); // under the crosshair: the camera is beside the player
+				m.setNoAi(true);
+				m.addTag("target");
+				p.level().addFreshEntity(m);
+			});
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("jolly_93_street");
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(8);
+			ctx.takeScreenshot("jolly_94_aim");
+			ctx.getInput().holdKey(o -> o.keyAttack);
+			ctx.waitTicks(24);
+			ctx.takeScreenshot("jolly_95_fire");
+			ctx.getInput().releaseKey(o -> o.keyAttack);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			String shot = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				boolean lives = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(30), m -> m.entityTags().contains("target") && m.isAlive()).size() > 0;
+				int left = dev.jolly.feature.Guns.loaded(p.getMainHandItem()), stars = dev.jolly.feature.City.stars(p);
+				System.out.println("SHOT " + left + " rounds left, stars " + stars);
+				return lives ? "the rifle did not hit" : left >= 30 ? "no rounds used" : null;
+			});
+			if (shot != null) throw new AssertionError(shot);
+			sp.getServer().runOnServer(server -> dev.jolly.feature.City.setStars(server.getPlayerList().getPlayers().getFirst(), 6));
+			boolean came = false;
+			for (int i = 0; i < 20 && !came; i++) {
+				ctx.waitTicks(20);
+				if (i == 7) ctx.takeScreenshot("jolly_96_police");
+				came = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getHealth() < 20
+					|| dev.jolly.feature.City.stars(server.getPlayerList().getPlayers().getFirst()) == 0);
 			}
-			java.util.function.ToIntFunction<net.minecraft.world.item.Item> items = i -> level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(20), e -> e.getItem().is(i)).stream().mapToInt(e -> e.getItem().getCount()).sum();
-			System.out.println("WOOD " + items.applyAsInt(dev.jolly.world.Worlds.block("frostgrave_wood").asItem()) + " from 4 trees of " + tree.relic.pieces().size());
-			if (items.applyAsInt(dev.jolly.world.Worlds.block("frostgrave_wood").asItem()) < 1) return "a felled tree gives no wood";
-			for (var kind : dev.jolly.world.SmoothBlock.Ore.Kind.values()) {
-				level.setBlockAndUpdate(at.above(), dev.jolly.world.Worlds.block("bloodmire_ore").defaultBlockState().setValue(dev.jolly.world.SmoothBlock.Ore.KIND, kind));
-				level.destroyBlock(at.above(), true);
-			}
-			if (items.applyAsInt(Items.DIAMOND) != 1 || items.applyAsInt(Items.RAW_IRON) < 1 || items.applyAsInt(Items.RAW_GOLD) < 1) return "the ores do not give what is in them";
-			var coffin = (dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("coffin");
-			coffin.put(level, at.above(), net.minecraft.core.Direction.EAST, null, 3);
-			level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(20)).forEach(net.minecraft.world.entity.Entity::discard);
-			var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at.above()), net.minecraft.core.Direction.UP, at.above(), false);
-			level.getBlockState(at.above()).useWithoutItem(level, p, hit);
-			if (!level.getBlockState(at.above()).is(dev.jolly.world.Worlds.block("open_coffin"))) return "the coffin did not open";
-			if (level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(8)).isEmpty()) return "nothing in the coffin";
-			((dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("open_coffin")).clear(level, level.getBlockState(at.above()), at.above());
-			((dev.jolly.world.RelicBlock) dev.jolly.world.Worlds.block("bonfire")).put(level, at.above(), net.minecraft.core.Direction.NORTH, null, 3);
-			p.setHealth(5);
-			level.getBlockState(at.above()).useWithoutItem(level, p, hit);
-			if (p.getHealth() < 20 || p.getRespawnConfig() == null || p.getRespawnConfig().respawnData().dimension() != level.dimension()) return "the bonfire does not work";
-			return null;
-		});
-		if (problem != null) throw new AssertionError(problem);
-		ctx.waitTicks(25);
-		ctx.takeScreenshot("jolly_87_bonfire");
-		// a boss fights a survival player, who dies and comes back at the bonfire
-		sp.getServer().runCommand("gamemode survival @a");
-		sp.getServer().runOnServer(server -> {
-			var level = server.getPlayerList().getPlayers().getFirst().level();
-			dev.jolly.world.Worlds.CREATURES.get("frozen_king").spawn(level, new net.minecraft.core.BlockPos(40, 251, 33), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-		});
-		for (int i = 0; i < 6; i++) {
-			ctx.waitTicks(12);
-			ctx.takeScreenshot("jolly_88_boss_" + i);
+			ctx.takeScreenshot("jolly_97_police");
+			if (!came) throw new AssertionError("six stars, and nobody shoots");
+			sp.getServer().runOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				p.hurtServer(p.level(), p.level().damageSources().fall(), 1000);
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("jolly_98_hospital");
+			String woke = sp.getServer().computeOnServer(server -> {
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var at = dev.jolly.world.Calora.of(p.level()).nearest(dev.jolly.world.Calora.Zone.HOSPITAL, p.blockPosition());
+				return !p.isAlive() || dev.jolly.feature.City.stars(p) != 0 || !p.blockPosition().closerThan(at, 12) || dev.jolly.feature.Guns.held(p) == null ? "did not wake up at the hospital with the gun, but at " + p.position() + " stars " + dev.jolly.feature.City.stars(p) : null;
+			});
+			if (woke != null) throw new AssertionError(woke);
 		}
-		ctx.waitFor(mc -> mc.player.isDeadOrDying(), 600);
-		sp.getServer().runCommand("kill @e[type=!player]");
-		ctx.runOnClient(mc -> mc.player.respawn());
-		ctx.waitTicks(60);
-		String back = sp.getServer().computeOnServer(server -> {
-			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-			return p.level().dimension() == dev.jolly.feature.Dimensions.ALL.getFirst().level() && p.blockPosition().closerThan(new net.minecraft.core.BlockPos(40, 251, 43), 4) ? null : "came back at " + p.position() + " in " + p.level().dimension();
-		});
-		if (back != null) throw new AssertionError(back);
 	}
 
 	/** Stands in a portal until it has led somewhere else. */
@@ -2392,6 +2759,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				StringBuilder out = new StringBuilder();
 				for (var kind : new dev.jolly.entity.Car.Kind[] {dev.jolly.entity.Car.Kind.CYBERTRUCK, dev.jolly.entity.Car.Kind.MAYBACH}) {
 					var car = level.getEntities(dev.jolly.JollyRegistry.CAR, c -> c.kind() == kind).getFirst();
+					System.out.println("CARS already in the " + kind.id + ": " + car.getPassengers());
+					car.ejectPassengers();
 					int got = 0;
 					for (int n = 0; n <= kind.seats; n++) {
 						var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
@@ -2505,9 +2874,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(4);
 		ctx.takeScreenshot("cars_09_crash");
 		ctx.waitTicks(10);
-		double bouncedZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
-		System.out.printf(java.util.Locale.ROOT, "CARS bounced back from z %.1f to %.1f%n", hitZ, bouncedZ);
-		if (hitZ - bouncedZ < 0.5) throw new AssertionError("the car did not bounce back off the wall: " + hitZ + " -> " + bouncedZ);
+		double restZ = ctx.computeOnClient(mc -> myCar(mc).getZ());
+		System.out.printf(java.util.Locale.ROOT, "CARS after the wall from z %.1f to %.1f%n", hitZ, restZ);
+		if (Math.abs(hitZ - restZ) > 0.5) throw new AssertionError("the car bounced off the wall: " + hitZ + " -> " + restZ);
 		String after = sp.getServer().computeOnServer(server -> {
 			var level = server.overworld();
 			var c = level.getEntities(dev.jolly.JollyRegistry.CAR, k -> k.carId().equals(TEST_CAR[0])).getFirst();

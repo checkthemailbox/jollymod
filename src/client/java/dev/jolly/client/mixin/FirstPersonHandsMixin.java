@@ -21,6 +21,20 @@ public abstract class FirstPersonHandsMixin {
 	@Shadow
 	private void renderPlayerHand(PoseStack poseStack, SubmitNodeCollector collector, int light, HumanoidArm arm, PlayerRenderState playerState) {}
 
+	/** A gun in your own view kicks back, and dips and tilts while it is reloaded. */
+	@Inject(method = "applyItemArmTransform", at = @At("TAIL"))
+	private void jolly$gun(PoseStack pose, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
+		var mc = Minecraft.getInstance();
+		if (mc.player == null || arm != mc.player.getMainArm()) return;
+		var gun = dev.jolly.client.CityClient.pose(mc.player, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		if (gun == null) return;
+		float side = arm == HumanoidArm.RIGHT ? 1 : -1, kick = gun.since() < 5 ? 1 - gun.since() / 5 : 0;
+		float dip = gun.reload() < 0 ? 0 : (float) Math.pow(Math.sin(gun.reload() * Math.PI), 0.5);
+		pose.translate(-side * 0.3F * gun.up() * (1 - dip), 0.08F * gun.up() * (1 - dip) - dip * 0.22F, kick * 0.12F);
+		pose.rotateDegrees(Axis.XP, kick * 5 + dip * 24);
+		pose.rotateDegrees(Axis.ZP, side * dip * 28);
+	}
+
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
 	private void jolly$holdPhone(float partialTicks, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState playerState,
 		FirstPersonHandsAndItemsRenderState state, CallbackInfo ci) {

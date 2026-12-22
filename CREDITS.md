@@ -51,6 +51,25 @@ Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0
 | `nutcracker/*` | [Door Handle Wood Clack.aif](https://freesound.org/people/RutgerMuller/sounds/104019/), [wood noises](https://freesound.org/people/pinfire/sounds/583436/), [Crate Break 4.wav](https://freesound.org/people/kevinkace/sounds/66780/) | RutgerMuller, pinfire, kevinkace |
 | `evergrim/*` | [Creaking Tree in Liwa Forest](https://freesound.org/people/GirlWithSoundRecorder/sounds/441041/), [Crack of branch 3.wav](https://freesound.org/people/deleted_user_2104797/sounds/164472/), [Sampler Tree Falling.wav](https://freesound.org/people/jamesrodavidson/sounds/192361/) | GirlWithSoundRecorder, deleted_user_2104797, jamesrodavidson |
 
+## Gun sounds
+Real gunshots from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0), created and recorded by **Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney**. Cut into single shots by `tools/make_gun_sounds.py`.
+
+| Game sound | Gun recorded |
+|---|---|
+| `gun/pistol*` | Walther PPQ, 9mm |
+| `gun/smg*` | PPSh, 7.62x25 Tokarev |
+| `gun/rifle*` | AK-47, 7.62x39 |
+| `gun/shotgun*` | Benelli Nova, 12 gauge |
+| `gun/sniper*` | Mosin Nagant, 7.62x54 |
+
+Reloading and the click of an empty gun are Minecraft's own sounds.
+
+## Screams
+The people of Calora scream with real voices from opengameart.org. Cut, made equally loud and faded by `tools/make_screams.py`.
+
+- `scream/female*`: [Female High Pitched Scream SFX](https://opengameart.org/content/female-high-pitched-scream-sfx) by **WuxiaScrub** (CC0)
+- `scream/male*`: [Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) by **HaelDB** (CC0 or OGA-BY 3.0)
+
 ## Green Apple video
 - "iShowSpeed Funniest Green Apple", from [YouTube](https://www.youtube.com/watch?v=Ir3ifFIicPI). Unmodified (`assets/jollymod/videos/green_apple.webm`).
   It belongs to its creator and is not covered by this mod's licence.

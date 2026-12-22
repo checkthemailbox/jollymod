@@ -519,5 +519,90 @@
         "name": "jollymod:car/tire_screech"
       }
     ]
+  },
+  "gun.pistol": {
+    "subtitle": "subtitles.jollymod.gun",
+    "sounds": [
+      "jollymod:gun/pistol1",
+      "jollymod:gun/pistol2",
+      "jollymod:gun/pistol3"
+    ]
+  },
+  "gun.smg": {
+    "subtitle": "subtitles.jollymod.gun",
+    "sounds": [
+      "jollymod:gun/smg1",
+      "jollymod:gun/smg2",
+      "jollymod:gun/smg3",
+      "jollymod:gun/smg4"
+    ]
+  },
+  "gun.rifle": {
+    "subtitle": "subtitles.jollymod.gun",
+    "sounds": [
+      "jollymod:gun/rifle1",
+      "jollymod:gun/rifle2",
+      "jollymod:gun/rifle3",
+      "jollymod:gun/rifle4"
+    ]
+  },
+  "gun.shotgun": {
+    "subtitle": "subtitles.jollymod.gun",
+    "sounds": [
+      "jollymod:gun/shotgun1",
+      "jollymod:gun/shotgun2"
+    ]
+  },
+  "gun.sniper": {
+    "subtitle": "subtitles.jollymod.gun",
+    "sounds": [
+      "jollymod:gun/sniper1",
+      "jollymod:gun/sniper2",
+      "jollymod:gun/sniper3"
+    ]
+  },
+  "gun.reload": {
+    "subtitle": "subtitles.jollymod.gun.reload",
+    "sounds": [
+      {
+        "name": "minecraft:item.crossbow.loading_end",
+        "type": "event",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "gun.empty": {
+    "subtitle": "subtitles.jollymod.gun.empty",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 1
+      }
+    ]
+  },
+  "scream.female": {
+    "subtitle": "subtitles.jollymod.scream",
+    "sounds": [
+      "jollymod:scream/female1",
+      "jollymod:scream/female2",
+      "jollymod:scream/female3",
+      "jollymod:scream/female4"
+    ]
+  },
+  "scream.male": {
+    "subtitle": "subtitles.jollymod.scream",
+    "sounds": [
+      "jollymod:scream/male1",
+      "jollymod:scream/male2",
+      "jollymod:scream/male3",
+      "jollymod:scream/male4",
+      "jollymod:scream/male5",
+      "jollymod:scream/male6",
+      "jollymod:scream/male7",
+      "jollymod:scream/male8"
+    ]
   }
 }

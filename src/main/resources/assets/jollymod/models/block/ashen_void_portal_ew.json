@@ -1,7 +1,0 @@
-{
-	"parent": "minecraft:block/nether_portal_ew",
-	"textures": {
-		"particle": "jollymod:block/ashen_void_portal",
-		"portal": "jollymod:block/ashen_void_portal"
-	}
-}

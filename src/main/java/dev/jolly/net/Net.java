@@ -328,6 +328,55 @@ public final class Net {
 		@Override public Type<WorkerC2S> type() { return TYPE; }
 	}
 
+	/** A shot at a point in the world; aimed: through the sights. */
+	public record ShootC2S(double x, double y, double z, boolean aimed) implements CustomPacketPayload {
+		public static final Type<ShootC2S> TYPE = t("shoot");
+		public static final StreamCodec<ByteBuf, ShootC2S> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, ShootC2S::x, ByteBufCodecs.DOUBLE, ShootC2S::y, ByteBufCodecs.DOUBLE, ShootC2S::z,
+			ByteBufCodecs.BOOL, ShootC2S::aimed, ShootC2S::new);
+		@Override public Type<ShootC2S> type() { return TYPE; }
+	}
+
+	/** The player raises their gun, or lowers it. */
+	public record AimC2S(boolean on) implements CustomPacketPayload {
+		public static final Type<AimC2S> TYPE = t("aim");
+		public static final StreamCodec<ByteBuf, AimC2S> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, AimC2S::on, AimC2S::new);
+		@Override public Type<AimC2S> type() { return TYPE; }
+	}
+
+	/** Somebody reloads, and how many ticks it takes them. */
+	public record ReloadS2C(int who, int ticks) implements CustomPacketPayload {
+		public static final Type<ReloadS2C> TYPE = t("reloads");
+		public static final StreamCodec<ByteBuf, ReloadS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ReloadS2C::who, ByteBufCodecs.VAR_INT, ReloadS2C::ticks, ReloadS2C::new);
+		@Override public Type<ReloadS2C> type() { return TYPE; }
+	}
+
+	public record ReloadC2S() implements CustomPacketPayload {
+		public static final Type<ReloadC2S> TYPE = t("reload");
+		public static final StreamCodec<ByteBuf, ReloadC2S> CODEC = StreamCodec.unit(new ReloadC2S());
+		@Override public Type<ReloadC2S> type() { return TYPE; }
+	}
+
+	/** Somebody fired, and where it hit: for the flash and the streak. */
+	public record ShotS2C(int shooter, double x, double y, double z) implements CustomPacketPayload {
+		public static final Type<ShotS2C> TYPE = t("shot");
+		public static final StreamCodec<ByteBuf, ShotS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ShotS2C::shooter, ByteBufCodecs.DOUBLE, ShotS2C::x, ByteBufCodecs.DOUBLE, ShotS2C::y,
+			ByteBufCodecs.DOUBLE, ShotS2C::z, ShotS2C::new);
+		@Override public Type<ShotS2C> type() { return TYPE; }
+	}
+
+	/** A place on the radar. zone: a Calora.Zone's number. */
+	public record Spot(int zone, int x, int z) {
+		public static final StreamCodec<ByteBuf, Spot> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Spot::zone, ByteBufCodecs.INT, Spot::x, ByteBufCodecs.INT, Spot::z, Spot::new);
+	}
+
+	/** In Calora: how many stars you have, whether the police see you, and what is near. */
+	public record CityS2C(int stars, boolean seen, List<Spot> spots) implements CustomPacketPayload {
+		public static final Type<CityS2C> TYPE = t("city");
+		public static final StreamCodec<ByteBuf, CityS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CityS2C::stars, ByteBufCodecs.BOOL, CityS2C::seen,
+			Spot.CODEC.apply(ByteBufCodecs.list(16)), CityS2C::spots, CityS2C::new);
+		@Override public Type<CityS2C> type() { return TYPE; }
+	}
+
 	public static void register() {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
@@ -352,6 +401,12 @@ public final class Net {
 		c2s.register(CarCrashC2S.TYPE, CarCrashC2S.CODEC);
 		c2s.register(CarTiltC2S.TYPE, CarTiltC2S.CODEC);
 		s2c.register(CarShoveS2C.TYPE, CarShoveS2C.CODEC);
+		c2s.register(ShootC2S.TYPE, ShootC2S.CODEC);
+		c2s.register(ReloadC2S.TYPE, ReloadC2S.CODEC);
+		c2s.register(AimC2S.TYPE, AimC2S.CODEC);
+		s2c.register(ReloadS2C.TYPE, ReloadS2C.CODEC);
+		s2c.register(ShotS2C.TYPE, ShotS2C.CODEC);
+		s2c.register(CityS2C.TYPE, CityS2C.CODEC);
 		c2s.register(WorkerC2S.TYPE, WorkerC2S.CODEC);
 		s2c.register(WorkerS2C.TYPE, WorkerS2C.CODEC);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);

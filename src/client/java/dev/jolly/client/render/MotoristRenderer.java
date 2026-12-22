@@ -21,14 +21,16 @@ import org.joml.Vector3f;
 /** A villager at the wheel: a villager's head and nose, arms that hold the steering wheel, and an outfit or a police uniform with a cap. */
 public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRenderer.State, MotoristRenderer.Model> {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(JollyMod.id("motorist"), "main");
-	private static final Identifier[] TEXTURES = new Identifier[Motorist.RAGER + 1];
+	private static final Identifier[] TEXTURES = new Identifier[Motorist.LOOKS];
 
 	static {
 		for (int i = 0; i < TEXTURES.length; i++) TEXTURES[i] = JollyMod.id("textures/entity/motorist_" + i + ".png");
 	}
 
 	public static class State extends HumanoidRenderState {
-		int look;
+		int look, mood, who;
+		float time;
+		GunPose gun;
 		Vector3f left, right;
 	}
 
@@ -54,8 +56,31 @@ public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRend
 		@Override
 		public void setupAnim(State state) {
 			super.setupAnim(state);
-			hat.visible = state.look == Motorist.COP;
-			head.yScale = !state.isPassenger ? 1 : state.look == Motorist.COP ? 0.72F : 0.8F; // a villager's tall head has to fit under the roof
+			hat.visible = state.look == Motorist.COP || state.look == Motorist.SWAT;
+			head.yScale = !state.isPassenger || state.mood == Motorist.WORKING ? 1 : hat.visible ? 0.72F : 0.8F; // a villager's tall head has to fit under the roof
+			if (state.gun != null && state.left == null) state.gun.apply(this);
+			if (state.mood == Motorist.WORKING) { // most type, some are on the phone; every now and then they stop to read
+				boolean types = Mth.sin(state.time * 0.021F + state.who) > -0.5F;
+				rightArm.xRot = -1.22F + (types ? Mth.sin(state.time * 1.3F + state.who) * 0.07F : 0);
+				leftArm.xRot = -1.22F + (types ? Mth.sin(state.time * 1.1F + state.who * 2) * 0.07F : 0);
+				rightArm.yRot = -0.22F;
+				leftArm.yRot = 0.22F;
+				rightArm.zRot = leftArm.zRot = 0;
+				if (state.who % 5 == 0) {
+					rightArm.xRot = -2.35F;
+					rightArm.yRot = -0.55F;
+					head.zRot = 0.12F + Mth.sin(state.time * 0.1F) * 0.05F;
+				}
+			} else if (state.mood != Motorist.CALM) { // hands up, or over the head on the ground; they shake
+				float shake = Mth.sin(state.time * 1.7F) * 0.04F;
+				boolean down = state.mood == Motorist.DOWN;
+				rightArm.xRot = leftArm.xRot = (down ? -2.5F : -2.95F) + shake;
+				rightArm.yRot = down ? 0.5F : 0;
+				leftArm.yRot = -rightArm.yRot;
+				rightArm.zRot = down ? 0.35F : -0.25F + shake;
+				leftArm.zRot = -rightArm.zRot;
+				if (down) head.xRot = 0.6F;
+			}
 			if (state.left != null) DriverArms.reach(leftArm, state.left, -1, false);
 			if (state.right != null) DriverArms.reach(rightArm, state.right, 1, false);
 		}
@@ -74,6 +99,16 @@ public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRend
 	public void extractRenderState(Motorist m, State state, float partialTicks) {
 		super.extractRenderState(m, state, partialTicks);
 		state.look = m.look();
+		state.mood = m.mood();
+		state.time = m.tickCount + partialTicks;
+		state.gun = dev.jolly.client.CityClient.pose(m, partialTicks);
+		state.who = m.getId();
+		if (state.mood == Motorist.WORKING) { // on the chair, towards the desk
+			state.isPassenger = true;
+			state.bodyRot = 180;
+			state.yRot = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTicks, m.yHeadRotO, m.yHeadRot) - 180), -70, 70);
+		}
+		state.isCrouching |= state.mood == Motorist.DOWN;
 		boolean drives = m.getVehicle() instanceof Car car && car.getFirstPassenger() == m;
 		state.left = state.right = null;
 		if (drives) {

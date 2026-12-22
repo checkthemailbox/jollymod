@@ -96,6 +96,9 @@ public class JollyModClient implements ClientModInitializer {
 			CarEngineSound.tick(car);
 			CarScreechSound.tick(car);
 		};
+		dev.jolly.client.render.CarGpu.init();
+		dev.jolly.client.render.CaloraLook.init();
+		CityClient.init();
 		dev.jolly.client.render.CarItemRenderer.register();
 		// the driver's own game moves the car, from the keys it reads here
 		dev.jolly.entity.Car.clientInput = p -> p instanceof net.minecraft.client.player.LocalPlayer lp ? lp.input.keyPresses : net.minecraft.world.entity.player.Input.EMPTY;
@@ -180,6 +183,7 @@ public class JollyModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(UpdatePrompt::clientTick);
 		ClientTickEvents.END_CLIENT_TICK.register(JollyModClient::tick);
 		HudElementRegistry.addLast(JollyMod.id("phone_hud"), (g, delta) -> drawHud(g));
+		HudElementRegistry.addLast(JollyMod.id("city_arrival"), (g, delta) -> CityArrival.draw(g, delta.getGameTimeDeltaPartialTick(false)));
 		// the phone is held in front of you: hide the hotbar and bars behind it
 		for (Identifier hud : List.of(VanillaHudElements.HOTBAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,
 			VanillaHudElements.ARMOR_BAR, VanillaHudElements.AIR_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR,

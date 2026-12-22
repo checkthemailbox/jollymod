@@ -32,7 +32,6 @@ public class JollyMod implements ModInitializer {
 		config = JollyConfig.load();
 		Net.register();
 		JollyRegistry.register();
-		dev.jolly.world.Worlds.register();
 		Pockets.init();
 		dev.jolly.feature.Dimensions.init();
 		dev.jolly.feature.BackElytra.init();
@@ -46,6 +45,8 @@ public class JollyMod implements ModInitializer {
 		dev.jolly.entity.JabbaTrips.init();
 		dev.jolly.feature.Cars.init();
 		dev.jolly.feature.Traffic.init();
+		dev.jolly.feature.Guns.init();
+		dev.jolly.feature.City.init();
 		dev.jolly.feature.Blood.init();
 		dev.jolly.feature.Roadside.init();
 		dev.jolly.feature.Shop.init();

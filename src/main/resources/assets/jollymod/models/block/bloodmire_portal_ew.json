@@ -1,7 +1,0 @@
-{
-	"parent": "minecraft:block/nether_portal_ew",
-	"textures": {
-		"particle": "jollymod:block/bloodmire_portal",
-		"portal": "jollymod:block/bloodmire_portal"
-	}
-}

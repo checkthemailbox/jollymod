@@ -29,6 +29,8 @@ public class JollyConfig {
 	public int mapArtCooldownSeconds = 10;
 	/** Park a car now and then in newly generated overworld chunks. */
 	public boolean naturalCars = true;
+	/** The light, shadows, mirrors and glow in Calora (off: the game as it is, and faster). */
+	public boolean caloraShaders = true;
 	/** Build roads, with bridges and tunnels, in newly generated overworld chunks. */
 	public boolean roads = true;
 	/** Villagers driving on those roads, with police and now and then a road rager: at most this many cars around each player (0 = none). */

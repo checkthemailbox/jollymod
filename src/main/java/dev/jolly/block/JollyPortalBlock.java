@@ -1,7 +1,6 @@
 package dev.jolly.block;
 
 import dev.jolly.feature.Dimensions;
-import dev.jolly.world.Worlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -38,13 +37,13 @@ import java.util.Map;
 public class JollyPortalBlock extends Block implements Portal {
 	public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 	private static final Map<Direction.Axis, VoxelShape> SHAPES = Shapes.rotateHorizontalAxis(Block.column(4, 16, 0, 16));
+	/** Ticks until somebody in a portal sees nothing but the picture of CityArrival. */
+	public static final int FADE = 40;
 	private final Block frame;
-	private final String world;
 
-	public JollyPortalBlock(BlockBehaviour.Properties properties, Block frame, String world) {
+	public JollyPortalBlock(BlockBehaviour.Properties properties, Block frame) {
 		super(properties);
 		this.frame = frame;
-		this.world = world;
 		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
 	}
 
@@ -72,8 +71,7 @@ public class JollyPortalBlock extends Block implements Portal {
 
 	@Override
 	public int getPortalTransitionTime(ServerLevel level, Entity entity) {
-		return entity instanceof Player player
-			? Math.max(0, level.getGameRules().get(player.getAbilities().invulnerable ? GameRules.PLAYERS_NETHER_PORTAL_CREATIVE_DELAY : GameRules.PLAYERS_NETHER_PORTAL_DEFAULT_DELAY)) : 0;
+		return entity instanceof Player ? FADE + 8 : 0; // the picture covers all of the view by then
 	}
 
 	@Override
@@ -82,14 +80,9 @@ public class JollyPortalBlock extends Block implements Portal {
 	}
 
 	@Override
-	public Portal.Transition getLocalTransition() {
-		return Portal.Transition.CONFUSION;
-	}
-
-	@Override
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 		if (random.nextInt(100) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
-		if (random.nextInt(3) == 0) level.addParticle(Worlds.MOTES.get(world), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
+		if (random.nextInt(3) == 0) level.addParticle(new net.minecraft.core.particles.DustParticleOptions(0xFF5FB8, 1), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
 			(random.nextDouble() - 0.5) * 0.1, (random.nextDouble() - 0.5) * 0.1, (random.nextDouble() - 0.5) * 0.1);
 	}
 

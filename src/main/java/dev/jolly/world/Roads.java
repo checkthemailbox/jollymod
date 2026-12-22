@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * with extra crests in it, through tunnels and over bridges where the land is too steep or under water, and swings out around
  * villages. It never ends.
  */
-public final class Roads {
+public class Roads {
 	public static final int SPACING = 512;
 	/** Half the width of the asphalt, and the middle of a lane, in blocks from the middle of the road. */
 	public static final double HALF = 4.5, LANE = 2.3;
@@ -56,8 +56,18 @@ public final class Roads {
 		sea = generator.getSeaLevel();
 	}
 
+	/** For a land that has its own plan of straight roads (Calora). */
+	protected Roads() {
+		level = null;
+		generator = null;
+		random = null;
+		seed = sea = 0;
+	}
+
 	/** The roads of this level, or null where there are none (other dimensions, flat worlds). */
 	public static @Nullable Roads of(ServerLevel level) {
+		Calora calora = Calora.of(level);
+		if (calora != null) return calora.roads;
 		if (level.dimension() != Level.OVERWORLD || !(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise)) return null;
 		Roads roads = current;
 		if (roads == null || roads.level != level) current = roads = new Roads(level, noise);

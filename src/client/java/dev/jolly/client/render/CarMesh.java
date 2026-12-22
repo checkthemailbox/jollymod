@@ -47,6 +47,10 @@ public final class CarMesh {
 	private final float[] xyz, turned;
 	private final int[] argb, drawn;
 	private int draw;
+	private final String name;
+	/** On the graphics card, once it was seen in the world; and which way each part's dents go. */
+	private CarGpu.Model model;
+	private final Vector3f[] dents;
 	/** The middle of each part, in blocks. */
 	public final float[][] centres;
 	/** How high the roof is over the seats, and where that is (the front at -z), in blocks. */
@@ -57,6 +61,7 @@ public final class CarMesh {
 	}
 
 	private CarMesh(String name) {
+		this.name = name;
 		try (InputStream in = CarMesh.class.getResourceAsStream("/assets/jollymod/meshes/" + name + ".bin")) {
 			ByteBuffer data = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
 			if (data.getInt() != 0x5241434A /* "JCAR" */) throw new IllegalStateException("not a car mesh");
@@ -109,6 +114,11 @@ public final class CarMesh {
 			roofAt = highAt;
 			centres = new float[parts][3];
 			for (int i = 0; i < parts; i++) if (box[i] != null) for (int k = 0; k < 3; k++) centres[i][k] = (box[i][k] + box[i][k + 3]) / 2;
+			dents = new Vector3f[parts];
+			for (int p = 0; p < parts; p++) {
+				boolean lid = p == Car.HOOD || p == Car.TRUNK, end = p == Car.FRONT || p == Car.REAR;
+				dents[p] = lid ? new Vector3f(0, -1, 0) : end ? new Vector3f(0, 0, -Math.signum(centres[p][2])) : new Vector3f(-Math.signum(centres[p][0]), 0, 0);
+			}
 		} catch (Exception e) {
 			throw new IllegalStateException("Could not load the car " + name, e);
 		}
@@ -165,7 +175,7 @@ public final class CarMesh {
 		return new Matrix4f().rotateX(-TILT).rotateZ(steer * STEERING_RATIO * Mth.DEG_TO_RAD).transformPosition(new Vector3f(side * STEERING_RADIUS, 0.03F, 0)).add(pivot[p], pivot[p + 1], pivot[p + 2]);
 	}
 
-	/** Draws it at the current pose. inWorld: the camera is at the origin, so what shines follows it. */
+	/** Draws it at the current pose. inWorld: with the level, by the graphics card (see CarGpu); else here, for items. */
 	public void submit(PoseStack pose, SubmitNodeCollector collector, CarRenderer.Wheels w, int light, boolean inWorld) {
 		boolean[] shown = new boolean[parts];
 		boolean[] bent = new boolean[parts];
@@ -175,6 +185,13 @@ public final class CarMesh {
 			shown[p] = w.only() >= 0 ? p == w.only() : p == BAY_FRONT ? Car.gone(open, Car.HOOD) : p == BAY_BACK ? Car.gone(open, Car.TRUNK) : p >= Car.PARTS.length || !Car.gone(w.lost(), p);
 			bent[p] = p < Car.PARTS.length && !Car.isWheel(p) && p != Car.GLASS && (w.only() >= 0 || Car.loose(w.lost(), p));
 			moves[p] = move(p, w);
+		}
+		if (inWorld) {
+			if (model == null) model = CarGpu.upload(name, parts, position, colour, normal, gloss, glow, part, quads, solid);
+			boolean[] still = new boolean[parts];
+			for (int p = 0; p < parts; p++) still[p] = (moves[p].properties() & Matrix4f.PROPERTY_IDENTITY) != 0;
+			CarGpu.add(model, pose.last().pose(), shown, bent, still, moves, dents, light, !Car.gone(w.lost(), Car.GLASS));
+			return;
 		}
 		collector.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(WHITE), (at, out) -> draw(at, out, shown, bent, moves, light, inWorld, 0, solid));
 		// the glass goes last, or it would hide the people behind it

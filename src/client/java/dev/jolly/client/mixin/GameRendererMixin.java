@@ -10,8 +10,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Grabs the finished world image for the phone camera, before the hand and HUD are drawn over it. */
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
+	/** What the world is really drawn with: the sway of walking is in it, and mirrors would slide about without that. */
+	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
+	private org.joml.Matrix4f jolly$projection(org.joml.Matrix4f projection) {
+		dev.jolly.client.render.CaloraLook.projection.set(projection);
+		return projection;
+	}
+
+	/** The view over the shoulder in Calora does not sway with every step. */
+	@Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+	private void jolly$steady(CallbackInfo ci) {
+		if (dev.jolly.client.CityCamera.on()) ci.cancel();
+	}
+
 	@Inject(method = "render3dHud", at = @At("HEAD"))
 	private void jolly$cameraFeed(CallbackInfo ci) {
+		dev.jolly.client.render.CaloraLook.apply(((GameRenderer) (Object) this).mainRenderTarget());
 		CameraFeed.capture(((GameRenderer) (Object) this).mainRenderTarget());
 	}
 }

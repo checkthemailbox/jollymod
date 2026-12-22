@@ -30,6 +30,7 @@ public class AvatarRendererMixin {
 		data.phoneOut = false;
 		data.elytra = net.minecraft.world.item.ItemStack.EMPTY;
 		data.leftHand = data.rightHand = null;
+		data.gun = null;
 		if (!(entity instanceof Player player)) return;
 		data.elytra = dev.jolly.feature.BackElytra.get(player).copy();
 		Pockets.Contents pockets = Pockets.get(player);
@@ -41,6 +42,8 @@ public class AvatarRendererMixin {
 		if (data.phoneOut) {
 			state.rightHandItemState.clear(); // the phone replaces whatever is in the main hand
 		}
+		// shortcut: left-handed players hold it like an ordinary item, a mirrored pose when somebody asks
+		if (!data.phoneOut && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) data.gun = dev.jolly.client.CityClient.pose(player, partialTicks);
 		if (dev.jolly.client.render.DriverArms.driving(player) && player.getVehicle() instanceof dev.jolly.entity.Car car) {
 			float steer = net.minecraft.util.Mth.lerp(partialTicks, car.steerO, car.steer);
 			data.leftHand = dev.jolly.client.render.DriverArms.hand(car.kind(), steer, -1);

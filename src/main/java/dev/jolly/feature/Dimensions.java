@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The mod's own dimensions (their land is data, made by tools/make_dimensions.py) and the portals to them: a frame of an
+ * The mod's own dimensions (for now one: dev.jolly.world.Calora) and the portals to them: a frame of an
  * ordinary block, lit with flint and steel or a fire charge. A place in one is as far out as in the world it belongs to.
  */
 public final class Dimensions {
@@ -62,16 +62,15 @@ public final class Dimensions {
 		}
 	}
 
-	public static final List<Place> ALL = List.of(
-		new Place("frostgrave", Blocks.SNOW_BLOCK, Level.OVERWORLD),
-		new Place("bloodmire", Blocks.BONE_BLOCK, Level.OVERWORLD),
-		new Place("hollow_woods", Blocks.MOSS_BLOCK, Level.OVERWORLD),
-		new Place("crystal_depths", Blocks.AMETHYST_BLOCK, Level.OVERWORLD),
-		new Place("ashen_void", Blocks.PURPUR_BLOCK, Level.END));
-	/** The biggest portal, in blocks; how far an existing one is looked for; how far out room for a new one; and how far land, if that is on open water. */
-	private static final int BIGGEST = 21 * 21, SEARCH = 64, ROOM = 16, SHORE = 44; // ROOM + SHORE < SEARCH, or the way back would not find the first portal
+	/** Where somebody went into Calora: the lit portals at its gas stations lead back there. */
+	private static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Vec3> HOME = net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.create(JollyMod.id("home"), b -> b.persistent(Vec3.CODEC).copyOnDeath());
 
-	/** Lets players walk up a whole block: the land looks smooth there, so having to jump feels wrong. */
+	public static final List<Place> ALL = List.of(
+		new Place("calora", Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.PINK), Level.OVERWORLD));
+	/** The biggest portal, in blocks; how far an existing one is looked for; how far out room for a new one; and how far land, if that is on open water. */
+	private static final int BIGGEST = 21 * 21, SEARCH = 96, ROOM = 16, STREET = 40, SHORE = 44; // STREET + SHORE < SEARCH, or the way back would not find the first portal
+
+	/** Lets players walk up a whole block: kerbs and steps should not stop anybody who runs. */
 	private static final AttributeModifier STRIDE = new AttributeModifier(JollyMod.id("stride"), 0.5, AttributeModifier.Operation.ADD_VALUE);
 
 	public static void init() {
@@ -87,7 +86,7 @@ public final class Dimensions {
 		for (Place place : ALL) {
 			ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, JollyMod.id(place.name + "_portal"));
 			Block portal = Registry.register(BuiltInRegistries.BLOCK, key, new JollyPortalBlock(BlockBehaviour.Properties.of().setId(key).noCollision().noLootTable()
-				.strength(-1).sound(SoundType.GLASS).lightLevel(s -> 11).pushReaction(PushReaction.IMMOVEABLE), place.frame, place.name));
+				.strength(-1).sound(SoundType.GLASS).lightLevel(s -> 11).pushReaction(PushReaction.IMMOVEABLE), place.frame));
 			PoiHelper.register(place.poi.identifier(), 0, 1, portal);
 		}
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
@@ -138,6 +137,15 @@ public final class Dimensions {
 		Place place = ALL.stream().filter(p -> p.portal() == portal).findFirst().orElse(null);
 		ServerLevel to = place == null ? null : level.getServer().getLevel(level.dimension() == place.level ? place.from : place.level);
 		if (to == null) return null;
+		if (entity instanceof ServerPlayer p) {
+			var land = dev.jolly.world.Calora.of(level);
+			if (land == null) p.setAttached(HOME, p.position());
+			else if (land.wayOut(p.blockPosition())) {
+				Vec3 home = p.getAttached(HOME);
+				return home == null ? p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.PLAY_PORTAL_SOUND)
+					: new TeleportTransition(to, home, Vec3.ZERO, p.getYRot(), p.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+			}
+		}
 		BlockPos at = to.getWorldBorder().clampToBounds(entity.getX(), entity.getY(), entity.getZ());
 		PoiManager pois = to.getPoiManager();
 		pois.ensureLoadedAndValid(to, at, SEARCH);
@@ -148,7 +156,23 @@ public final class Dimensions {
 			exit = build(to, shore(to, at), place);
 		}
 		while (to.getBlockState(exit.below()).is(portal)) exit = exit.below();
+		if (entity instanceof ServerPlayer && City.in(to)) { // in front of it and along it, so that it is not between them and the view from behind
+			Direction.Axis axis = to.getBlockState(exit).getValue(JollyPortalBlock.AXIS);
+			Direction side = Direction.get(Direction.AxisDirection.POSITIVE, axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X);
+			for (Direction out : open(to, exit, side) >= open(to, exit, side.getOpposite()) ? new Direction[] {side, side.getOpposite()} : new Direction[] {side.getOpposite(), side}) {
+				BlockPos front = exit.relative(out);
+				if (to.getBlockState(front).isAir() && to.getBlockState(front.above()).isAir() && to.getBlockState(front.below()).isSolid())
+					return new TeleportTransition(to, Vec3.atBottomCenterOf(front).add(out.getUnitVec3().scale(0.2)), Vec3.ZERO, out.getCounterClockWise().toYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+			}
+		}
 		return new TeleportTransition(to, Vec3.atBottomCenterOf(exit), Vec3.ZERO, entity.getYRot(), entity.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+	}
+
+	/** How many blocks are free on one side of a portal, up to 8. */
+	private static int open(ServerLevel level, BlockPos at, Direction to) {
+		int n = 0;
+		while (n < 8 && level.getBlockState(at.relative(to, n + 1).above()).isAir()) n++;
+		return n;
 	}
 
 	/** The nearest place with land in the dimension's plans, so that nothing has to be generated to look for it; or the place itself. */
@@ -167,9 +191,11 @@ public final class Dimensions {
 	private static BlockPos build(ServerLevel level, BlockPos at, Place place) {
 		int top = Math.min(level.getMaxY(), level.getMinY() + level.getLogicalHeight() - 1) - 6, bottom = level.getMinY() + 6;
 		BlockPos best = null;
-		boolean roof = level.dimensionType().hasCeiling();
-		for (BlockPos column : BlockPos.betweenClosed(at.offset(-ROOM, 0, -ROOM), at.offset(ROOM, 0, ROOM))) {
+		boolean roof = level.dimensionType().hasCeiling(), city = City.in(level);
+		int far = city ? STREET : ROOM;
+		for (BlockPos column : BlockPos.betweenClosed(at.offset(-far, 0, -far), at.offset(far, 0, far))) {
 			int highest = Math.min(top, level.getChunkAt(column).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX() & 15, column.getZ() & 15) + 1); // loads the chunk, unlike the level's own getHeight
+			if (city && highest > dev.jolly.world.Calora.GROUND + 1) continue; // down in the street, not on top of a tower
 			for (int y = highest; y >= (roof ? bottom : highest); y--) { // under the sky, not in a cave
 				BlockPos floor = new BlockPos(column.getX(), y - 1, column.getZ());
 				if (best != null && best.distSqr(at) <= floor.distSqr(at) || !level.getBlockState(floor).isSolid() || !room(level, floor)) continue;
@@ -194,7 +220,7 @@ public final class Dimensions {
 		for (int x = -1; x <= 2; x++)
 			for (int z = -1; z <= 1; z++) {
 				BlockState ground = level.getBlockState(floor.offset(x, 0, z));
-				if (!ground.isSolid() || ground.is(BlockTags.LEAVES)) return false;
+				if (!ground.isSolid() || ground.is(BlockTags.LEAVES) || ground.is(dev.jolly.JollyRegistry.ASPHALT)) return false;
 				for (int y = 1; y <= 4; y++) {
 					BlockState state = level.getBlockState(floor.offset(x, y, z));
 					if (!state.canBeReplaced() || !state.getFluidState().isEmpty()) return false;

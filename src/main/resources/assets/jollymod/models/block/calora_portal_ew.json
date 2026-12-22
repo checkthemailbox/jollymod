@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/nether_portal_ew",
+	"textures": {
+		"particle": "jollymod:block/calora_portal",
+		"portal": "jollymod:block/calora_portal"
+	}
+}
