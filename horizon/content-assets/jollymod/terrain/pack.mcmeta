@@ -1,0 +1,13 @@
+{
+ "pack": {
+  "description": "Terrain of the Jolly Mod dimensions",
+  "min_format": [
+   129,
+   0
+  ],
+  "max_format": [
+   129,
+   0
+  ]
+ }
+}

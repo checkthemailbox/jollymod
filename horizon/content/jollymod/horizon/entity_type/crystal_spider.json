@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.95,
+ "height": 0.9,
+ "attributes": {
+  "minecraft:max_health": 18,
+  "minecraft:movement_speed": 0.35,
+  "minecraft:attack_damage": 4,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.spider.ambient",
+  "hurt": "minecraft:block.amethyst_block.hit",
+  "death": "minecraft:entity.spider.death"
+ }
+}

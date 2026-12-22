@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:frostgrave",
+ "spawners": {
+  "type": "jollymod:frost_wolf",
+  "weight": 60,
+  "minCount": 1,
+  "maxCount": 3
+ }
+}

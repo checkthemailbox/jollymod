@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/sword_grave/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/sword_grave/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/sword_grave/2"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/sword_grave/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/sword_grave/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/sword_grave/2",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/sword_grave/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/sword_grave/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/sword_grave/2",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/sword_grave/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/sword_grave/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/sword_grave/2",
+   "y": 270
+  }
+ }
+}

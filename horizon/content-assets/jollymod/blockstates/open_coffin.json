@@ -1,0 +1,109 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/open_coffin/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/open_coffin/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/open_coffin/2"
+  },
+  "facing=north,part=3": {
+   "model": "jollymod:block/relic/open_coffin/3"
+  },
+  "facing=north,part=4": {
+   "model": "jollymod:block/relic/open_coffin/4"
+  },
+  "facing=north,part=5": {
+   "model": "jollymod:block/relic/open_coffin/5"
+  },
+  "facing=north,part=6": {
+   "model": "jollymod:block/relic/open_coffin/6"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/open_coffin/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/open_coffin/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/open_coffin/2",
+   "y": 90
+  },
+  "facing=east,part=3": {
+   "model": "jollymod:block/relic/open_coffin/3",
+   "y": 90
+  },
+  "facing=east,part=4": {
+   "model": "jollymod:block/relic/open_coffin/4",
+   "y": 90
+  },
+  "facing=east,part=5": {
+   "model": "jollymod:block/relic/open_coffin/5",
+   "y": 90
+  },
+  "facing=east,part=6": {
+   "model": "jollymod:block/relic/open_coffin/6",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/open_coffin/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/open_coffin/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/open_coffin/2",
+   "y": 180
+  },
+  "facing=south,part=3": {
+   "model": "jollymod:block/relic/open_coffin/3",
+   "y": 180
+  },
+  "facing=south,part=4": {
+   "model": "jollymod:block/relic/open_coffin/4",
+   "y": 180
+  },
+  "facing=south,part=5": {
+   "model": "jollymod:block/relic/open_coffin/5",
+   "y": 180
+  },
+  "facing=south,part=6": {
+   "model": "jollymod:block/relic/open_coffin/6",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/open_coffin/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/open_coffin/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/open_coffin/2",
+   "y": 270
+  },
+  "facing=west,part=3": {
+   "model": "jollymod:block/relic/open_coffin/3",
+   "y": 270
+  },
+  "facing=west,part=4": {
+   "model": "jollymod:block/relic/open_coffin/4",
+   "y": 270
+  },
+  "facing=west,part=5": {
+   "model": "jollymod:block/relic/open_coffin/5",
+   "y": 270
+  },
+  "facing=west,part=6": {
+   "model": "jollymod:block/relic/open_coffin/6",
+   "y": 270
+  }
+ }
+}

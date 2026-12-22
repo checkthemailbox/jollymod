@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.9,
+ "height": 0.95,
+ "attributes": {
+  "minecraft:max_health": 22,
+  "minecraft:movement_speed": 0.22
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.hoglin.ambient",
+  "hurt": "minecraft:entity.hoglin.hurt",
+  "death": "minecraft:entity.hoglin.death"
+ }
+}

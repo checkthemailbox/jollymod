@@ -1,0 +1,15 @@
+{
+ "template": "minecraft:wolf",
+ "width": 0.95,
+ "height": 1.6,
+ "attributes": {
+  "minecraft:max_health": 30,
+  "minecraft:movement_speed": 0.36,
+  "minecraft:attack_damage": 4
+ },
+ "sounds": {
+  "ambient": "jollymod:jabba.ambient",
+  "hurt": "jollymod:jabba.hurt",
+  "death": "jollymod:jabba.death"
+ }
+}

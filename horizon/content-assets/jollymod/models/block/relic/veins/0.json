@@ -1,0 +1,13 @@
+{
+ "loader": "jollymod:relic",
+ "textures": {
+  "0": "jollymod:block/bloodmire_wood",
+  "1": "jollymod:block/bloodmire_rock",
+  "2": "jollymod:block/ruin",
+  "3": "jollymod:block/bone",
+  "4": "jollymod:block/iron",
+  "5": "jollymod:block/crystal",
+  "6": "jollymod:block/bloodmire_ground",
+  "particle": "jollymod:block/bloodmire_ground"
+ }
+}

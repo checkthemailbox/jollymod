@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.6,
+ "height": 1.3,
+ "attributes": {
+  "minecraft:max_health": 8,
+  "minecraft:movement_speed": 0.2
+ },
+ "sounds": {
+  "ambient": "jollymod:penguin.ambient",
+  "hurt": "jollymod:penguin.hurt",
+  "death": "jollymod:penguin.death"
+ }
+}

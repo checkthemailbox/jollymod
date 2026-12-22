@@ -1,0 +1,7 @@
+{
+ "loader": "jollymod:parts",
+ "textures": {
+  "0": "jollymod:entity/palette",
+  "particle": "jollymod:entity/palette"
+ }
+}

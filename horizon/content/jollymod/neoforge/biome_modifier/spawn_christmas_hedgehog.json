@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "#jollymod:has_sheep_or_pigs",
+ "spawners": {
+  "type": "jollymod:christmas_hedgehog",
+  "weight": 8,
+  "minCount": 1,
+  "maxCount": 3
+ }
+}

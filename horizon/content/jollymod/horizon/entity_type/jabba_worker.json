@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.95,
+ "height": 1.6,
+ "attributes": {
+  "minecraft:max_health": 30,
+  "minecraft:movement_speed": 0.36
+ },
+ "sounds": {
+  "ambient": "jollymod:jabba.ambient",
+  "hurt": "jollymod:jabba.hurt",
+  "death": "jollymod:jabba.death"
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 2.0,
+ "height": 1.5,
+ "shadow_radius": 1.4,
+ "attributes": {
+  "minecraft:max_health": 40,
+  "minecraft:movement_speed": 0.0,
+  "minecraft:step_height": 1.1,
+  "minecraft:knockback_resistance": 1.0
+ },
+ "passenger_attachments": [
+  [
+   0.36,
+   0.2,
+   -0.25
+  ],
+  [
+   -0.36,
+   0.2,
+   -0.25
+  ],
+  [
+   0.36,
+   0.22,
+   -0.95
+  ],
+  [
+   -0.36,
+   0.22,
+   -0.95
+  ]
+ ],
+ "sounds": {
+  "ambient": "none",
+  "hurt": "none",
+  "death": "none",
+  "step": "none"
+ }
+}

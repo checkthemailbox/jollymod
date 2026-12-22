@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.9,
+ "height": 2.7,
+ "attributes": {
+  "minecraft:max_health": 100,
+  "minecraft:movement_speed": 0.3,
+  "minecraft:attack_damage": 8,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "jollymod:krampus.voice",
+  "hurt": "minecraft:entity.warden.hurt",
+  "death": "minecraft:entity.warden.death"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "template": "minecraft:iron_ore",
+ "properties": {
+  "hardness": 3.0,
+  "explosion_resistance": 4.0,
+  "requires_tool": true,
+  "sounds": "minecraft:deepslate"
+ },
+ "state_properties": {
+  "ore": {
+   "type": "enum",
+   "values": [
+    "iron",
+    "gold",
+    "diamond",
+    "soul"
+   ]
+  }
+ }
+}

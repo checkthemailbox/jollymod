@@ -63,3 +63,6 @@ The browsers download these lists while the game runs; they are not part of the 
 - Models: made for this mod in Blender by `blender/build_cars.py` (boxes, exported like the other box models). They are blocky likenesses of real cars (Honda Civic Type R, Ford Mustang, Pontiac Firebird Trans Am, Toyota GR Supra, Tesla Cybertruck, Mercedes-Maybach S-Class, Lamborghini Revuelto, Koenigsegg Jesko), modelled by hand from published dimensions and photos. No 3D models or textures were copied. The car names are their makers' trademarks.
 - Engine and tyre screech sounds: synthesised for this mod by `blender/build_car_sounds.py` (no recordings).
 - Gas pump, Jolly Gas sign, garage sign, hot coffee and the working Jabbas' caps: made for this mod in Blender by `blender/build_roadside.py`. "Jolly Gas" is a made-up brand.
+
+## Fonts (Horizon version)
+- [Noto Sans and Noto Sans Symbols 2](https://notofonts.github.io), by the Noto Project Authors, SIL Open Font License 1.1 (`horizon/hand-assets/jollymod/code/fonts/ofl.txt`).

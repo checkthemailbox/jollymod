@@ -1,0 +1,5 @@
+{
+ "template": "minecraft:beetroots",
+ "item": false,
+ "pick_item": "jollymod:green_apple_seeds"
+}

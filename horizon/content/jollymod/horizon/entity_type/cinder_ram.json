@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.95,
+ "height": 1.35,
+ "attributes": {
+  "minecraft:max_health": 28,
+  "minecraft:movement_speed": 0.22
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.goat.ambient",
+  "hurt": "minecraft:entity.goat.hurt",
+  "death": "minecraft:entity.goat.death"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.6,
+ "height": 1.6,
+ "attributes": {
+  "minecraft:max_health": 16,
+  "minecraft:movement_speed": 0.32,
+  "minecraft:attack_damage": 3,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "jollymod:gingerbread_man.ambient",
+  "hurt": "jollymod:gingerbread_man.hurt",
+  "death": "jollymod:gingerbread_man.death"
+ }
+}

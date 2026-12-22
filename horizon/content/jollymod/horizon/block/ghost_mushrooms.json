@@ -1,0 +1,85 @@
+{
+ "template": "minecraft:short_grass",
+ "properties": {
+  "occludes": false,
+  "dynamic_light": true,
+  "hardness": 0.0,
+  "sounds": "minecraft:short_grass",
+  "replaceable": false,
+  "light": 8
+ },
+ "state_properties": {
+  "facing": {
+   "type": "enum",
+   "values": [
+    "north",
+    "south",
+    "west",
+    "east"
+   ]
+  },
+  "part": {
+   "type": "enum",
+   "values": [
+    "0",
+    "1"
+   ]
+  }
+ },
+ "default_state": {
+  "facing": "north",
+  "part": "0"
+ },
+ "shapes": {
+  "properties": [
+   "facing",
+   "part"
+  ],
+  "values": {
+   "north,0": [
+    [
+     0.125,
+     0,
+     0.125,
+     0.875,
+     0.75,
+     0.875
+    ]
+   ],
+   "east,0": [
+    [
+     0.125,
+     0,
+     0.125,
+     0.875,
+     0.75,
+     0.875
+    ]
+   ],
+   "south,0": [
+    [
+     0.125,
+     0,
+     0.125,
+     0.875,
+     0.75,
+     0.875
+    ]
+   ],
+   "west,0": [
+    [
+     0.125,
+     0,
+     0.125,
+     0.875,
+     0.75,
+     0.875
+    ]
+   ]
+  },
+  "default": []
+ },
+ "collision_shapes": {
+  "default": []
+ }
+}

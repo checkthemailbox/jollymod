@@ -1,0 +1,124 @@
+{
+ "variants": {
+  "layers=1,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=1,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=1,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=1,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=1,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=2,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=2,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=2,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=2,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=2,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=3,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=3,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=3,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=3,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=3,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=4,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=4,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=4,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=4,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=4,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=5,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=5,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=5,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=5,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=5,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=6,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=6,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=6,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=6,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=6,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=7,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=7,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=7,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=7,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=7,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=8,line=none": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=8,line=yellow_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=8,line=yellow_z": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=8,line=white_x": {
+   "model": "jollymod:block/bare_asphalt"
+  },
+  "layers=8,line=white_z": {
+   "model": "jollymod:block/bare_asphalt"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.8,
+ "height": 2.1,
+ "attributes": {
+  "minecraft:max_health": 44,
+  "minecraft:movement_speed": 0.23,
+  "minecraft:attack_damage": 9,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.wither_skeleton.ambient",
+  "hurt": "minecraft:entity.wither_skeleton.hurt",
+  "death": "minecraft:entity.wither_skeleton.death"
+ }
+}

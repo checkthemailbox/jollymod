@@ -1,0 +1,18 @@
+{
+ "template": "minecraft:zombie",
+ "width": 1.9,
+ "height": 3.0,
+ "attributes": {
+  "minecraft:max_health": 340,
+  "minecraft:movement_speed": 0.27,
+  "minecraft:attack_damage": 13,
+  "minecraft:follow_range": 40,
+  "minecraft:knockback_resistance": 1.0,
+  "minecraft:armor": 8.0
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.ravager.ambient",
+  "hurt": "minecraft:entity.ravager.hurt",
+  "death": "minecraft:entity.ravager.death"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "#jollymod:has_ducks",
+ "spawners": {
+  "type": "jollymod:duck",
+  "weight": 10,
+  "minCount": 2,
+  "maxCount": 4
+ }
+}

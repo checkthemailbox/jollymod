@@ -1,0 +1,137 @@
+id = "jollymod"
+name = "Jolly Mod"
+version = "1.19.2"
+description = "Christmas mobs, Jabba the Hutt helpers, cars, dimensions and a phone."
+authors = []
+# A native mod: Rust in src/, compiled by the launcher against the game build [native] pins, beside data/ and assets/.
+api = "0.2"
+side = "both"
+# registries: "May add blocks, items, mob effects and entity types to your worlds".
+capabilities = ["registries"]
+
+[native]
+# the update check asks GitHub which version is out (src/update.rs)
+http = true
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+
+# the elytra on the back (src/elytra.rs)
+[[native.mixin]]
+id = "back_glides"
+target = "horizon_client::game::held_items::Game<'_>::glider_worn"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/back_glides.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "back_wears"
+target = "horizon_client::game::held_items::Game<'_>::wear_glider"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/back_wears.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "back_wings"
+target = "horizon_client::game::perspective::Game<'_>::player_elytra_geometry"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/back_wings.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "m", ty = "&Mob", value = "m" },
+    { name = "chest", ty = "Option<&str>", value = "chest" },
+    { name = "camera", ty = "glam::DVec3", value = "camera" },
+    { name = "partial", ty = "f32", value = "partial" },
+    { name = "light", ty = "u32", value = "light" },
+    { name = "out", ty = "&mut Vec<horizon_client_render::render_geometry::Vertex>", value = "&mut *out" },
+]
+
+[[native.mixin]]
+id = "back_cape"
+target = "horizon_client::game::perspective::Game<'_>::player_cape_geometry"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/back_cape.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "m", ty = "&Mob", value = "m" },
+]
+
+[[native.mixin]]
+id = "sharp_maps"
+target = "horizon_client::game::maps::Game<'_>::map_vertices"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/sharp_maps.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "id", ty = "i32", value = "id" },
+    { name = "framed", ty = "bool", value = "show_only_frame" },
+    { name = "m", ty = "glam::Mat4", value = "m" },
+    { name = "light", ty = "u32", value = "light" },
+    { name = "out", ty = "&mut Vec<horizon_client_render::render_geometry::Vertex>", value = "&mut *out" },
+]
+
+[[native.mixin]]
+id = "snow_on_land"
+target = "horizon_client::game::level_access::<GameLevel<'_> as LevelAccess>::precipitation"
+kind = "RETURN"
+helper = "src/mixins/snow_on_land.rs"
+bindings = [
+    { name = "level", ty = "&GameLevel<'_>", value = "&*self" },
+    { name = "info", ty = "Option<horizon_world::level::Precipitation>", value = "$value" },
+]
+
+[[native.mixin]]
+id = "snow_falls"
+target = "horizon_client::game::weather::Game<'_>::precipitation"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/snow_falls.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "x", ty = "i32", value = "x" },
+    { name = "y", ty = "i32", value = "y" },
+    { name = "z", ty = "i32", value = "z" },
+]
+
+[[native.mixin]]
+id = "snow_sounds"
+target = "horizon_client::game::render_tick::rains_at"
+kind = "RETURN"
+helper = "src/mixins/snow_sounds.rs"
+bindings = [{ name = "_rains", ty = "bool", value = "$value" }]
+
+[[native.module]]
+id = "fabric_bridge"
+file = "crates/horizon-client/src/game/network/remote/mod.rs"
+name = "jolly_fabric"
+source = "src/mixins/fabric_bridge.rs"
+
+[[native.mixin]]
+id = "join_server"
+target = "horizon_client::game::remote::Game<'_>::connect_remote_session"
+kind = "HEAD"
+helper = "src/mixins/join_server.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "address", ty = "&str", value = "address" },
+    { name = "name", ty = "&str", value = "name" },
+    { name = "local", ty = "&Option<horizon_protocol::connection::Pipe>", value = "&local" },
+    { name = "cookies", ty = "&Option<horizon_client::net::Cookies>", value = "&cookies" },
+    { name = "lan", ty = "bool", value = "lan" },
+]
+
+[[native.mixin]]
+id = "open_server"
+target = "horizon_client_lib::net::open_server_socket"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/open_server.rs"
+bindings = [
+    { name = "host", ty = "&str", value = "host" },
+    { name = "port", ty = "u16", value = "port" },
+]

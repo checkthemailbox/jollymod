@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:ashen_void",
+ "spawners": {
+  "type": "jollymod:ash_wraith",
+  "weight": 60,
+  "minCount": 1,
+  "maxCount": 3
+ }
+}

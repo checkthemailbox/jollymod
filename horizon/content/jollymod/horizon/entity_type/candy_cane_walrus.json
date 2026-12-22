@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.95,
+ "height": 1.0,
+ "attributes": {
+  "minecraft:max_health": 24,
+  "minecraft:movement_speed": 0.16
+ },
+ "sounds": {
+  "ambient": "jollymod:candy_cane_walrus.ambient",
+  "hurt": "jollymod:candy_cane_walrus.hurt",
+  "death": "jollymod:candy_cane_walrus.death"
+ }
+}

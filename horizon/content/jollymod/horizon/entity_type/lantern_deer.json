@@ -1,0 +1,14 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 0.8,
+ "height": 1.7,
+ "attributes": {
+  "minecraft:max_health": 20,
+  "minecraft:movement_speed": 0.22
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.camel.ambient",
+  "hurt": "minecraft:entity.camel.hurt",
+  "death": "minecraft:entity.camel.death"
+ }
+}

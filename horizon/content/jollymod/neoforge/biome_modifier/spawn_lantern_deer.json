@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:hollow_woods",
+ "spawners": {
+  "type": "jollymod:lantern_deer",
+  "weight": 12,
+  "minCount": 2,
+  "maxCount": 3
+ }
+}

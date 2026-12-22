@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.9,
+ "height": 1.15,
+ "attributes": {
+  "minecraft:max_health": 22,
+  "minecraft:movement_speed": 0.33,
+  "minecraft:attack_damage": 5,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "minecraft:entity.polar_bear.warning",
+  "hurt": "minecraft:entity.polar_bear.hurt",
+  "death": "minecraft:entity.polar_bear.death"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "#jollymod:has_sheep_or_pigs",
+ "spawners": {
+  "type": "jollymod:reindeer",
+  "weight": 8,
+  "minCount": 2,
+  "maxCount": 4
+ }
+}

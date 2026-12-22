@@ -1,0 +1,11 @@
+{
+ "type": "jollymod:ashen_void",
+ "generator": {
+  "type": "minecraft:noise",
+  "settings": "jollymod:ashen_void",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "jollymod:ashen_void"
+  }
+ }
+}

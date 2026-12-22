@@ -1,0 +1,16 @@
+{
+ "template": "minecraft:zombie",
+ "width": 0.7,
+ "height": 2.6,
+ "attributes": {
+  "minecraft:max_health": 28,
+  "minecraft:movement_speed": 0.25,
+  "minecraft:attack_damage": 5,
+  "minecraft:follow_range": 24
+ },
+ "sounds": {
+  "ambient": "jollymod:nutcracker.ambient",
+  "hurt": "jollymod:nutcracker.hurt",
+  "death": "jollymod:nutcracker.death"
+ }
+}

@@ -1,0 +1,184 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/crystal_cluster/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/crystal_cluster/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/crystal_cluster/2"
+  },
+  "facing=north,part=3": {
+   "model": "jollymod:block/relic/crystal_cluster/3"
+  },
+  "facing=north,part=4": {
+   "model": "jollymod:block/relic/crystal_cluster/4"
+  },
+  "facing=north,part=5": {
+   "model": "jollymod:block/relic/crystal_cluster/5"
+  },
+  "facing=north,part=6": {
+   "model": "jollymod:block/relic/crystal_cluster/6"
+  },
+  "facing=north,part=7": {
+   "model": "jollymod:block/relic/crystal_cluster/7"
+  },
+  "facing=north,part=8": {
+   "model": "jollymod:block/relic/crystal_cluster/8"
+  },
+  "facing=north,part=9": {
+   "model": "jollymod:block/relic/crystal_cluster/9"
+  },
+  "facing=north,part=10": {
+   "model": "jollymod:block/relic/crystal_cluster/10"
+  },
+  "facing=north,part=11": {
+   "model": "jollymod:block/relic/crystal_cluster/11"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/crystal_cluster/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/crystal_cluster/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/crystal_cluster/2",
+   "y": 90
+  },
+  "facing=east,part=3": {
+   "model": "jollymod:block/relic/crystal_cluster/3",
+   "y": 90
+  },
+  "facing=east,part=4": {
+   "model": "jollymod:block/relic/crystal_cluster/4",
+   "y": 90
+  },
+  "facing=east,part=5": {
+   "model": "jollymod:block/relic/crystal_cluster/5",
+   "y": 90
+  },
+  "facing=east,part=6": {
+   "model": "jollymod:block/relic/crystal_cluster/6",
+   "y": 90
+  },
+  "facing=east,part=7": {
+   "model": "jollymod:block/relic/crystal_cluster/7",
+   "y": 90
+  },
+  "facing=east,part=8": {
+   "model": "jollymod:block/relic/crystal_cluster/8",
+   "y": 90
+  },
+  "facing=east,part=9": {
+   "model": "jollymod:block/relic/crystal_cluster/9",
+   "y": 90
+  },
+  "facing=east,part=10": {
+   "model": "jollymod:block/relic/crystal_cluster/10",
+   "y": 90
+  },
+  "facing=east,part=11": {
+   "model": "jollymod:block/relic/crystal_cluster/11",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/crystal_cluster/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/crystal_cluster/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/crystal_cluster/2",
+   "y": 180
+  },
+  "facing=south,part=3": {
+   "model": "jollymod:block/relic/crystal_cluster/3",
+   "y": 180
+  },
+  "facing=south,part=4": {
+   "model": "jollymod:block/relic/crystal_cluster/4",
+   "y": 180
+  },
+  "facing=south,part=5": {
+   "model": "jollymod:block/relic/crystal_cluster/5",
+   "y": 180
+  },
+  "facing=south,part=6": {
+   "model": "jollymod:block/relic/crystal_cluster/6",
+   "y": 180
+  },
+  "facing=south,part=7": {
+   "model": "jollymod:block/relic/crystal_cluster/7",
+   "y": 180
+  },
+  "facing=south,part=8": {
+   "model": "jollymod:block/relic/crystal_cluster/8",
+   "y": 180
+  },
+  "facing=south,part=9": {
+   "model": "jollymod:block/relic/crystal_cluster/9",
+   "y": 180
+  },
+  "facing=south,part=10": {
+   "model": "jollymod:block/relic/crystal_cluster/10",
+   "y": 180
+  },
+  "facing=south,part=11": {
+   "model": "jollymod:block/relic/crystal_cluster/11",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/crystal_cluster/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/crystal_cluster/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/crystal_cluster/2",
+   "y": 270
+  },
+  "facing=west,part=3": {
+   "model": "jollymod:block/relic/crystal_cluster/3",
+   "y": 270
+  },
+  "facing=west,part=4": {
+   "model": "jollymod:block/relic/crystal_cluster/4",
+   "y": 270
+  },
+  "facing=west,part=5": {
+   "model": "jollymod:block/relic/crystal_cluster/5",
+   "y": 270
+  },
+  "facing=west,part=6": {
+   "model": "jollymod:block/relic/crystal_cluster/6",
+   "y": 270
+  },
+  "facing=west,part=7": {
+   "model": "jollymod:block/relic/crystal_cluster/7",
+   "y": 270
+  },
+  "facing=west,part=8": {
+   "model": "jollymod:block/relic/crystal_cluster/8",
+   "y": 270
+  },
+  "facing=west,part=9": {
+   "model": "jollymod:block/relic/crystal_cluster/9",
+   "y": 270
+  },
+  "facing=west,part=10": {
+   "model": "jollymod:block/relic/crystal_cluster/10",
+   "y": 270
+  },
+  "facing=west,part=11": {
+   "model": "jollymod:block/relic/crystal_cluster/11",
+   "y": 270
+  }
+ }
+}

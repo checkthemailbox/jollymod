@@ -1,0 +1,15 @@
+{
+ "template": "minecraft:wandering_trader",
+ "width": 6.0,
+ "height": 32.0,
+ "shadow_radius": 0.0,
+ "attributes": {
+  "minecraft:movement_speed": 0.0
+ },
+ "sounds": {
+  "ambient": "none",
+  "hurt": "none",
+  "death": "none",
+  "step": "none"
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "type": "jollymod:frostgrave",
+ "generator": {
+  "type": "minecraft:noise",
+  "settings": "jollymod:frostgrave",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "jollymod:frostgrave"
+  }
+ }
+}

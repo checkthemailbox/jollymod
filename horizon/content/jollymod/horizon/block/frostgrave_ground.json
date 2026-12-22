@@ -1,0 +1,7 @@
+{
+ "template": "minecraft:dirt",
+ "properties": {
+  "hardness": 0.7,
+  "sounds": "minecraft:snow_block"
+ }
+}

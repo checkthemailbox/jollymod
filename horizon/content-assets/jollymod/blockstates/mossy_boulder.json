@@ -1,0 +1,364 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/mossy_boulder/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/mossy_boulder/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/mossy_boulder/2"
+  },
+  "facing=north,part=3": {
+   "model": "jollymod:block/relic/mossy_boulder/3"
+  },
+  "facing=north,part=4": {
+   "model": "jollymod:block/relic/mossy_boulder/4"
+  },
+  "facing=north,part=5": {
+   "model": "jollymod:block/relic/mossy_boulder/5"
+  },
+  "facing=north,part=6": {
+   "model": "jollymod:block/relic/mossy_boulder/6"
+  },
+  "facing=north,part=7": {
+   "model": "jollymod:block/relic/mossy_boulder/7"
+  },
+  "facing=north,part=8": {
+   "model": "jollymod:block/relic/mossy_boulder/8"
+  },
+  "facing=north,part=9": {
+   "model": "jollymod:block/relic/mossy_boulder/9"
+  },
+  "facing=north,part=10": {
+   "model": "jollymod:block/relic/mossy_boulder/10"
+  },
+  "facing=north,part=11": {
+   "model": "jollymod:block/relic/mossy_boulder/11"
+  },
+  "facing=north,part=12": {
+   "model": "jollymod:block/relic/mossy_boulder/12"
+  },
+  "facing=north,part=13": {
+   "model": "jollymod:block/relic/mossy_boulder/13"
+  },
+  "facing=north,part=14": {
+   "model": "jollymod:block/relic/mossy_boulder/14"
+  },
+  "facing=north,part=15": {
+   "model": "jollymod:block/relic/mossy_boulder/15"
+  },
+  "facing=north,part=16": {
+   "model": "jollymod:block/relic/mossy_boulder/16"
+  },
+  "facing=north,part=17": {
+   "model": "jollymod:block/relic/mossy_boulder/17"
+  },
+  "facing=north,part=18": {
+   "model": "jollymod:block/relic/mossy_boulder/18"
+  },
+  "facing=north,part=19": {
+   "model": "jollymod:block/relic/mossy_boulder/19"
+  },
+  "facing=north,part=20": {
+   "model": "jollymod:block/relic/mossy_boulder/20"
+  },
+  "facing=north,part=21": {
+   "model": "jollymod:block/relic/mossy_boulder/21"
+  },
+  "facing=north,part=22": {
+   "model": "jollymod:block/relic/mossy_boulder/22"
+  },
+  "facing=north,part=23": {
+   "model": "jollymod:block/relic/mossy_boulder/23"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/mossy_boulder/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/mossy_boulder/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/mossy_boulder/2",
+   "y": 90
+  },
+  "facing=east,part=3": {
+   "model": "jollymod:block/relic/mossy_boulder/3",
+   "y": 90
+  },
+  "facing=east,part=4": {
+   "model": "jollymod:block/relic/mossy_boulder/4",
+   "y": 90
+  },
+  "facing=east,part=5": {
+   "model": "jollymod:block/relic/mossy_boulder/5",
+   "y": 90
+  },
+  "facing=east,part=6": {
+   "model": "jollymod:block/relic/mossy_boulder/6",
+   "y": 90
+  },
+  "facing=east,part=7": {
+   "model": "jollymod:block/relic/mossy_boulder/7",
+   "y": 90
+  },
+  "facing=east,part=8": {
+   "model": "jollymod:block/relic/mossy_boulder/8",
+   "y": 90
+  },
+  "facing=east,part=9": {
+   "model": "jollymod:block/relic/mossy_boulder/9",
+   "y": 90
+  },
+  "facing=east,part=10": {
+   "model": "jollymod:block/relic/mossy_boulder/10",
+   "y": 90
+  },
+  "facing=east,part=11": {
+   "model": "jollymod:block/relic/mossy_boulder/11",
+   "y": 90
+  },
+  "facing=east,part=12": {
+   "model": "jollymod:block/relic/mossy_boulder/12",
+   "y": 90
+  },
+  "facing=east,part=13": {
+   "model": "jollymod:block/relic/mossy_boulder/13",
+   "y": 90
+  },
+  "facing=east,part=14": {
+   "model": "jollymod:block/relic/mossy_boulder/14",
+   "y": 90
+  },
+  "facing=east,part=15": {
+   "model": "jollymod:block/relic/mossy_boulder/15",
+   "y": 90
+  },
+  "facing=east,part=16": {
+   "model": "jollymod:block/relic/mossy_boulder/16",
+   "y": 90
+  },
+  "facing=east,part=17": {
+   "model": "jollymod:block/relic/mossy_boulder/17",
+   "y": 90
+  },
+  "facing=east,part=18": {
+   "model": "jollymod:block/relic/mossy_boulder/18",
+   "y": 90
+  },
+  "facing=east,part=19": {
+   "model": "jollymod:block/relic/mossy_boulder/19",
+   "y": 90
+  },
+  "facing=east,part=20": {
+   "model": "jollymod:block/relic/mossy_boulder/20",
+   "y": 90
+  },
+  "facing=east,part=21": {
+   "model": "jollymod:block/relic/mossy_boulder/21",
+   "y": 90
+  },
+  "facing=east,part=22": {
+   "model": "jollymod:block/relic/mossy_boulder/22",
+   "y": 90
+  },
+  "facing=east,part=23": {
+   "model": "jollymod:block/relic/mossy_boulder/23",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/mossy_boulder/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/mossy_boulder/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/mossy_boulder/2",
+   "y": 180
+  },
+  "facing=south,part=3": {
+   "model": "jollymod:block/relic/mossy_boulder/3",
+   "y": 180
+  },
+  "facing=south,part=4": {
+   "model": "jollymod:block/relic/mossy_boulder/4",
+   "y": 180
+  },
+  "facing=south,part=5": {
+   "model": "jollymod:block/relic/mossy_boulder/5",
+   "y": 180
+  },
+  "facing=south,part=6": {
+   "model": "jollymod:block/relic/mossy_boulder/6",
+   "y": 180
+  },
+  "facing=south,part=7": {
+   "model": "jollymod:block/relic/mossy_boulder/7",
+   "y": 180
+  },
+  "facing=south,part=8": {
+   "model": "jollymod:block/relic/mossy_boulder/8",
+   "y": 180
+  },
+  "facing=south,part=9": {
+   "model": "jollymod:block/relic/mossy_boulder/9",
+   "y": 180
+  },
+  "facing=south,part=10": {
+   "model": "jollymod:block/relic/mossy_boulder/10",
+   "y": 180
+  },
+  "facing=south,part=11": {
+   "model": "jollymod:block/relic/mossy_boulder/11",
+   "y": 180
+  },
+  "facing=south,part=12": {
+   "model": "jollymod:block/relic/mossy_boulder/12",
+   "y": 180
+  },
+  "facing=south,part=13": {
+   "model": "jollymod:block/relic/mossy_boulder/13",
+   "y": 180
+  },
+  "facing=south,part=14": {
+   "model": "jollymod:block/relic/mossy_boulder/14",
+   "y": 180
+  },
+  "facing=south,part=15": {
+   "model": "jollymod:block/relic/mossy_boulder/15",
+   "y": 180
+  },
+  "facing=south,part=16": {
+   "model": "jollymod:block/relic/mossy_boulder/16",
+   "y": 180
+  },
+  "facing=south,part=17": {
+   "model": "jollymod:block/relic/mossy_boulder/17",
+   "y": 180
+  },
+  "facing=south,part=18": {
+   "model": "jollymod:block/relic/mossy_boulder/18",
+   "y": 180
+  },
+  "facing=south,part=19": {
+   "model": "jollymod:block/relic/mossy_boulder/19",
+   "y": 180
+  },
+  "facing=south,part=20": {
+   "model": "jollymod:block/relic/mossy_boulder/20",
+   "y": 180
+  },
+  "facing=south,part=21": {
+   "model": "jollymod:block/relic/mossy_boulder/21",
+   "y": 180
+  },
+  "facing=south,part=22": {
+   "model": "jollymod:block/relic/mossy_boulder/22",
+   "y": 180
+  },
+  "facing=south,part=23": {
+   "model": "jollymod:block/relic/mossy_boulder/23",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/mossy_boulder/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/mossy_boulder/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/mossy_boulder/2",
+   "y": 270
+  },
+  "facing=west,part=3": {
+   "model": "jollymod:block/relic/mossy_boulder/3",
+   "y": 270
+  },
+  "facing=west,part=4": {
+   "model": "jollymod:block/relic/mossy_boulder/4",
+   "y": 270
+  },
+  "facing=west,part=5": {
+   "model": "jollymod:block/relic/mossy_boulder/5",
+   "y": 270
+  },
+  "facing=west,part=6": {
+   "model": "jollymod:block/relic/mossy_boulder/6",
+   "y": 270
+  },
+  "facing=west,part=7": {
+   "model": "jollymod:block/relic/mossy_boulder/7",
+   "y": 270
+  },
+  "facing=west,part=8": {
+   "model": "jollymod:block/relic/mossy_boulder/8",
+   "y": 270
+  },
+  "facing=west,part=9": {
+   "model": "jollymod:block/relic/mossy_boulder/9",
+   "y": 270
+  },
+  "facing=west,part=10": {
+   "model": "jollymod:block/relic/mossy_boulder/10",
+   "y": 270
+  },
+  "facing=west,part=11": {
+   "model": "jollymod:block/relic/mossy_boulder/11",
+   "y": 270
+  },
+  "facing=west,part=12": {
+   "model": "jollymod:block/relic/mossy_boulder/12",
+   "y": 270
+  },
+  "facing=west,part=13": {
+   "model": "jollymod:block/relic/mossy_boulder/13",
+   "y": 270
+  },
+  "facing=west,part=14": {
+   "model": "jollymod:block/relic/mossy_boulder/14",
+   "y": 270
+  },
+  "facing=west,part=15": {
+   "model": "jollymod:block/relic/mossy_boulder/15",
+   "y": 270
+  },
+  "facing=west,part=16": {
+   "model": "jollymod:block/relic/mossy_boulder/16",
+   "y": 270
+  },
+  "facing=west,part=17": {
+   "model": "jollymod:block/relic/mossy_boulder/17",
+   "y": 270
+  },
+  "facing=west,part=18": {
+   "model": "jollymod:block/relic/mossy_boulder/18",
+   "y": 270
+  },
+  "facing=west,part=19": {
+   "model": "jollymod:block/relic/mossy_boulder/19",
+   "y": 270
+  },
+  "facing=west,part=20": {
+   "model": "jollymod:block/relic/mossy_boulder/20",
+   "y": 270
+  },
+  "facing=west,part=21": {
+   "model": "jollymod:block/relic/mossy_boulder/21",
+   "y": 270
+  },
+  "facing=west,part=22": {
+   "model": "jollymod:block/relic/mossy_boulder/22",
+   "y": 270
+  },
+  "facing=west,part=23": {
+   "model": "jollymod:block/relic/mossy_boulder/23",
+   "y": 270
+  }
+ }
+}

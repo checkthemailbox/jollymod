@@ -1,0 +1,694 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/pillar/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/pillar/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/pillar/2"
+  },
+  "facing=north,part=3": {
+   "model": "jollymod:block/relic/pillar/3"
+  },
+  "facing=north,part=4": {
+   "model": "jollymod:block/relic/pillar/4"
+  },
+  "facing=north,part=5": {
+   "model": "jollymod:block/relic/pillar/5"
+  },
+  "facing=north,part=6": {
+   "model": "jollymod:block/relic/pillar/6"
+  },
+  "facing=north,part=7": {
+   "model": "jollymod:block/relic/pillar/7"
+  },
+  "facing=north,part=8": {
+   "model": "jollymod:block/relic/pillar/8"
+  },
+  "facing=north,part=9": {
+   "model": "jollymod:block/relic/pillar/9"
+  },
+  "facing=north,part=10": {
+   "model": "jollymod:block/relic/pillar/10"
+  },
+  "facing=north,part=11": {
+   "model": "jollymod:block/relic/pillar/11"
+  },
+  "facing=north,part=12": {
+   "model": "jollymod:block/relic/pillar/12"
+  },
+  "facing=north,part=13": {
+   "model": "jollymod:block/relic/pillar/13"
+  },
+  "facing=north,part=14": {
+   "model": "jollymod:block/relic/pillar/14"
+  },
+  "facing=north,part=15": {
+   "model": "jollymod:block/relic/pillar/15"
+  },
+  "facing=north,part=16": {
+   "model": "jollymod:block/relic/pillar/16"
+  },
+  "facing=north,part=17": {
+   "model": "jollymod:block/relic/pillar/17"
+  },
+  "facing=north,part=18": {
+   "model": "jollymod:block/relic/pillar/18"
+  },
+  "facing=north,part=19": {
+   "model": "jollymod:block/relic/pillar/19"
+  },
+  "facing=north,part=20": {
+   "model": "jollymod:block/relic/pillar/20"
+  },
+  "facing=north,part=21": {
+   "model": "jollymod:block/relic/pillar/21"
+  },
+  "facing=north,part=22": {
+   "model": "jollymod:block/relic/pillar/22"
+  },
+  "facing=north,part=23": {
+   "model": "jollymod:block/relic/pillar/23"
+  },
+  "facing=north,part=24": {
+   "model": "jollymod:block/relic/pillar/24"
+  },
+  "facing=north,part=25": {
+   "model": "jollymod:block/relic/pillar/25"
+  },
+  "facing=north,part=26": {
+   "model": "jollymod:block/relic/pillar/26"
+  },
+  "facing=north,part=27": {
+   "model": "jollymod:block/relic/pillar/27"
+  },
+  "facing=north,part=28": {
+   "model": "jollymod:block/relic/pillar/28"
+  },
+  "facing=north,part=29": {
+   "model": "jollymod:block/relic/pillar/29"
+  },
+  "facing=north,part=30": {
+   "model": "jollymod:block/relic/pillar/30"
+  },
+  "facing=north,part=31": {
+   "model": "jollymod:block/relic/pillar/31"
+  },
+  "facing=north,part=32": {
+   "model": "jollymod:block/relic/pillar/32"
+  },
+  "facing=north,part=33": {
+   "model": "jollymod:block/relic/pillar/33"
+  },
+  "facing=north,part=34": {
+   "model": "jollymod:block/relic/pillar/34"
+  },
+  "facing=north,part=35": {
+   "model": "jollymod:block/relic/pillar/35"
+  },
+  "facing=north,part=36": {
+   "model": "jollymod:block/relic/pillar/36"
+  },
+  "facing=north,part=37": {
+   "model": "jollymod:block/relic/pillar/37"
+  },
+  "facing=north,part=38": {
+   "model": "jollymod:block/relic/pillar/38"
+  },
+  "facing=north,part=39": {
+   "model": "jollymod:block/relic/pillar/39"
+  },
+  "facing=north,part=40": {
+   "model": "jollymod:block/relic/pillar/40"
+  },
+  "facing=north,part=41": {
+   "model": "jollymod:block/relic/pillar/41"
+  },
+  "facing=north,part=42": {
+   "model": "jollymod:block/relic/pillar/42"
+  },
+  "facing=north,part=43": {
+   "model": "jollymod:block/relic/pillar/43"
+  },
+  "facing=north,part=44": {
+   "model": "jollymod:block/relic/pillar/44"
+  },
+  "facing=north,part=45": {
+   "model": "jollymod:block/relic/pillar/45"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/pillar/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/pillar/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/pillar/2",
+   "y": 90
+  },
+  "facing=east,part=3": {
+   "model": "jollymod:block/relic/pillar/3",
+   "y": 90
+  },
+  "facing=east,part=4": {
+   "model": "jollymod:block/relic/pillar/4",
+   "y": 90
+  },
+  "facing=east,part=5": {
+   "model": "jollymod:block/relic/pillar/5",
+   "y": 90
+  },
+  "facing=east,part=6": {
+   "model": "jollymod:block/relic/pillar/6",
+   "y": 90
+  },
+  "facing=east,part=7": {
+   "model": "jollymod:block/relic/pillar/7",
+   "y": 90
+  },
+  "facing=east,part=8": {
+   "model": "jollymod:block/relic/pillar/8",
+   "y": 90
+  },
+  "facing=east,part=9": {
+   "model": "jollymod:block/relic/pillar/9",
+   "y": 90
+  },
+  "facing=east,part=10": {
+   "model": "jollymod:block/relic/pillar/10",
+   "y": 90
+  },
+  "facing=east,part=11": {
+   "model": "jollymod:block/relic/pillar/11",
+   "y": 90
+  },
+  "facing=east,part=12": {
+   "model": "jollymod:block/relic/pillar/12",
+   "y": 90
+  },
+  "facing=east,part=13": {
+   "model": "jollymod:block/relic/pillar/13",
+   "y": 90
+  },
+  "facing=east,part=14": {
+   "model": "jollymod:block/relic/pillar/14",
+   "y": 90
+  },
+  "facing=east,part=15": {
+   "model": "jollymod:block/relic/pillar/15",
+   "y": 90
+  },
+  "facing=east,part=16": {
+   "model": "jollymod:block/relic/pillar/16",
+   "y": 90
+  },
+  "facing=east,part=17": {
+   "model": "jollymod:block/relic/pillar/17",
+   "y": 90
+  },
+  "facing=east,part=18": {
+   "model": "jollymod:block/relic/pillar/18",
+   "y": 90
+  },
+  "facing=east,part=19": {
+   "model": "jollymod:block/relic/pillar/19",
+   "y": 90
+  },
+  "facing=east,part=20": {
+   "model": "jollymod:block/relic/pillar/20",
+   "y": 90
+  },
+  "facing=east,part=21": {
+   "model": "jollymod:block/relic/pillar/21",
+   "y": 90
+  },
+  "facing=east,part=22": {
+   "model": "jollymod:block/relic/pillar/22",
+   "y": 90
+  },
+  "facing=east,part=23": {
+   "model": "jollymod:block/relic/pillar/23",
+   "y": 90
+  },
+  "facing=east,part=24": {
+   "model": "jollymod:block/relic/pillar/24",
+   "y": 90
+  },
+  "facing=east,part=25": {
+   "model": "jollymod:block/relic/pillar/25",
+   "y": 90
+  },
+  "facing=east,part=26": {
+   "model": "jollymod:block/relic/pillar/26",
+   "y": 90
+  },
+  "facing=east,part=27": {
+   "model": "jollymod:block/relic/pillar/27",
+   "y": 90
+  },
+  "facing=east,part=28": {
+   "model": "jollymod:block/relic/pillar/28",
+   "y": 90
+  },
+  "facing=east,part=29": {
+   "model": "jollymod:block/relic/pillar/29",
+   "y": 90
+  },
+  "facing=east,part=30": {
+   "model": "jollymod:block/relic/pillar/30",
+   "y": 90
+  },
+  "facing=east,part=31": {
+   "model": "jollymod:block/relic/pillar/31",
+   "y": 90
+  },
+  "facing=east,part=32": {
+   "model": "jollymod:block/relic/pillar/32",
+   "y": 90
+  },
+  "facing=east,part=33": {
+   "model": "jollymod:block/relic/pillar/33",
+   "y": 90
+  },
+  "facing=east,part=34": {
+   "model": "jollymod:block/relic/pillar/34",
+   "y": 90
+  },
+  "facing=east,part=35": {
+   "model": "jollymod:block/relic/pillar/35",
+   "y": 90
+  },
+  "facing=east,part=36": {
+   "model": "jollymod:block/relic/pillar/36",
+   "y": 90
+  },
+  "facing=east,part=37": {
+   "model": "jollymod:block/relic/pillar/37",
+   "y": 90
+  },
+  "facing=east,part=38": {
+   "model": "jollymod:block/relic/pillar/38",
+   "y": 90
+  },
+  "facing=east,part=39": {
+   "model": "jollymod:block/relic/pillar/39",
+   "y": 90
+  },
+  "facing=east,part=40": {
+   "model": "jollymod:block/relic/pillar/40",
+   "y": 90
+  },
+  "facing=east,part=41": {
+   "model": "jollymod:block/relic/pillar/41",
+   "y": 90
+  },
+  "facing=east,part=42": {
+   "model": "jollymod:block/relic/pillar/42",
+   "y": 90
+  },
+  "facing=east,part=43": {
+   "model": "jollymod:block/relic/pillar/43",
+   "y": 90
+  },
+  "facing=east,part=44": {
+   "model": "jollymod:block/relic/pillar/44",
+   "y": 90
+  },
+  "facing=east,part=45": {
+   "model": "jollymod:block/relic/pillar/45",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/pillar/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/pillar/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/pillar/2",
+   "y": 180
+  },
+  "facing=south,part=3": {
+   "model": "jollymod:block/relic/pillar/3",
+   "y": 180
+  },
+  "facing=south,part=4": {
+   "model": "jollymod:block/relic/pillar/4",
+   "y": 180
+  },
+  "facing=south,part=5": {
+   "model": "jollymod:block/relic/pillar/5",
+   "y": 180
+  },
+  "facing=south,part=6": {
+   "model": "jollymod:block/relic/pillar/6",
+   "y": 180
+  },
+  "facing=south,part=7": {
+   "model": "jollymod:block/relic/pillar/7",
+   "y": 180
+  },
+  "facing=south,part=8": {
+   "model": "jollymod:block/relic/pillar/8",
+   "y": 180
+  },
+  "facing=south,part=9": {
+   "model": "jollymod:block/relic/pillar/9",
+   "y": 180
+  },
+  "facing=south,part=10": {
+   "model": "jollymod:block/relic/pillar/10",
+   "y": 180
+  },
+  "facing=south,part=11": {
+   "model": "jollymod:block/relic/pillar/11",
+   "y": 180
+  },
+  "facing=south,part=12": {
+   "model": "jollymod:block/relic/pillar/12",
+   "y": 180
+  },
+  "facing=south,part=13": {
+   "model": "jollymod:block/relic/pillar/13",
+   "y": 180
+  },
+  "facing=south,part=14": {
+   "model": "jollymod:block/relic/pillar/14",
+   "y": 180
+  },
+  "facing=south,part=15": {
+   "model": "jollymod:block/relic/pillar/15",
+   "y": 180
+  },
+  "facing=south,part=16": {
+   "model": "jollymod:block/relic/pillar/16",
+   "y": 180
+  },
+  "facing=south,part=17": {
+   "model": "jollymod:block/relic/pillar/17",
+   "y": 180
+  },
+  "facing=south,part=18": {
+   "model": "jollymod:block/relic/pillar/18",
+   "y": 180
+  },
+  "facing=south,part=19": {
+   "model": "jollymod:block/relic/pillar/19",
+   "y": 180
+  },
+  "facing=south,part=20": {
+   "model": "jollymod:block/relic/pillar/20",
+   "y": 180
+  },
+  "facing=south,part=21": {
+   "model": "jollymod:block/relic/pillar/21",
+   "y": 180
+  },
+  "facing=south,part=22": {
+   "model": "jollymod:block/relic/pillar/22",
+   "y": 180
+  },
+  "facing=south,part=23": {
+   "model": "jollymod:block/relic/pillar/23",
+   "y": 180
+  },
+  "facing=south,part=24": {
+   "model": "jollymod:block/relic/pillar/24",
+   "y": 180
+  },
+  "facing=south,part=25": {
+   "model": "jollymod:block/relic/pillar/25",
+   "y": 180
+  },
+  "facing=south,part=26": {
+   "model": "jollymod:block/relic/pillar/26",
+   "y": 180
+  },
+  "facing=south,part=27": {
+   "model": "jollymod:block/relic/pillar/27",
+   "y": 180
+  },
+  "facing=south,part=28": {
+   "model": "jollymod:block/relic/pillar/28",
+   "y": 180
+  },
+  "facing=south,part=29": {
+   "model": "jollymod:block/relic/pillar/29",
+   "y": 180
+  },
+  "facing=south,part=30": {
+   "model": "jollymod:block/relic/pillar/30",
+   "y": 180
+  },
+  "facing=south,part=31": {
+   "model": "jollymod:block/relic/pillar/31",
+   "y": 180
+  },
+  "facing=south,part=32": {
+   "model": "jollymod:block/relic/pillar/32",
+   "y": 180
+  },
+  "facing=south,part=33": {
+   "model": "jollymod:block/relic/pillar/33",
+   "y": 180
+  },
+  "facing=south,part=34": {
+   "model": "jollymod:block/relic/pillar/34",
+   "y": 180
+  },
+  "facing=south,part=35": {
+   "model": "jollymod:block/relic/pillar/35",
+   "y": 180
+  },
+  "facing=south,part=36": {
+   "model": "jollymod:block/relic/pillar/36",
+   "y": 180
+  },
+  "facing=south,part=37": {
+   "model": "jollymod:block/relic/pillar/37",
+   "y": 180
+  },
+  "facing=south,part=38": {
+   "model": "jollymod:block/relic/pillar/38",
+   "y": 180
+  },
+  "facing=south,part=39": {
+   "model": "jollymod:block/relic/pillar/39",
+   "y": 180
+  },
+  "facing=south,part=40": {
+   "model": "jollymod:block/relic/pillar/40",
+   "y": 180
+  },
+  "facing=south,part=41": {
+   "model": "jollymod:block/relic/pillar/41",
+   "y": 180
+  },
+  "facing=south,part=42": {
+   "model": "jollymod:block/relic/pillar/42",
+   "y": 180
+  },
+  "facing=south,part=43": {
+   "model": "jollymod:block/relic/pillar/43",
+   "y": 180
+  },
+  "facing=south,part=44": {
+   "model": "jollymod:block/relic/pillar/44",
+   "y": 180
+  },
+  "facing=south,part=45": {
+   "model": "jollymod:block/relic/pillar/45",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/pillar/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/pillar/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/pillar/2",
+   "y": 270
+  },
+  "facing=west,part=3": {
+   "model": "jollymod:block/relic/pillar/3",
+   "y": 270
+  },
+  "facing=west,part=4": {
+   "model": "jollymod:block/relic/pillar/4",
+   "y": 270
+  },
+  "facing=west,part=5": {
+   "model": "jollymod:block/relic/pillar/5",
+   "y": 270
+  },
+  "facing=west,part=6": {
+   "model": "jollymod:block/relic/pillar/6",
+   "y": 270
+  },
+  "facing=west,part=7": {
+   "model": "jollymod:block/relic/pillar/7",
+   "y": 270
+  },
+  "facing=west,part=8": {
+   "model": "jollymod:block/relic/pillar/8",
+   "y": 270
+  },
+  "facing=west,part=9": {
+   "model": "jollymod:block/relic/pillar/9",
+   "y": 270
+  },
+  "facing=west,part=10": {
+   "model": "jollymod:block/relic/pillar/10",
+   "y": 270
+  },
+  "facing=west,part=11": {
+   "model": "jollymod:block/relic/pillar/11",
+   "y": 270
+  },
+  "facing=west,part=12": {
+   "model": "jollymod:block/relic/pillar/12",
+   "y": 270
+  },
+  "facing=west,part=13": {
+   "model": "jollymod:block/relic/pillar/13",
+   "y": 270
+  },
+  "facing=west,part=14": {
+   "model": "jollymod:block/relic/pillar/14",
+   "y": 270
+  },
+  "facing=west,part=15": {
+   "model": "jollymod:block/relic/pillar/15",
+   "y": 270
+  },
+  "facing=west,part=16": {
+   "model": "jollymod:block/relic/pillar/16",
+   "y": 270
+  },
+  "facing=west,part=17": {
+   "model": "jollymod:block/relic/pillar/17",
+   "y": 270
+  },
+  "facing=west,part=18": {
+   "model": "jollymod:block/relic/pillar/18",
+   "y": 270
+  },
+  "facing=west,part=19": {
+   "model": "jollymod:block/relic/pillar/19",
+   "y": 270
+  },
+  "facing=west,part=20": {
+   "model": "jollymod:block/relic/pillar/20",
+   "y": 270
+  },
+  "facing=west,part=21": {
+   "model": "jollymod:block/relic/pillar/21",
+   "y": 270
+  },
+  "facing=west,part=22": {
+   "model": "jollymod:block/relic/pillar/22",
+   "y": 270
+  },
+  "facing=west,part=23": {
+   "model": "jollymod:block/relic/pillar/23",
+   "y": 270
+  },
+  "facing=west,part=24": {
+   "model": "jollymod:block/relic/pillar/24",
+   "y": 270
+  },
+  "facing=west,part=25": {
+   "model": "jollymod:block/relic/pillar/25",
+   "y": 270
+  },
+  "facing=west,part=26": {
+   "model": "jollymod:block/relic/pillar/26",
+   "y": 270
+  },
+  "facing=west,part=27": {
+   "model": "jollymod:block/relic/pillar/27",
+   "y": 270
+  },
+  "facing=west,part=28": {
+   "model": "jollymod:block/relic/pillar/28",
+   "y": 270
+  },
+  "facing=west,part=29": {
+   "model": "jollymod:block/relic/pillar/29",
+   "y": 270
+  },
+  "facing=west,part=30": {
+   "model": "jollymod:block/relic/pillar/30",
+   "y": 270
+  },
+  "facing=west,part=31": {
+   "model": "jollymod:block/relic/pillar/31",
+   "y": 270
+  },
+  "facing=west,part=32": {
+   "model": "jollymod:block/relic/pillar/32",
+   "y": 270
+  },
+  "facing=west,part=33": {
+   "model": "jollymod:block/relic/pillar/33",
+   "y": 270
+  },
+  "facing=west,part=34": {
+   "model": "jollymod:block/relic/pillar/34",
+   "y": 270
+  },
+  "facing=west,part=35": {
+   "model": "jollymod:block/relic/pillar/35",
+   "y": 270
+  },
+  "facing=west,part=36": {
+   "model": "jollymod:block/relic/pillar/36",
+   "y": 270
+  },
+  "facing=west,part=37": {
+   "model": "jollymod:block/relic/pillar/37",
+   "y": 270
+  },
+  "facing=west,part=38": {
+   "model": "jollymod:block/relic/pillar/38",
+   "y": 270
+  },
+  "facing=west,part=39": {
+   "model": "jollymod:block/relic/pillar/39",
+   "y": 270
+  },
+  "facing=west,part=40": {
+   "model": "jollymod:block/relic/pillar/40",
+   "y": 270
+  },
+  "facing=west,part=41": {
+   "model": "jollymod:block/relic/pillar/41",
+   "y": 270
+  },
+  "facing=west,part=42": {
+   "model": "jollymod:block/relic/pillar/42",
+   "y": 270
+  },
+  "facing=west,part=43": {
+   "model": "jollymod:block/relic/pillar/43",
+   "y": 270
+  },
+  "facing=west,part=44": {
+   "model": "jollymod:block/relic/pillar/44",
+   "y": 270
+  },
+  "facing=west,part=45": {
+   "model": "jollymod:block/relic/pillar/45",
+   "y": 270
+  }
+ }
+}

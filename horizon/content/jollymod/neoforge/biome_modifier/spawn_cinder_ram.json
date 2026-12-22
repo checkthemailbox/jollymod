@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:ashen_void",
+ "spawners": {
+  "type": "jollymod:cinder_ram",
+  "weight": 12,
+  "minCount": 2,
+  "maxCount": 3
+ }
+}

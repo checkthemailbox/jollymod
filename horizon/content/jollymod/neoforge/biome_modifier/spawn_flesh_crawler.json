@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:bloodmire",
+ "spawners": {
+  "type": "jollymod:flesh_crawler",
+  "weight": 60,
+  "minCount": 1,
+  "maxCount": 3
+ }
+}

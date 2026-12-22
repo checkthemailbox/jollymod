@@ -1,0 +1,13 @@
+{
+ "loader": "jollymod:relic",
+ "textures": {
+  "0": "jollymod:block/hollow_woods_wood",
+  "1": "jollymod:block/hollow_woods_rock",
+  "2": "jollymod:block/ruin",
+  "3": "jollymod:block/bone",
+  "4": "jollymod:block/iron",
+  "5": "jollymod:block/crystal",
+  "6": "jollymod:block/hollow_woods_ground",
+  "particle": "jollymod:block/hollow_woods_ground"
+ }
+}

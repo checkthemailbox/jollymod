@@ -1,0 +1,2314 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "jollymod:block/relic/frozen_oak/0"
+  },
+  "facing=north,part=1": {
+   "model": "jollymod:block/relic/frozen_oak/1"
+  },
+  "facing=north,part=2": {
+   "model": "jollymod:block/relic/frozen_oak/2"
+  },
+  "facing=north,part=3": {
+   "model": "jollymod:block/relic/frozen_oak/3"
+  },
+  "facing=north,part=4": {
+   "model": "jollymod:block/relic/frozen_oak/4"
+  },
+  "facing=north,part=5": {
+   "model": "jollymod:block/relic/frozen_oak/5"
+  },
+  "facing=north,part=6": {
+   "model": "jollymod:block/relic/frozen_oak/6"
+  },
+  "facing=north,part=7": {
+   "model": "jollymod:block/relic/frozen_oak/7"
+  },
+  "facing=north,part=8": {
+   "model": "jollymod:block/relic/frozen_oak/8"
+  },
+  "facing=north,part=9": {
+   "model": "jollymod:block/relic/frozen_oak/9"
+  },
+  "facing=north,part=10": {
+   "model": "jollymod:block/relic/frozen_oak/10"
+  },
+  "facing=north,part=11": {
+   "model": "jollymod:block/relic/frozen_oak/11"
+  },
+  "facing=north,part=12": {
+   "model": "jollymod:block/relic/frozen_oak/12"
+  },
+  "facing=north,part=13": {
+   "model": "jollymod:block/relic/frozen_oak/13"
+  },
+  "facing=north,part=14": {
+   "model": "jollymod:block/relic/frozen_oak/14"
+  },
+  "facing=north,part=15": {
+   "model": "jollymod:block/relic/frozen_oak/15"
+  },
+  "facing=north,part=16": {
+   "model": "jollymod:block/relic/frozen_oak/16"
+  },
+  "facing=north,part=17": {
+   "model": "jollymod:block/relic/frozen_oak/17"
+  },
+  "facing=north,part=18": {
+   "model": "jollymod:block/relic/frozen_oak/18"
+  },
+  "facing=north,part=19": {
+   "model": "jollymod:block/relic/frozen_oak/19"
+  },
+  "facing=north,part=20": {
+   "model": "jollymod:block/relic/frozen_oak/20"
+  },
+  "facing=north,part=21": {
+   "model": "jollymod:block/relic/frozen_oak/21"
+  },
+  "facing=north,part=22": {
+   "model": "jollymod:block/relic/frozen_oak/22"
+  },
+  "facing=north,part=23": {
+   "model": "jollymod:block/relic/frozen_oak/23"
+  },
+  "facing=north,part=24": {
+   "model": "jollymod:block/relic/frozen_oak/24"
+  },
+  "facing=north,part=25": {
+   "model": "jollymod:block/relic/frozen_oak/25"
+  },
+  "facing=north,part=26": {
+   "model": "jollymod:block/relic/frozen_oak/26"
+  },
+  "facing=north,part=27": {
+   "model": "jollymod:block/relic/frozen_oak/27"
+  },
+  "facing=north,part=28": {
+   "model": "jollymod:block/relic/frozen_oak/28"
+  },
+  "facing=north,part=29": {
+   "model": "jollymod:block/relic/frozen_oak/29"
+  },
+  "facing=north,part=30": {
+   "model": "jollymod:block/relic/frozen_oak/30"
+  },
+  "facing=north,part=31": {
+   "model": "jollymod:block/relic/frozen_oak/31"
+  },
+  "facing=north,part=32": {
+   "model": "jollymod:block/relic/frozen_oak/32"
+  },
+  "facing=north,part=33": {
+   "model": "jollymod:block/relic/frozen_oak/33"
+  },
+  "facing=north,part=34": {
+   "model": "jollymod:block/relic/frozen_oak/34"
+  },
+  "facing=north,part=35": {
+   "model": "jollymod:block/relic/frozen_oak/35"
+  },
+  "facing=north,part=36": {
+   "model": "jollymod:block/relic/frozen_oak/36"
+  },
+  "facing=north,part=37": {
+   "model": "jollymod:block/relic/frozen_oak/37"
+  },
+  "facing=north,part=38": {
+   "model": "jollymod:block/relic/frozen_oak/38"
+  },
+  "facing=north,part=39": {
+   "model": "jollymod:block/relic/frozen_oak/39"
+  },
+  "facing=north,part=40": {
+   "model": "jollymod:block/relic/frozen_oak/40"
+  },
+  "facing=north,part=41": {
+   "model": "jollymod:block/relic/frozen_oak/41"
+  },
+  "facing=north,part=42": {
+   "model": "jollymod:block/relic/frozen_oak/42"
+  },
+  "facing=north,part=43": {
+   "model": "jollymod:block/relic/frozen_oak/43"
+  },
+  "facing=north,part=44": {
+   "model": "jollymod:block/relic/frozen_oak/44"
+  },
+  "facing=north,part=45": {
+   "model": "jollymod:block/relic/frozen_oak/45"
+  },
+  "facing=north,part=46": {
+   "model": "jollymod:block/relic/frozen_oak/46"
+  },
+  "facing=north,part=47": {
+   "model": "jollymod:block/relic/frozen_oak/47"
+  },
+  "facing=north,part=48": {
+   "model": "jollymod:block/relic/frozen_oak/48"
+  },
+  "facing=north,part=49": {
+   "model": "jollymod:block/relic/frozen_oak/49"
+  },
+  "facing=north,part=50": {
+   "model": "jollymod:block/relic/frozen_oak/50"
+  },
+  "facing=north,part=51": {
+   "model": "jollymod:block/relic/frozen_oak/51"
+  },
+  "facing=north,part=52": {
+   "model": "jollymod:block/relic/frozen_oak/52"
+  },
+  "facing=north,part=53": {
+   "model": "jollymod:block/relic/frozen_oak/53"
+  },
+  "facing=north,part=54": {
+   "model": "jollymod:block/relic/frozen_oak/54"
+  },
+  "facing=north,part=55": {
+   "model": "jollymod:block/relic/frozen_oak/55"
+  },
+  "facing=north,part=56": {
+   "model": "jollymod:block/relic/frozen_oak/56"
+  },
+  "facing=north,part=57": {
+   "model": "jollymod:block/relic/frozen_oak/57"
+  },
+  "facing=north,part=58": {
+   "model": "jollymod:block/relic/frozen_oak/58"
+  },
+  "facing=north,part=59": {
+   "model": "jollymod:block/relic/frozen_oak/59"
+  },
+  "facing=north,part=60": {
+   "model": "jollymod:block/relic/frozen_oak/60"
+  },
+  "facing=north,part=61": {
+   "model": "jollymod:block/relic/frozen_oak/61"
+  },
+  "facing=north,part=62": {
+   "model": "jollymod:block/relic/frozen_oak/62"
+  },
+  "facing=north,part=63": {
+   "model": "jollymod:block/relic/frozen_oak/63"
+  },
+  "facing=north,part=64": {
+   "model": "jollymod:block/relic/frozen_oak/64"
+  },
+  "facing=north,part=65": {
+   "model": "jollymod:block/relic/frozen_oak/65"
+  },
+  "facing=north,part=66": {
+   "model": "jollymod:block/relic/frozen_oak/66"
+  },
+  "facing=north,part=67": {
+   "model": "jollymod:block/relic/frozen_oak/67"
+  },
+  "facing=north,part=68": {
+   "model": "jollymod:block/relic/frozen_oak/68"
+  },
+  "facing=north,part=69": {
+   "model": "jollymod:block/relic/frozen_oak/69"
+  },
+  "facing=north,part=70": {
+   "model": "jollymod:block/relic/frozen_oak/70"
+  },
+  "facing=north,part=71": {
+   "model": "jollymod:block/relic/frozen_oak/71"
+  },
+  "facing=north,part=72": {
+   "model": "jollymod:block/relic/frozen_oak/72"
+  },
+  "facing=north,part=73": {
+   "model": "jollymod:block/relic/frozen_oak/73"
+  },
+  "facing=north,part=74": {
+   "model": "jollymod:block/relic/frozen_oak/74"
+  },
+  "facing=north,part=75": {
+   "model": "jollymod:block/relic/frozen_oak/75"
+  },
+  "facing=north,part=76": {
+   "model": "jollymod:block/relic/frozen_oak/76"
+  },
+  "facing=north,part=77": {
+   "model": "jollymod:block/relic/frozen_oak/77"
+  },
+  "facing=north,part=78": {
+   "model": "jollymod:block/relic/frozen_oak/78"
+  },
+  "facing=north,part=79": {
+   "model": "jollymod:block/relic/frozen_oak/79"
+  },
+  "facing=north,part=80": {
+   "model": "jollymod:block/relic/frozen_oak/80"
+  },
+  "facing=north,part=81": {
+   "model": "jollymod:block/relic/frozen_oak/81"
+  },
+  "facing=north,part=82": {
+   "model": "jollymod:block/relic/frozen_oak/82"
+  },
+  "facing=north,part=83": {
+   "model": "jollymod:block/relic/frozen_oak/83"
+  },
+  "facing=north,part=84": {
+   "model": "jollymod:block/relic/frozen_oak/84"
+  },
+  "facing=north,part=85": {
+   "model": "jollymod:block/relic/frozen_oak/85"
+  },
+  "facing=north,part=86": {
+   "model": "jollymod:block/relic/frozen_oak/86"
+  },
+  "facing=north,part=87": {
+   "model": "jollymod:block/relic/frozen_oak/87"
+  },
+  "facing=north,part=88": {
+   "model": "jollymod:block/relic/frozen_oak/88"
+  },
+  "facing=north,part=89": {
+   "model": "jollymod:block/relic/frozen_oak/89"
+  },
+  "facing=north,part=90": {
+   "model": "jollymod:block/relic/frozen_oak/90"
+  },
+  "facing=north,part=91": {
+   "model": "jollymod:block/relic/frozen_oak/91"
+  },
+  "facing=north,part=92": {
+   "model": "jollymod:block/relic/frozen_oak/92"
+  },
+  "facing=north,part=93": {
+   "model": "jollymod:block/relic/frozen_oak/93"
+  },
+  "facing=north,part=94": {
+   "model": "jollymod:block/relic/frozen_oak/94"
+  },
+  "facing=north,part=95": {
+   "model": "jollymod:block/relic/frozen_oak/95"
+  },
+  "facing=north,part=96": {
+   "model": "jollymod:block/relic/frozen_oak/96"
+  },
+  "facing=north,part=97": {
+   "model": "jollymod:block/relic/frozen_oak/97"
+  },
+  "facing=north,part=98": {
+   "model": "jollymod:block/relic/frozen_oak/98"
+  },
+  "facing=north,part=99": {
+   "model": "jollymod:block/relic/frozen_oak/99"
+  },
+  "facing=north,part=100": {
+   "model": "jollymod:block/relic/frozen_oak/100"
+  },
+  "facing=north,part=101": {
+   "model": "jollymod:block/relic/frozen_oak/101"
+  },
+  "facing=north,part=102": {
+   "model": "jollymod:block/relic/frozen_oak/102"
+  },
+  "facing=north,part=103": {
+   "model": "jollymod:block/relic/frozen_oak/103"
+  },
+  "facing=north,part=104": {
+   "model": "jollymod:block/relic/frozen_oak/104"
+  },
+  "facing=north,part=105": {
+   "model": "jollymod:block/relic/frozen_oak/105"
+  },
+  "facing=north,part=106": {
+   "model": "jollymod:block/relic/frozen_oak/106"
+  },
+  "facing=north,part=107": {
+   "model": "jollymod:block/relic/frozen_oak/107"
+  },
+  "facing=north,part=108": {
+   "model": "jollymod:block/relic/frozen_oak/108"
+  },
+  "facing=north,part=109": {
+   "model": "jollymod:block/relic/frozen_oak/109"
+  },
+  "facing=north,part=110": {
+   "model": "jollymod:block/relic/frozen_oak/110"
+  },
+  "facing=north,part=111": {
+   "model": "jollymod:block/relic/frozen_oak/111"
+  },
+  "facing=north,part=112": {
+   "model": "jollymod:block/relic/frozen_oak/112"
+  },
+  "facing=north,part=113": {
+   "model": "jollymod:block/relic/frozen_oak/113"
+  },
+  "facing=north,part=114": {
+   "model": "jollymod:block/relic/frozen_oak/114"
+  },
+  "facing=north,part=115": {
+   "model": "jollymod:block/relic/frozen_oak/115"
+  },
+  "facing=north,part=116": {
+   "model": "jollymod:block/relic/frozen_oak/116"
+  },
+  "facing=north,part=117": {
+   "model": "jollymod:block/relic/frozen_oak/117"
+  },
+  "facing=north,part=118": {
+   "model": "jollymod:block/relic/frozen_oak/118"
+  },
+  "facing=north,part=119": {
+   "model": "jollymod:block/relic/frozen_oak/119"
+  },
+  "facing=north,part=120": {
+   "model": "jollymod:block/relic/frozen_oak/120"
+  },
+  "facing=north,part=121": {
+   "model": "jollymod:block/relic/frozen_oak/121"
+  },
+  "facing=north,part=122": {
+   "model": "jollymod:block/relic/frozen_oak/122"
+  },
+  "facing=north,part=123": {
+   "model": "jollymod:block/relic/frozen_oak/123"
+  },
+  "facing=north,part=124": {
+   "model": "jollymod:block/relic/frozen_oak/124"
+  },
+  "facing=north,part=125": {
+   "model": "jollymod:block/relic/frozen_oak/125"
+  },
+  "facing=north,part=126": {
+   "model": "jollymod:block/relic/frozen_oak/126"
+  },
+  "facing=north,part=127": {
+   "model": "jollymod:block/relic/frozen_oak/127"
+  },
+  "facing=north,part=128": {
+   "model": "jollymod:block/relic/frozen_oak/128"
+  },
+  "facing=north,part=129": {
+   "model": "jollymod:block/relic/frozen_oak/129"
+  },
+  "facing=north,part=130": {
+   "model": "jollymod:block/relic/frozen_oak/130"
+  },
+  "facing=north,part=131": {
+   "model": "jollymod:block/relic/frozen_oak/131"
+  },
+  "facing=north,part=132": {
+   "model": "jollymod:block/relic/frozen_oak/132"
+  },
+  "facing=north,part=133": {
+   "model": "jollymod:block/relic/frozen_oak/133"
+  },
+  "facing=north,part=134": {
+   "model": "jollymod:block/relic/frozen_oak/134"
+  },
+  "facing=north,part=135": {
+   "model": "jollymod:block/relic/frozen_oak/135"
+  },
+  "facing=north,part=136": {
+   "model": "jollymod:block/relic/frozen_oak/136"
+  },
+  "facing=north,part=137": {
+   "model": "jollymod:block/relic/frozen_oak/137"
+  },
+  "facing=north,part=138": {
+   "model": "jollymod:block/relic/frozen_oak/138"
+  },
+  "facing=north,part=139": {
+   "model": "jollymod:block/relic/frozen_oak/139"
+  },
+  "facing=north,part=140": {
+   "model": "jollymod:block/relic/frozen_oak/140"
+  },
+  "facing=north,part=141": {
+   "model": "jollymod:block/relic/frozen_oak/141"
+  },
+  "facing=north,part=142": {
+   "model": "jollymod:block/relic/frozen_oak/142"
+  },
+  "facing=north,part=143": {
+   "model": "jollymod:block/relic/frozen_oak/143"
+  },
+  "facing=north,part=144": {
+   "model": "jollymod:block/relic/frozen_oak/144"
+  },
+  "facing=north,part=145": {
+   "model": "jollymod:block/relic/frozen_oak/145"
+  },
+  "facing=north,part=146": {
+   "model": "jollymod:block/relic/frozen_oak/146"
+  },
+  "facing=north,part=147": {
+   "model": "jollymod:block/relic/frozen_oak/147"
+  },
+  "facing=north,part=148": {
+   "model": "jollymod:block/relic/frozen_oak/148"
+  },
+  "facing=north,part=149": {
+   "model": "jollymod:block/relic/frozen_oak/149"
+  },
+  "facing=north,part=150": {
+   "model": "jollymod:block/relic/frozen_oak/150"
+  },
+  "facing=north,part=151": {
+   "model": "jollymod:block/relic/frozen_oak/151"
+  },
+  "facing=north,part=152": {
+   "model": "jollymod:block/relic/frozen_oak/152"
+  },
+  "facing=north,part=153": {
+   "model": "jollymod:block/relic/frozen_oak/153"
+  },
+  "facing=east,part=0": {
+   "model": "jollymod:block/relic/frozen_oak/0",
+   "y": 90
+  },
+  "facing=east,part=1": {
+   "model": "jollymod:block/relic/frozen_oak/1",
+   "y": 90
+  },
+  "facing=east,part=2": {
+   "model": "jollymod:block/relic/frozen_oak/2",
+   "y": 90
+  },
+  "facing=east,part=3": {
+   "model": "jollymod:block/relic/frozen_oak/3",
+   "y": 90
+  },
+  "facing=east,part=4": {
+   "model": "jollymod:block/relic/frozen_oak/4",
+   "y": 90
+  },
+  "facing=east,part=5": {
+   "model": "jollymod:block/relic/frozen_oak/5",
+   "y": 90
+  },
+  "facing=east,part=6": {
+   "model": "jollymod:block/relic/frozen_oak/6",
+   "y": 90
+  },
+  "facing=east,part=7": {
+   "model": "jollymod:block/relic/frozen_oak/7",
+   "y": 90
+  },
+  "facing=east,part=8": {
+   "model": "jollymod:block/relic/frozen_oak/8",
+   "y": 90
+  },
+  "facing=east,part=9": {
+   "model": "jollymod:block/relic/frozen_oak/9",
+   "y": 90
+  },
+  "facing=east,part=10": {
+   "model": "jollymod:block/relic/frozen_oak/10",
+   "y": 90
+  },
+  "facing=east,part=11": {
+   "model": "jollymod:block/relic/frozen_oak/11",
+   "y": 90
+  },
+  "facing=east,part=12": {
+   "model": "jollymod:block/relic/frozen_oak/12",
+   "y": 90
+  },
+  "facing=east,part=13": {
+   "model": "jollymod:block/relic/frozen_oak/13",
+   "y": 90
+  },
+  "facing=east,part=14": {
+   "model": "jollymod:block/relic/frozen_oak/14",
+   "y": 90
+  },
+  "facing=east,part=15": {
+   "model": "jollymod:block/relic/frozen_oak/15",
+   "y": 90
+  },
+  "facing=east,part=16": {
+   "model": "jollymod:block/relic/frozen_oak/16",
+   "y": 90
+  },
+  "facing=east,part=17": {
+   "model": "jollymod:block/relic/frozen_oak/17",
+   "y": 90
+  },
+  "facing=east,part=18": {
+   "model": "jollymod:block/relic/frozen_oak/18",
+   "y": 90
+  },
+  "facing=east,part=19": {
+   "model": "jollymod:block/relic/frozen_oak/19",
+   "y": 90
+  },
+  "facing=east,part=20": {
+   "model": "jollymod:block/relic/frozen_oak/20",
+   "y": 90
+  },
+  "facing=east,part=21": {
+   "model": "jollymod:block/relic/frozen_oak/21",
+   "y": 90
+  },
+  "facing=east,part=22": {
+   "model": "jollymod:block/relic/frozen_oak/22",
+   "y": 90
+  },
+  "facing=east,part=23": {
+   "model": "jollymod:block/relic/frozen_oak/23",
+   "y": 90
+  },
+  "facing=east,part=24": {
+   "model": "jollymod:block/relic/frozen_oak/24",
+   "y": 90
+  },
+  "facing=east,part=25": {
+   "model": "jollymod:block/relic/frozen_oak/25",
+   "y": 90
+  },
+  "facing=east,part=26": {
+   "model": "jollymod:block/relic/frozen_oak/26",
+   "y": 90
+  },
+  "facing=east,part=27": {
+   "model": "jollymod:block/relic/frozen_oak/27",
+   "y": 90
+  },
+  "facing=east,part=28": {
+   "model": "jollymod:block/relic/frozen_oak/28",
+   "y": 90
+  },
+  "facing=east,part=29": {
+   "model": "jollymod:block/relic/frozen_oak/29",
+   "y": 90
+  },
+  "facing=east,part=30": {
+   "model": "jollymod:block/relic/frozen_oak/30",
+   "y": 90
+  },
+  "facing=east,part=31": {
+   "model": "jollymod:block/relic/frozen_oak/31",
+   "y": 90
+  },
+  "facing=east,part=32": {
+   "model": "jollymod:block/relic/frozen_oak/32",
+   "y": 90
+  },
+  "facing=east,part=33": {
+   "model": "jollymod:block/relic/frozen_oak/33",
+   "y": 90
+  },
+  "facing=east,part=34": {
+   "model": "jollymod:block/relic/frozen_oak/34",
+   "y": 90
+  },
+  "facing=east,part=35": {
+   "model": "jollymod:block/relic/frozen_oak/35",
+   "y": 90
+  },
+  "facing=east,part=36": {
+   "model": "jollymod:block/relic/frozen_oak/36",
+   "y": 90
+  },
+  "facing=east,part=37": {
+   "model": "jollymod:block/relic/frozen_oak/37",
+   "y": 90
+  },
+  "facing=east,part=38": {
+   "model": "jollymod:block/relic/frozen_oak/38",
+   "y": 90
+  },
+  "facing=east,part=39": {
+   "model": "jollymod:block/relic/frozen_oak/39",
+   "y": 90
+  },
+  "facing=east,part=40": {
+   "model": "jollymod:block/relic/frozen_oak/40",
+   "y": 90
+  },
+  "facing=east,part=41": {
+   "model": "jollymod:block/relic/frozen_oak/41",
+   "y": 90
+  },
+  "facing=east,part=42": {
+   "model": "jollymod:block/relic/frozen_oak/42",
+   "y": 90
+  },
+  "facing=east,part=43": {
+   "model": "jollymod:block/relic/frozen_oak/43",
+   "y": 90
+  },
+  "facing=east,part=44": {
+   "model": "jollymod:block/relic/frozen_oak/44",
+   "y": 90
+  },
+  "facing=east,part=45": {
+   "model": "jollymod:block/relic/frozen_oak/45",
+   "y": 90
+  },
+  "facing=east,part=46": {
+   "model": "jollymod:block/relic/frozen_oak/46",
+   "y": 90
+  },
+  "facing=east,part=47": {
+   "model": "jollymod:block/relic/frozen_oak/47",
+   "y": 90
+  },
+  "facing=east,part=48": {
+   "model": "jollymod:block/relic/frozen_oak/48",
+   "y": 90
+  },
+  "facing=east,part=49": {
+   "model": "jollymod:block/relic/frozen_oak/49",
+   "y": 90
+  },
+  "facing=east,part=50": {
+   "model": "jollymod:block/relic/frozen_oak/50",
+   "y": 90
+  },
+  "facing=east,part=51": {
+   "model": "jollymod:block/relic/frozen_oak/51",
+   "y": 90
+  },
+  "facing=east,part=52": {
+   "model": "jollymod:block/relic/frozen_oak/52",
+   "y": 90
+  },
+  "facing=east,part=53": {
+   "model": "jollymod:block/relic/frozen_oak/53",
+   "y": 90
+  },
+  "facing=east,part=54": {
+   "model": "jollymod:block/relic/frozen_oak/54",
+   "y": 90
+  },
+  "facing=east,part=55": {
+   "model": "jollymod:block/relic/frozen_oak/55",
+   "y": 90
+  },
+  "facing=east,part=56": {
+   "model": "jollymod:block/relic/frozen_oak/56",
+   "y": 90
+  },
+  "facing=east,part=57": {
+   "model": "jollymod:block/relic/frozen_oak/57",
+   "y": 90
+  },
+  "facing=east,part=58": {
+   "model": "jollymod:block/relic/frozen_oak/58",
+   "y": 90
+  },
+  "facing=east,part=59": {
+   "model": "jollymod:block/relic/frozen_oak/59",
+   "y": 90
+  },
+  "facing=east,part=60": {
+   "model": "jollymod:block/relic/frozen_oak/60",
+   "y": 90
+  },
+  "facing=east,part=61": {
+   "model": "jollymod:block/relic/frozen_oak/61",
+   "y": 90
+  },
+  "facing=east,part=62": {
+   "model": "jollymod:block/relic/frozen_oak/62",
+   "y": 90
+  },
+  "facing=east,part=63": {
+   "model": "jollymod:block/relic/frozen_oak/63",
+   "y": 90
+  },
+  "facing=east,part=64": {
+   "model": "jollymod:block/relic/frozen_oak/64",
+   "y": 90
+  },
+  "facing=east,part=65": {
+   "model": "jollymod:block/relic/frozen_oak/65",
+   "y": 90
+  },
+  "facing=east,part=66": {
+   "model": "jollymod:block/relic/frozen_oak/66",
+   "y": 90
+  },
+  "facing=east,part=67": {
+   "model": "jollymod:block/relic/frozen_oak/67",
+   "y": 90
+  },
+  "facing=east,part=68": {
+   "model": "jollymod:block/relic/frozen_oak/68",
+   "y": 90
+  },
+  "facing=east,part=69": {
+   "model": "jollymod:block/relic/frozen_oak/69",
+   "y": 90
+  },
+  "facing=east,part=70": {
+   "model": "jollymod:block/relic/frozen_oak/70",
+   "y": 90
+  },
+  "facing=east,part=71": {
+   "model": "jollymod:block/relic/frozen_oak/71",
+   "y": 90
+  },
+  "facing=east,part=72": {
+   "model": "jollymod:block/relic/frozen_oak/72",
+   "y": 90
+  },
+  "facing=east,part=73": {
+   "model": "jollymod:block/relic/frozen_oak/73",
+   "y": 90
+  },
+  "facing=east,part=74": {
+   "model": "jollymod:block/relic/frozen_oak/74",
+   "y": 90
+  },
+  "facing=east,part=75": {
+   "model": "jollymod:block/relic/frozen_oak/75",
+   "y": 90
+  },
+  "facing=east,part=76": {
+   "model": "jollymod:block/relic/frozen_oak/76",
+   "y": 90
+  },
+  "facing=east,part=77": {
+   "model": "jollymod:block/relic/frozen_oak/77",
+   "y": 90
+  },
+  "facing=east,part=78": {
+   "model": "jollymod:block/relic/frozen_oak/78",
+   "y": 90
+  },
+  "facing=east,part=79": {
+   "model": "jollymod:block/relic/frozen_oak/79",
+   "y": 90
+  },
+  "facing=east,part=80": {
+   "model": "jollymod:block/relic/frozen_oak/80",
+   "y": 90
+  },
+  "facing=east,part=81": {
+   "model": "jollymod:block/relic/frozen_oak/81",
+   "y": 90
+  },
+  "facing=east,part=82": {
+   "model": "jollymod:block/relic/frozen_oak/82",
+   "y": 90
+  },
+  "facing=east,part=83": {
+   "model": "jollymod:block/relic/frozen_oak/83",
+   "y": 90
+  },
+  "facing=east,part=84": {
+   "model": "jollymod:block/relic/frozen_oak/84",
+   "y": 90
+  },
+  "facing=east,part=85": {
+   "model": "jollymod:block/relic/frozen_oak/85",
+   "y": 90
+  },
+  "facing=east,part=86": {
+   "model": "jollymod:block/relic/frozen_oak/86",
+   "y": 90
+  },
+  "facing=east,part=87": {
+   "model": "jollymod:block/relic/frozen_oak/87",
+   "y": 90
+  },
+  "facing=east,part=88": {
+   "model": "jollymod:block/relic/frozen_oak/88",
+   "y": 90
+  },
+  "facing=east,part=89": {
+   "model": "jollymod:block/relic/frozen_oak/89",
+   "y": 90
+  },
+  "facing=east,part=90": {
+   "model": "jollymod:block/relic/frozen_oak/90",
+   "y": 90
+  },
+  "facing=east,part=91": {
+   "model": "jollymod:block/relic/frozen_oak/91",
+   "y": 90
+  },
+  "facing=east,part=92": {
+   "model": "jollymod:block/relic/frozen_oak/92",
+   "y": 90
+  },
+  "facing=east,part=93": {
+   "model": "jollymod:block/relic/frozen_oak/93",
+   "y": 90
+  },
+  "facing=east,part=94": {
+   "model": "jollymod:block/relic/frozen_oak/94",
+   "y": 90
+  },
+  "facing=east,part=95": {
+   "model": "jollymod:block/relic/frozen_oak/95",
+   "y": 90
+  },
+  "facing=east,part=96": {
+   "model": "jollymod:block/relic/frozen_oak/96",
+   "y": 90
+  },
+  "facing=east,part=97": {
+   "model": "jollymod:block/relic/frozen_oak/97",
+   "y": 90
+  },
+  "facing=east,part=98": {
+   "model": "jollymod:block/relic/frozen_oak/98",
+   "y": 90
+  },
+  "facing=east,part=99": {
+   "model": "jollymod:block/relic/frozen_oak/99",
+   "y": 90
+  },
+  "facing=east,part=100": {
+   "model": "jollymod:block/relic/frozen_oak/100",
+   "y": 90
+  },
+  "facing=east,part=101": {
+   "model": "jollymod:block/relic/frozen_oak/101",
+   "y": 90
+  },
+  "facing=east,part=102": {
+   "model": "jollymod:block/relic/frozen_oak/102",
+   "y": 90
+  },
+  "facing=east,part=103": {
+   "model": "jollymod:block/relic/frozen_oak/103",
+   "y": 90
+  },
+  "facing=east,part=104": {
+   "model": "jollymod:block/relic/frozen_oak/104",
+   "y": 90
+  },
+  "facing=east,part=105": {
+   "model": "jollymod:block/relic/frozen_oak/105",
+   "y": 90
+  },
+  "facing=east,part=106": {
+   "model": "jollymod:block/relic/frozen_oak/106",
+   "y": 90
+  },
+  "facing=east,part=107": {
+   "model": "jollymod:block/relic/frozen_oak/107",
+   "y": 90
+  },
+  "facing=east,part=108": {
+   "model": "jollymod:block/relic/frozen_oak/108",
+   "y": 90
+  },
+  "facing=east,part=109": {
+   "model": "jollymod:block/relic/frozen_oak/109",
+   "y": 90
+  },
+  "facing=east,part=110": {
+   "model": "jollymod:block/relic/frozen_oak/110",
+   "y": 90
+  },
+  "facing=east,part=111": {
+   "model": "jollymod:block/relic/frozen_oak/111",
+   "y": 90
+  },
+  "facing=east,part=112": {
+   "model": "jollymod:block/relic/frozen_oak/112",
+   "y": 90
+  },
+  "facing=east,part=113": {
+   "model": "jollymod:block/relic/frozen_oak/113",
+   "y": 90
+  },
+  "facing=east,part=114": {
+   "model": "jollymod:block/relic/frozen_oak/114",
+   "y": 90
+  },
+  "facing=east,part=115": {
+   "model": "jollymod:block/relic/frozen_oak/115",
+   "y": 90
+  },
+  "facing=east,part=116": {
+   "model": "jollymod:block/relic/frozen_oak/116",
+   "y": 90
+  },
+  "facing=east,part=117": {
+   "model": "jollymod:block/relic/frozen_oak/117",
+   "y": 90
+  },
+  "facing=east,part=118": {
+   "model": "jollymod:block/relic/frozen_oak/118",
+   "y": 90
+  },
+  "facing=east,part=119": {
+   "model": "jollymod:block/relic/frozen_oak/119",
+   "y": 90
+  },
+  "facing=east,part=120": {
+   "model": "jollymod:block/relic/frozen_oak/120",
+   "y": 90
+  },
+  "facing=east,part=121": {
+   "model": "jollymod:block/relic/frozen_oak/121",
+   "y": 90
+  },
+  "facing=east,part=122": {
+   "model": "jollymod:block/relic/frozen_oak/122",
+   "y": 90
+  },
+  "facing=east,part=123": {
+   "model": "jollymod:block/relic/frozen_oak/123",
+   "y": 90
+  },
+  "facing=east,part=124": {
+   "model": "jollymod:block/relic/frozen_oak/124",
+   "y": 90
+  },
+  "facing=east,part=125": {
+   "model": "jollymod:block/relic/frozen_oak/125",
+   "y": 90
+  },
+  "facing=east,part=126": {
+   "model": "jollymod:block/relic/frozen_oak/126",
+   "y": 90
+  },
+  "facing=east,part=127": {
+   "model": "jollymod:block/relic/frozen_oak/127",
+   "y": 90
+  },
+  "facing=east,part=128": {
+   "model": "jollymod:block/relic/frozen_oak/128",
+   "y": 90
+  },
+  "facing=east,part=129": {
+   "model": "jollymod:block/relic/frozen_oak/129",
+   "y": 90
+  },
+  "facing=east,part=130": {
+   "model": "jollymod:block/relic/frozen_oak/130",
+   "y": 90
+  },
+  "facing=east,part=131": {
+   "model": "jollymod:block/relic/frozen_oak/131",
+   "y": 90
+  },
+  "facing=east,part=132": {
+   "model": "jollymod:block/relic/frozen_oak/132",
+   "y": 90
+  },
+  "facing=east,part=133": {
+   "model": "jollymod:block/relic/frozen_oak/133",
+   "y": 90
+  },
+  "facing=east,part=134": {
+   "model": "jollymod:block/relic/frozen_oak/134",
+   "y": 90
+  },
+  "facing=east,part=135": {
+   "model": "jollymod:block/relic/frozen_oak/135",
+   "y": 90
+  },
+  "facing=east,part=136": {
+   "model": "jollymod:block/relic/frozen_oak/136",
+   "y": 90
+  },
+  "facing=east,part=137": {
+   "model": "jollymod:block/relic/frozen_oak/137",
+   "y": 90
+  },
+  "facing=east,part=138": {
+   "model": "jollymod:block/relic/frozen_oak/138",
+   "y": 90
+  },
+  "facing=east,part=139": {
+   "model": "jollymod:block/relic/frozen_oak/139",
+   "y": 90
+  },
+  "facing=east,part=140": {
+   "model": "jollymod:block/relic/frozen_oak/140",
+   "y": 90
+  },
+  "facing=east,part=141": {
+   "model": "jollymod:block/relic/frozen_oak/141",
+   "y": 90
+  },
+  "facing=east,part=142": {
+   "model": "jollymod:block/relic/frozen_oak/142",
+   "y": 90
+  },
+  "facing=east,part=143": {
+   "model": "jollymod:block/relic/frozen_oak/143",
+   "y": 90
+  },
+  "facing=east,part=144": {
+   "model": "jollymod:block/relic/frozen_oak/144",
+   "y": 90
+  },
+  "facing=east,part=145": {
+   "model": "jollymod:block/relic/frozen_oak/145",
+   "y": 90
+  },
+  "facing=east,part=146": {
+   "model": "jollymod:block/relic/frozen_oak/146",
+   "y": 90
+  },
+  "facing=east,part=147": {
+   "model": "jollymod:block/relic/frozen_oak/147",
+   "y": 90
+  },
+  "facing=east,part=148": {
+   "model": "jollymod:block/relic/frozen_oak/148",
+   "y": 90
+  },
+  "facing=east,part=149": {
+   "model": "jollymod:block/relic/frozen_oak/149",
+   "y": 90
+  },
+  "facing=east,part=150": {
+   "model": "jollymod:block/relic/frozen_oak/150",
+   "y": 90
+  },
+  "facing=east,part=151": {
+   "model": "jollymod:block/relic/frozen_oak/151",
+   "y": 90
+  },
+  "facing=east,part=152": {
+   "model": "jollymod:block/relic/frozen_oak/152",
+   "y": 90
+  },
+  "facing=east,part=153": {
+   "model": "jollymod:block/relic/frozen_oak/153",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "jollymod:block/relic/frozen_oak/0",
+   "y": 180
+  },
+  "facing=south,part=1": {
+   "model": "jollymod:block/relic/frozen_oak/1",
+   "y": 180
+  },
+  "facing=south,part=2": {
+   "model": "jollymod:block/relic/frozen_oak/2",
+   "y": 180
+  },
+  "facing=south,part=3": {
+   "model": "jollymod:block/relic/frozen_oak/3",
+   "y": 180
+  },
+  "facing=south,part=4": {
+   "model": "jollymod:block/relic/frozen_oak/4",
+   "y": 180
+  },
+  "facing=south,part=5": {
+   "model": "jollymod:block/relic/frozen_oak/5",
+   "y": 180
+  },
+  "facing=south,part=6": {
+   "model": "jollymod:block/relic/frozen_oak/6",
+   "y": 180
+  },
+  "facing=south,part=7": {
+   "model": "jollymod:block/relic/frozen_oak/7",
+   "y": 180
+  },
+  "facing=south,part=8": {
+   "model": "jollymod:block/relic/frozen_oak/8",
+   "y": 180
+  },
+  "facing=south,part=9": {
+   "model": "jollymod:block/relic/frozen_oak/9",
+   "y": 180
+  },
+  "facing=south,part=10": {
+   "model": "jollymod:block/relic/frozen_oak/10",
+   "y": 180
+  },
+  "facing=south,part=11": {
+   "model": "jollymod:block/relic/frozen_oak/11",
+   "y": 180
+  },
+  "facing=south,part=12": {
+   "model": "jollymod:block/relic/frozen_oak/12",
+   "y": 180
+  },
+  "facing=south,part=13": {
+   "model": "jollymod:block/relic/frozen_oak/13",
+   "y": 180
+  },
+  "facing=south,part=14": {
+   "model": "jollymod:block/relic/frozen_oak/14",
+   "y": 180
+  },
+  "facing=south,part=15": {
+   "model": "jollymod:block/relic/frozen_oak/15",
+   "y": 180
+  },
+  "facing=south,part=16": {
+   "model": "jollymod:block/relic/frozen_oak/16",
+   "y": 180
+  },
+  "facing=south,part=17": {
+   "model": "jollymod:block/relic/frozen_oak/17",
+   "y": 180
+  },
+  "facing=south,part=18": {
+   "model": "jollymod:block/relic/frozen_oak/18",
+   "y": 180
+  },
+  "facing=south,part=19": {
+   "model": "jollymod:block/relic/frozen_oak/19",
+   "y": 180
+  },
+  "facing=south,part=20": {
+   "model": "jollymod:block/relic/frozen_oak/20",
+   "y": 180
+  },
+  "facing=south,part=21": {
+   "model": "jollymod:block/relic/frozen_oak/21",
+   "y": 180
+  },
+  "facing=south,part=22": {
+   "model": "jollymod:block/relic/frozen_oak/22",
+   "y": 180
+  },
+  "facing=south,part=23": {
+   "model": "jollymod:block/relic/frozen_oak/23",
+   "y": 180
+  },
+  "facing=south,part=24": {
+   "model": "jollymod:block/relic/frozen_oak/24",
+   "y": 180
+  },
+  "facing=south,part=25": {
+   "model": "jollymod:block/relic/frozen_oak/25",
+   "y": 180
+  },
+  "facing=south,part=26": {
+   "model": "jollymod:block/relic/frozen_oak/26",
+   "y": 180
+  },
+  "facing=south,part=27": {
+   "model": "jollymod:block/relic/frozen_oak/27",
+   "y": 180
+  },
+  "facing=south,part=28": {
+   "model": "jollymod:block/relic/frozen_oak/28",
+   "y": 180
+  },
+  "facing=south,part=29": {
+   "model": "jollymod:block/relic/frozen_oak/29",
+   "y": 180
+  },
+  "facing=south,part=30": {
+   "model": "jollymod:block/relic/frozen_oak/30",
+   "y": 180
+  },
+  "facing=south,part=31": {
+   "model": "jollymod:block/relic/frozen_oak/31",
+   "y": 180
+  },
+  "facing=south,part=32": {
+   "model": "jollymod:block/relic/frozen_oak/32",
+   "y": 180
+  },
+  "facing=south,part=33": {
+   "model": "jollymod:block/relic/frozen_oak/33",
+   "y": 180
+  },
+  "facing=south,part=34": {
+   "model": "jollymod:block/relic/frozen_oak/34",
+   "y": 180
+  },
+  "facing=south,part=35": {
+   "model": "jollymod:block/relic/frozen_oak/35",
+   "y": 180
+  },
+  "facing=south,part=36": {
+   "model": "jollymod:block/relic/frozen_oak/36",
+   "y": 180
+  },
+  "facing=south,part=37": {
+   "model": "jollymod:block/relic/frozen_oak/37",
+   "y": 180
+  },
+  "facing=south,part=38": {
+   "model": "jollymod:block/relic/frozen_oak/38",
+   "y": 180
+  },
+  "facing=south,part=39": {
+   "model": "jollymod:block/relic/frozen_oak/39",
+   "y": 180
+  },
+  "facing=south,part=40": {
+   "model": "jollymod:block/relic/frozen_oak/40",
+   "y": 180
+  },
+  "facing=south,part=41": {
+   "model": "jollymod:block/relic/frozen_oak/41",
+   "y": 180
+  },
+  "facing=south,part=42": {
+   "model": "jollymod:block/relic/frozen_oak/42",
+   "y": 180
+  },
+  "facing=south,part=43": {
+   "model": "jollymod:block/relic/frozen_oak/43",
+   "y": 180
+  },
+  "facing=south,part=44": {
+   "model": "jollymod:block/relic/frozen_oak/44",
+   "y": 180
+  },
+  "facing=south,part=45": {
+   "model": "jollymod:block/relic/frozen_oak/45",
+   "y": 180
+  },
+  "facing=south,part=46": {
+   "model": "jollymod:block/relic/frozen_oak/46",
+   "y": 180
+  },
+  "facing=south,part=47": {
+   "model": "jollymod:block/relic/frozen_oak/47",
+   "y": 180
+  },
+  "facing=south,part=48": {
+   "model": "jollymod:block/relic/frozen_oak/48",
+   "y": 180
+  },
+  "facing=south,part=49": {
+   "model": "jollymod:block/relic/frozen_oak/49",
+   "y": 180
+  },
+  "facing=south,part=50": {
+   "model": "jollymod:block/relic/frozen_oak/50",
+   "y": 180
+  },
+  "facing=south,part=51": {
+   "model": "jollymod:block/relic/frozen_oak/51",
+   "y": 180
+  },
+  "facing=south,part=52": {
+   "model": "jollymod:block/relic/frozen_oak/52",
+   "y": 180
+  },
+  "facing=south,part=53": {
+   "model": "jollymod:block/relic/frozen_oak/53",
+   "y": 180
+  },
+  "facing=south,part=54": {
+   "model": "jollymod:block/relic/frozen_oak/54",
+   "y": 180
+  },
+  "facing=south,part=55": {
+   "model": "jollymod:block/relic/frozen_oak/55",
+   "y": 180
+  },
+  "facing=south,part=56": {
+   "model": "jollymod:block/relic/frozen_oak/56",
+   "y": 180
+  },
+  "facing=south,part=57": {
+   "model": "jollymod:block/relic/frozen_oak/57",
+   "y": 180
+  },
+  "facing=south,part=58": {
+   "model": "jollymod:block/relic/frozen_oak/58",
+   "y": 180
+  },
+  "facing=south,part=59": {
+   "model": "jollymod:block/relic/frozen_oak/59",
+   "y": 180
+  },
+  "facing=south,part=60": {
+   "model": "jollymod:block/relic/frozen_oak/60",
+   "y": 180
+  },
+  "facing=south,part=61": {
+   "model": "jollymod:block/relic/frozen_oak/61",
+   "y": 180
+  },
+  "facing=south,part=62": {
+   "model": "jollymod:block/relic/frozen_oak/62",
+   "y": 180
+  },
+  "facing=south,part=63": {
+   "model": "jollymod:block/relic/frozen_oak/63",
+   "y": 180
+  },
+  "facing=south,part=64": {
+   "model": "jollymod:block/relic/frozen_oak/64",
+   "y": 180
+  },
+  "facing=south,part=65": {
+   "model": "jollymod:block/relic/frozen_oak/65",
+   "y": 180
+  },
+  "facing=south,part=66": {
+   "model": "jollymod:block/relic/frozen_oak/66",
+   "y": 180
+  },
+  "facing=south,part=67": {
+   "model": "jollymod:block/relic/frozen_oak/67",
+   "y": 180
+  },
+  "facing=south,part=68": {
+   "model": "jollymod:block/relic/frozen_oak/68",
+   "y": 180
+  },
+  "facing=south,part=69": {
+   "model": "jollymod:block/relic/frozen_oak/69",
+   "y": 180
+  },
+  "facing=south,part=70": {
+   "model": "jollymod:block/relic/frozen_oak/70",
+   "y": 180
+  },
+  "facing=south,part=71": {
+   "model": "jollymod:block/relic/frozen_oak/71",
+   "y": 180
+  },
+  "facing=south,part=72": {
+   "model": "jollymod:block/relic/frozen_oak/72",
+   "y": 180
+  },
+  "facing=south,part=73": {
+   "model": "jollymod:block/relic/frozen_oak/73",
+   "y": 180
+  },
+  "facing=south,part=74": {
+   "model": "jollymod:block/relic/frozen_oak/74",
+   "y": 180
+  },
+  "facing=south,part=75": {
+   "model": "jollymod:block/relic/frozen_oak/75",
+   "y": 180
+  },
+  "facing=south,part=76": {
+   "model": "jollymod:block/relic/frozen_oak/76",
+   "y": 180
+  },
+  "facing=south,part=77": {
+   "model": "jollymod:block/relic/frozen_oak/77",
+   "y": 180
+  },
+  "facing=south,part=78": {
+   "model": "jollymod:block/relic/frozen_oak/78",
+   "y": 180
+  },
+  "facing=south,part=79": {
+   "model": "jollymod:block/relic/frozen_oak/79",
+   "y": 180
+  },
+  "facing=south,part=80": {
+   "model": "jollymod:block/relic/frozen_oak/80",
+   "y": 180
+  },
+  "facing=south,part=81": {
+   "model": "jollymod:block/relic/frozen_oak/81",
+   "y": 180
+  },
+  "facing=south,part=82": {
+   "model": "jollymod:block/relic/frozen_oak/82",
+   "y": 180
+  },
+  "facing=south,part=83": {
+   "model": "jollymod:block/relic/frozen_oak/83",
+   "y": 180
+  },
+  "facing=south,part=84": {
+   "model": "jollymod:block/relic/frozen_oak/84",
+   "y": 180
+  },
+  "facing=south,part=85": {
+   "model": "jollymod:block/relic/frozen_oak/85",
+   "y": 180
+  },
+  "facing=south,part=86": {
+   "model": "jollymod:block/relic/frozen_oak/86",
+   "y": 180
+  },
+  "facing=south,part=87": {
+   "model": "jollymod:block/relic/frozen_oak/87",
+   "y": 180
+  },
+  "facing=south,part=88": {
+   "model": "jollymod:block/relic/frozen_oak/88",
+   "y": 180
+  },
+  "facing=south,part=89": {
+   "model": "jollymod:block/relic/frozen_oak/89",
+   "y": 180
+  },
+  "facing=south,part=90": {
+   "model": "jollymod:block/relic/frozen_oak/90",
+   "y": 180
+  },
+  "facing=south,part=91": {
+   "model": "jollymod:block/relic/frozen_oak/91",
+   "y": 180
+  },
+  "facing=south,part=92": {
+   "model": "jollymod:block/relic/frozen_oak/92",
+   "y": 180
+  },
+  "facing=south,part=93": {
+   "model": "jollymod:block/relic/frozen_oak/93",
+   "y": 180
+  },
+  "facing=south,part=94": {
+   "model": "jollymod:block/relic/frozen_oak/94",
+   "y": 180
+  },
+  "facing=south,part=95": {
+   "model": "jollymod:block/relic/frozen_oak/95",
+   "y": 180
+  },
+  "facing=south,part=96": {
+   "model": "jollymod:block/relic/frozen_oak/96",
+   "y": 180
+  },
+  "facing=south,part=97": {
+   "model": "jollymod:block/relic/frozen_oak/97",
+   "y": 180
+  },
+  "facing=south,part=98": {
+   "model": "jollymod:block/relic/frozen_oak/98",
+   "y": 180
+  },
+  "facing=south,part=99": {
+   "model": "jollymod:block/relic/frozen_oak/99",
+   "y": 180
+  },
+  "facing=south,part=100": {
+   "model": "jollymod:block/relic/frozen_oak/100",
+   "y": 180
+  },
+  "facing=south,part=101": {
+   "model": "jollymod:block/relic/frozen_oak/101",
+   "y": 180
+  },
+  "facing=south,part=102": {
+   "model": "jollymod:block/relic/frozen_oak/102",
+   "y": 180
+  },
+  "facing=south,part=103": {
+   "model": "jollymod:block/relic/frozen_oak/103",
+   "y": 180
+  },
+  "facing=south,part=104": {
+   "model": "jollymod:block/relic/frozen_oak/104",
+   "y": 180
+  },
+  "facing=south,part=105": {
+   "model": "jollymod:block/relic/frozen_oak/105",
+   "y": 180
+  },
+  "facing=south,part=106": {
+   "model": "jollymod:block/relic/frozen_oak/106",
+   "y": 180
+  },
+  "facing=south,part=107": {
+   "model": "jollymod:block/relic/frozen_oak/107",
+   "y": 180
+  },
+  "facing=south,part=108": {
+   "model": "jollymod:block/relic/frozen_oak/108",
+   "y": 180
+  },
+  "facing=south,part=109": {
+   "model": "jollymod:block/relic/frozen_oak/109",
+   "y": 180
+  },
+  "facing=south,part=110": {
+   "model": "jollymod:block/relic/frozen_oak/110",
+   "y": 180
+  },
+  "facing=south,part=111": {
+   "model": "jollymod:block/relic/frozen_oak/111",
+   "y": 180
+  },
+  "facing=south,part=112": {
+   "model": "jollymod:block/relic/frozen_oak/112",
+   "y": 180
+  },
+  "facing=south,part=113": {
+   "model": "jollymod:block/relic/frozen_oak/113",
+   "y": 180
+  },
+  "facing=south,part=114": {
+   "model": "jollymod:block/relic/frozen_oak/114",
+   "y": 180
+  },
+  "facing=south,part=115": {
+   "model": "jollymod:block/relic/frozen_oak/115",
+   "y": 180
+  },
+  "facing=south,part=116": {
+   "model": "jollymod:block/relic/frozen_oak/116",
+   "y": 180
+  },
+  "facing=south,part=117": {
+   "model": "jollymod:block/relic/frozen_oak/117",
+   "y": 180
+  },
+  "facing=south,part=118": {
+   "model": "jollymod:block/relic/frozen_oak/118",
+   "y": 180
+  },
+  "facing=south,part=119": {
+   "model": "jollymod:block/relic/frozen_oak/119",
+   "y": 180
+  },
+  "facing=south,part=120": {
+   "model": "jollymod:block/relic/frozen_oak/120",
+   "y": 180
+  },
+  "facing=south,part=121": {
+   "model": "jollymod:block/relic/frozen_oak/121",
+   "y": 180
+  },
+  "facing=south,part=122": {
+   "model": "jollymod:block/relic/frozen_oak/122",
+   "y": 180
+  },
+  "facing=south,part=123": {
+   "model": "jollymod:block/relic/frozen_oak/123",
+   "y": 180
+  },
+  "facing=south,part=124": {
+   "model": "jollymod:block/relic/frozen_oak/124",
+   "y": 180
+  },
+  "facing=south,part=125": {
+   "model": "jollymod:block/relic/frozen_oak/125",
+   "y": 180
+  },
+  "facing=south,part=126": {
+   "model": "jollymod:block/relic/frozen_oak/126",
+   "y": 180
+  },
+  "facing=south,part=127": {
+   "model": "jollymod:block/relic/frozen_oak/127",
+   "y": 180
+  },
+  "facing=south,part=128": {
+   "model": "jollymod:block/relic/frozen_oak/128",
+   "y": 180
+  },
+  "facing=south,part=129": {
+   "model": "jollymod:block/relic/frozen_oak/129",
+   "y": 180
+  },
+  "facing=south,part=130": {
+   "model": "jollymod:block/relic/frozen_oak/130",
+   "y": 180
+  },
+  "facing=south,part=131": {
+   "model": "jollymod:block/relic/frozen_oak/131",
+   "y": 180
+  },
+  "facing=south,part=132": {
+   "model": "jollymod:block/relic/frozen_oak/132",
+   "y": 180
+  },
+  "facing=south,part=133": {
+   "model": "jollymod:block/relic/frozen_oak/133",
+   "y": 180
+  },
+  "facing=south,part=134": {
+   "model": "jollymod:block/relic/frozen_oak/134",
+   "y": 180
+  },
+  "facing=south,part=135": {
+   "model": "jollymod:block/relic/frozen_oak/135",
+   "y": 180
+  },
+  "facing=south,part=136": {
+   "model": "jollymod:block/relic/frozen_oak/136",
+   "y": 180
+  },
+  "facing=south,part=137": {
+   "model": "jollymod:block/relic/frozen_oak/137",
+   "y": 180
+  },
+  "facing=south,part=138": {
+   "model": "jollymod:block/relic/frozen_oak/138",
+   "y": 180
+  },
+  "facing=south,part=139": {
+   "model": "jollymod:block/relic/frozen_oak/139",
+   "y": 180
+  },
+  "facing=south,part=140": {
+   "model": "jollymod:block/relic/frozen_oak/140",
+   "y": 180
+  },
+  "facing=south,part=141": {
+   "model": "jollymod:block/relic/frozen_oak/141",
+   "y": 180
+  },
+  "facing=south,part=142": {
+   "model": "jollymod:block/relic/frozen_oak/142",
+   "y": 180
+  },
+  "facing=south,part=143": {
+   "model": "jollymod:block/relic/frozen_oak/143",
+   "y": 180
+  },
+  "facing=south,part=144": {
+   "model": "jollymod:block/relic/frozen_oak/144",
+   "y": 180
+  },
+  "facing=south,part=145": {
+   "model": "jollymod:block/relic/frozen_oak/145",
+   "y": 180
+  },
+  "facing=south,part=146": {
+   "model": "jollymod:block/relic/frozen_oak/146",
+   "y": 180
+  },
+  "facing=south,part=147": {
+   "model": "jollymod:block/relic/frozen_oak/147",
+   "y": 180
+  },
+  "facing=south,part=148": {
+   "model": "jollymod:block/relic/frozen_oak/148",
+   "y": 180
+  },
+  "facing=south,part=149": {
+   "model": "jollymod:block/relic/frozen_oak/149",
+   "y": 180
+  },
+  "facing=south,part=150": {
+   "model": "jollymod:block/relic/frozen_oak/150",
+   "y": 180
+  },
+  "facing=south,part=151": {
+   "model": "jollymod:block/relic/frozen_oak/151",
+   "y": 180
+  },
+  "facing=south,part=152": {
+   "model": "jollymod:block/relic/frozen_oak/152",
+   "y": 180
+  },
+  "facing=south,part=153": {
+   "model": "jollymod:block/relic/frozen_oak/153",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "jollymod:block/relic/frozen_oak/0",
+   "y": 270
+  },
+  "facing=west,part=1": {
+   "model": "jollymod:block/relic/frozen_oak/1",
+   "y": 270
+  },
+  "facing=west,part=2": {
+   "model": "jollymod:block/relic/frozen_oak/2",
+   "y": 270
+  },
+  "facing=west,part=3": {
+   "model": "jollymod:block/relic/frozen_oak/3",
+   "y": 270
+  },
+  "facing=west,part=4": {
+   "model": "jollymod:block/relic/frozen_oak/4",
+   "y": 270
+  },
+  "facing=west,part=5": {
+   "model": "jollymod:block/relic/frozen_oak/5",
+   "y": 270
+  },
+  "facing=west,part=6": {
+   "model": "jollymod:block/relic/frozen_oak/6",
+   "y": 270
+  },
+  "facing=west,part=7": {
+   "model": "jollymod:block/relic/frozen_oak/7",
+   "y": 270
+  },
+  "facing=west,part=8": {
+   "model": "jollymod:block/relic/frozen_oak/8",
+   "y": 270
+  },
+  "facing=west,part=9": {
+   "model": "jollymod:block/relic/frozen_oak/9",
+   "y": 270
+  },
+  "facing=west,part=10": {
+   "model": "jollymod:block/relic/frozen_oak/10",
+   "y": 270
+  },
+  "facing=west,part=11": {
+   "model": "jollymod:block/relic/frozen_oak/11",
+   "y": 270
+  },
+  "facing=west,part=12": {
+   "model": "jollymod:block/relic/frozen_oak/12",
+   "y": 270
+  },
+  "facing=west,part=13": {
+   "model": "jollymod:block/relic/frozen_oak/13",
+   "y": 270
+  },
+  "facing=west,part=14": {
+   "model": "jollymod:block/relic/frozen_oak/14",
+   "y": 270
+  },
+  "facing=west,part=15": {
+   "model": "jollymod:block/relic/frozen_oak/15",
+   "y": 270
+  },
+  "facing=west,part=16": {
+   "model": "jollymod:block/relic/frozen_oak/16",
+   "y": 270
+  },
+  "facing=west,part=17": {
+   "model": "jollymod:block/relic/frozen_oak/17",
+   "y": 270
+  },
+  "facing=west,part=18": {
+   "model": "jollymod:block/relic/frozen_oak/18",
+   "y": 270
+  },
+  "facing=west,part=19": {
+   "model": "jollymod:block/relic/frozen_oak/19",
+   "y": 270
+  },
+  "facing=west,part=20": {
+   "model": "jollymod:block/relic/frozen_oak/20",
+   "y": 270
+  },
+  "facing=west,part=21": {
+   "model": "jollymod:block/relic/frozen_oak/21",
+   "y": 270
+  },
+  "facing=west,part=22": {
+   "model": "jollymod:block/relic/frozen_oak/22",
+   "y": 270
+  },
+  "facing=west,part=23": {
+   "model": "jollymod:block/relic/frozen_oak/23",
+   "y": 270
+  },
+  "facing=west,part=24": {
+   "model": "jollymod:block/relic/frozen_oak/24",
+   "y": 270
+  },
+  "facing=west,part=25": {
+   "model": "jollymod:block/relic/frozen_oak/25",
+   "y": 270
+  },
+  "facing=west,part=26": {
+   "model": "jollymod:block/relic/frozen_oak/26",
+   "y": 270
+  },
+  "facing=west,part=27": {
+   "model": "jollymod:block/relic/frozen_oak/27",
+   "y": 270
+  },
+  "facing=west,part=28": {
+   "model": "jollymod:block/relic/frozen_oak/28",
+   "y": 270
+  },
+  "facing=west,part=29": {
+   "model": "jollymod:block/relic/frozen_oak/29",
+   "y": 270
+  },
+  "facing=west,part=30": {
+   "model": "jollymod:block/relic/frozen_oak/30",
+   "y": 270
+  },
+  "facing=west,part=31": {
+   "model": "jollymod:block/relic/frozen_oak/31",
+   "y": 270
+  },
+  "facing=west,part=32": {
+   "model": "jollymod:block/relic/frozen_oak/32",
+   "y": 270
+  },
+  "facing=west,part=33": {
+   "model": "jollymod:block/relic/frozen_oak/33",
+   "y": 270
+  },
+  "facing=west,part=34": {
+   "model": "jollymod:block/relic/frozen_oak/34",
+   "y": 270
+  },
+  "facing=west,part=35": {
+   "model": "jollymod:block/relic/frozen_oak/35",
+   "y": 270
+  },
+  "facing=west,part=36": {
+   "model": "jollymod:block/relic/frozen_oak/36",
+   "y": 270
+  },
+  "facing=west,part=37": {
+   "model": "jollymod:block/relic/frozen_oak/37",
+   "y": 270
+  },
+  "facing=west,part=38": {
+   "model": "jollymod:block/relic/frozen_oak/38",
+   "y": 270
+  },
+  "facing=west,part=39": {
+   "model": "jollymod:block/relic/frozen_oak/39",
+   "y": 270
+  },
+  "facing=west,part=40": {
+   "model": "jollymod:block/relic/frozen_oak/40",
+   "y": 270
+  },
+  "facing=west,part=41": {
+   "model": "jollymod:block/relic/frozen_oak/41",
+   "y": 270
+  },
+  "facing=west,part=42": {
+   "model": "jollymod:block/relic/frozen_oak/42",
+   "y": 270
+  },
+  "facing=west,part=43": {
+   "model": "jollymod:block/relic/frozen_oak/43",
+   "y": 270
+  },
+  "facing=west,part=44": {
+   "model": "jollymod:block/relic/frozen_oak/44",
+   "y": 270
+  },
+  "facing=west,part=45": {
+   "model": "jollymod:block/relic/frozen_oak/45",
+   "y": 270
+  },
+  "facing=west,part=46": {
+   "model": "jollymod:block/relic/frozen_oak/46",
+   "y": 270
+  },
+  "facing=west,part=47": {
+   "model": "jollymod:block/relic/frozen_oak/47",
+   "y": 270
+  },
+  "facing=west,part=48": {
+   "model": "jollymod:block/relic/frozen_oak/48",
+   "y": 270
+  },
+  "facing=west,part=49": {
+   "model": "jollymod:block/relic/frozen_oak/49",
+   "y": 270
+  },
+  "facing=west,part=50": {
+   "model": "jollymod:block/relic/frozen_oak/50",
+   "y": 270
+  },
+  "facing=west,part=51": {
+   "model": "jollymod:block/relic/frozen_oak/51",
+   "y": 270
+  },
+  "facing=west,part=52": {
+   "model": "jollymod:block/relic/frozen_oak/52",
+   "y": 270
+  },
+  "facing=west,part=53": {
+   "model": "jollymod:block/relic/frozen_oak/53",
+   "y": 270
+  },
+  "facing=west,part=54": {
+   "model": "jollymod:block/relic/frozen_oak/54",
+   "y": 270
+  },
+  "facing=west,part=55": {
+   "model": "jollymod:block/relic/frozen_oak/55",
+   "y": 270
+  },
+  "facing=west,part=56": {
+   "model": "jollymod:block/relic/frozen_oak/56",
+   "y": 270
+  },
+  "facing=west,part=57": {
+   "model": "jollymod:block/relic/frozen_oak/57",
+   "y": 270
+  },
+  "facing=west,part=58": {
+   "model": "jollymod:block/relic/frozen_oak/58",
+   "y": 270
+  },
+  "facing=west,part=59": {
+   "model": "jollymod:block/relic/frozen_oak/59",
+   "y": 270
+  },
+  "facing=west,part=60": {
+   "model": "jollymod:block/relic/frozen_oak/60",
+   "y": 270
+  },
+  "facing=west,part=61": {
+   "model": "jollymod:block/relic/frozen_oak/61",
+   "y": 270
+  },
+  "facing=west,part=62": {
+   "model": "jollymod:block/relic/frozen_oak/62",
+   "y": 270
+  },
+  "facing=west,part=63": {
+   "model": "jollymod:block/relic/frozen_oak/63",
+   "y": 270
+  },
+  "facing=west,part=64": {
+   "model": "jollymod:block/relic/frozen_oak/64",
+   "y": 270
+  },
+  "facing=west,part=65": {
+   "model": "jollymod:block/relic/frozen_oak/65",
+   "y": 270
+  },
+  "facing=west,part=66": {
+   "model": "jollymod:block/relic/frozen_oak/66",
+   "y": 270
+  },
+  "facing=west,part=67": {
+   "model": "jollymod:block/relic/frozen_oak/67",
+   "y": 270
+  },
+  "facing=west,part=68": {
+   "model": "jollymod:block/relic/frozen_oak/68",
+   "y": 270
+  },
+  "facing=west,part=69": {
+   "model": "jollymod:block/relic/frozen_oak/69",
+   "y": 270
+  },
+  "facing=west,part=70": {
+   "model": "jollymod:block/relic/frozen_oak/70",
+   "y": 270
+  },
+  "facing=west,part=71": {
+   "model": "jollymod:block/relic/frozen_oak/71",
+   "y": 270
+  },
+  "facing=west,part=72": {
+   "model": "jollymod:block/relic/frozen_oak/72",
+   "y": 270
+  },
+  "facing=west,part=73": {
+   "model": "jollymod:block/relic/frozen_oak/73",
+   "y": 270
+  },
+  "facing=west,part=74": {
+   "model": "jollymod:block/relic/frozen_oak/74",
+   "y": 270
+  },
+  "facing=west,part=75": {
+   "model": "jollymod:block/relic/frozen_oak/75",
+   "y": 270
+  },
+  "facing=west,part=76": {
+   "model": "jollymod:block/relic/frozen_oak/76",
+   "y": 270
+  },
+  "facing=west,part=77": {
+   "model": "jollymod:block/relic/frozen_oak/77",
+   "y": 270
+  },
+  "facing=west,part=78": {
+   "model": "jollymod:block/relic/frozen_oak/78",
+   "y": 270
+  },
+  "facing=west,part=79": {
+   "model": "jollymod:block/relic/frozen_oak/79",
+   "y": 270
+  },
+  "facing=west,part=80": {
+   "model": "jollymod:block/relic/frozen_oak/80",
+   "y": 270
+  },
+  "facing=west,part=81": {
+   "model": "jollymod:block/relic/frozen_oak/81",
+   "y": 270
+  },
+  "facing=west,part=82": {
+   "model": "jollymod:block/relic/frozen_oak/82",
+   "y": 270
+  },
+  "facing=west,part=83": {
+   "model": "jollymod:block/relic/frozen_oak/83",
+   "y": 270
+  },
+  "facing=west,part=84": {
+   "model": "jollymod:block/relic/frozen_oak/84",
+   "y": 270
+  },
+  "facing=west,part=85": {
+   "model": "jollymod:block/relic/frozen_oak/85",
+   "y": 270
+  },
+  "facing=west,part=86": {
+   "model": "jollymod:block/relic/frozen_oak/86",
+   "y": 270
+  },
+  "facing=west,part=87": {
+   "model": "jollymod:block/relic/frozen_oak/87",
+   "y": 270
+  },
+  "facing=west,part=88": {
+   "model": "jollymod:block/relic/frozen_oak/88",
+   "y": 270
+  },
+  "facing=west,part=89": {
+   "model": "jollymod:block/relic/frozen_oak/89",
+   "y": 270
+  },
+  "facing=west,part=90": {
+   "model": "jollymod:block/relic/frozen_oak/90",
+   "y": 270
+  },
+  "facing=west,part=91": {
+   "model": "jollymod:block/relic/frozen_oak/91",
+   "y": 270
+  },
+  "facing=west,part=92": {
+   "model": "jollymod:block/relic/frozen_oak/92",
+   "y": 270
+  },
+  "facing=west,part=93": {
+   "model": "jollymod:block/relic/frozen_oak/93",
+   "y": 270
+  },
+  "facing=west,part=94": {
+   "model": "jollymod:block/relic/frozen_oak/94",
+   "y": 270
+  },
+  "facing=west,part=95": {
+   "model": "jollymod:block/relic/frozen_oak/95",
+   "y": 270
+  },
+  "facing=west,part=96": {
+   "model": "jollymod:block/relic/frozen_oak/96",
+   "y": 270
+  },
+  "facing=west,part=97": {
+   "model": "jollymod:block/relic/frozen_oak/97",
+   "y": 270
+  },
+  "facing=west,part=98": {
+   "model": "jollymod:block/relic/frozen_oak/98",
+   "y": 270
+  },
+  "facing=west,part=99": {
+   "model": "jollymod:block/relic/frozen_oak/99",
+   "y": 270
+  },
+  "facing=west,part=100": {
+   "model": "jollymod:block/relic/frozen_oak/100",
+   "y": 270
+  },
+  "facing=west,part=101": {
+   "model": "jollymod:block/relic/frozen_oak/101",
+   "y": 270
+  },
+  "facing=west,part=102": {
+   "model": "jollymod:block/relic/frozen_oak/102",
+   "y": 270
+  },
+  "facing=west,part=103": {
+   "model": "jollymod:block/relic/frozen_oak/103",
+   "y": 270
+  },
+  "facing=west,part=104": {
+   "model": "jollymod:block/relic/frozen_oak/104",
+   "y": 270
+  },
+  "facing=west,part=105": {
+   "model": "jollymod:block/relic/frozen_oak/105",
+   "y": 270
+  },
+  "facing=west,part=106": {
+   "model": "jollymod:block/relic/frozen_oak/106",
+   "y": 270
+  },
+  "facing=west,part=107": {
+   "model": "jollymod:block/relic/frozen_oak/107",
+   "y": 270
+  },
+  "facing=west,part=108": {
+   "model": "jollymod:block/relic/frozen_oak/108",
+   "y": 270
+  },
+  "facing=west,part=109": {
+   "model": "jollymod:block/relic/frozen_oak/109",
+   "y": 270
+  },
+  "facing=west,part=110": {
+   "model": "jollymod:block/relic/frozen_oak/110",
+   "y": 270
+  },
+  "facing=west,part=111": {
+   "model": "jollymod:block/relic/frozen_oak/111",
+   "y": 270
+  },
+  "facing=west,part=112": {
+   "model": "jollymod:block/relic/frozen_oak/112",
+   "y": 270
+  },
+  "facing=west,part=113": {
+   "model": "jollymod:block/relic/frozen_oak/113",
+   "y": 270
+  },
+  "facing=west,part=114": {
+   "model": "jollymod:block/relic/frozen_oak/114",
+   "y": 270
+  },
+  "facing=west,part=115": {
+   "model": "jollymod:block/relic/frozen_oak/115",
+   "y": 270
+  },
+  "facing=west,part=116": {
+   "model": "jollymod:block/relic/frozen_oak/116",
+   "y": 270
+  },
+  "facing=west,part=117": {
+   "model": "jollymod:block/relic/frozen_oak/117",
+   "y": 270
+  },
+  "facing=west,part=118": {
+   "model": "jollymod:block/relic/frozen_oak/118",
+   "y": 270
+  },
+  "facing=west,part=119": {
+   "model": "jollymod:block/relic/frozen_oak/119",
+   "y": 270
+  },
+  "facing=west,part=120": {
+   "model": "jollymod:block/relic/frozen_oak/120",
+   "y": 270
+  },
+  "facing=west,part=121": {
+   "model": "jollymod:block/relic/frozen_oak/121",
+   "y": 270
+  },
+  "facing=west,part=122": {
+   "model": "jollymod:block/relic/frozen_oak/122",
+   "y": 270
+  },
+  "facing=west,part=123": {
+   "model": "jollymod:block/relic/frozen_oak/123",
+   "y": 270
+  },
+  "facing=west,part=124": {
+   "model": "jollymod:block/relic/frozen_oak/124",
+   "y": 270
+  },
+  "facing=west,part=125": {
+   "model": "jollymod:block/relic/frozen_oak/125",
+   "y": 270
+  },
+  "facing=west,part=126": {
+   "model": "jollymod:block/relic/frozen_oak/126",
+   "y": 270
+  },
+  "facing=west,part=127": {
+   "model": "jollymod:block/relic/frozen_oak/127",
+   "y": 270
+  },
+  "facing=west,part=128": {
+   "model": "jollymod:block/relic/frozen_oak/128",
+   "y": 270
+  },
+  "facing=west,part=129": {
+   "model": "jollymod:block/relic/frozen_oak/129",
+   "y": 270
+  },
+  "facing=west,part=130": {
+   "model": "jollymod:block/relic/frozen_oak/130",
+   "y": 270
+  },
+  "facing=west,part=131": {
+   "model": "jollymod:block/relic/frozen_oak/131",
+   "y": 270
+  },
+  "facing=west,part=132": {
+   "model": "jollymod:block/relic/frozen_oak/132",
+   "y": 270
+  },
+  "facing=west,part=133": {
+   "model": "jollymod:block/relic/frozen_oak/133",
+   "y": 270
+  },
+  "facing=west,part=134": {
+   "model": "jollymod:block/relic/frozen_oak/134",
+   "y": 270
+  },
+  "facing=west,part=135": {
+   "model": "jollymod:block/relic/frozen_oak/135",
+   "y": 270
+  },
+  "facing=west,part=136": {
+   "model": "jollymod:block/relic/frozen_oak/136",
+   "y": 270
+  },
+  "facing=west,part=137": {
+   "model": "jollymod:block/relic/frozen_oak/137",
+   "y": 270
+  },
+  "facing=west,part=138": {
+   "model": "jollymod:block/relic/frozen_oak/138",
+   "y": 270
+  },
+  "facing=west,part=139": {
+   "model": "jollymod:block/relic/frozen_oak/139",
+   "y": 270
+  },
+  "facing=west,part=140": {
+   "model": "jollymod:block/relic/frozen_oak/140",
+   "y": 270
+  },
+  "facing=west,part=141": {
+   "model": "jollymod:block/relic/frozen_oak/141",
+   "y": 270
+  },
+  "facing=west,part=142": {
+   "model": "jollymod:block/relic/frozen_oak/142",
+   "y": 270
+  },
+  "facing=west,part=143": {
+   "model": "jollymod:block/relic/frozen_oak/143",
+   "y": 270
+  },
+  "facing=west,part=144": {
+   "model": "jollymod:block/relic/frozen_oak/144",
+   "y": 270
+  },
+  "facing=west,part=145": {
+   "model": "jollymod:block/relic/frozen_oak/145",
+   "y": 270
+  },
+  "facing=west,part=146": {
+   "model": "jollymod:block/relic/frozen_oak/146",
+   "y": 270
+  },
+  "facing=west,part=147": {
+   "model": "jollymod:block/relic/frozen_oak/147",
+   "y": 270
+  },
+  "facing=west,part=148": {
+   "model": "jollymod:block/relic/frozen_oak/148",
+   "y": 270
+  },
+  "facing=west,part=149": {
+   "model": "jollymod:block/relic/frozen_oak/149",
+   "y": 270
+  },
+  "facing=west,part=150": {
+   "model": "jollymod:block/relic/frozen_oak/150",
+   "y": 270
+  },
+  "facing=west,part=151": {
+   "model": "jollymod:block/relic/frozen_oak/151",
+   "y": 270
+  },
+  "facing=west,part=152": {
+   "model": "jollymod:block/relic/frozen_oak/152",
+   "y": 270
+  },
+  "facing=west,part=153": {
+   "model": "jollymod:block/relic/frozen_oak/153",
+   "y": 270
+  }
+ }
+}

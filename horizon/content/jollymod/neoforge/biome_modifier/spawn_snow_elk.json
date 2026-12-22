@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:frostgrave",
+ "spawners": {
+  "type": "jollymod:snow_elk",
+  "weight": 12,
+  "minCount": 2,
+  "maxCount": 3
+ }
+}

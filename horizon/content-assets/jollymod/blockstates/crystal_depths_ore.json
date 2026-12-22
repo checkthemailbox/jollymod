@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "ore=iron": {
+   "model": "jollymod:block/bare_crystal_depths_ore_iron"
+  },
+  "ore=gold": {
+   "model": "jollymod:block/bare_crystal_depths_ore_gold"
+  },
+  "ore=diamond": {
+   "model": "jollymod:block/bare_crystal_depths_ore_diamond"
+  },
+  "ore=soul": {
+   "model": "jollymod:block/bare_crystal_depths_ore_soul"
+  }
+ }
+}

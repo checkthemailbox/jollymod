@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:crystal_depths",
+ "spawners": {
+  "type": "jollymod:glow_beetle",
+  "weight": 12,
+  "minCount": 2,
+  "maxCount": 3
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "type": "neoforge:add_spawns",
+ "biomes": "jollymod:bloodmire",
+ "spawners": {
+  "type": "jollymod:bone_hog",
+  "weight": 12,
+  "minCount": 2,
+  "maxCount": 3
+ }
+}

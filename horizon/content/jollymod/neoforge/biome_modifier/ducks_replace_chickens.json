@@ -1,0 +1,5 @@
+{
+ "type": "neoforge:remove_spawns",
+ "biomes": "#jollymod:has_chickens",
+ "entity_types": "minecraft:chicken"
+}

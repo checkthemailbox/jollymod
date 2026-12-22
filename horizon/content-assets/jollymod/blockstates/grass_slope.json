@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "layers=1": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=2": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=3": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=4": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=5": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=6": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=7": {
+   "model": "jollymod:block/bare_grass_slope"
+  },
+  "layers=8": {
+   "model": "jollymod:block/bare_grass_slope"
+  }
+ }
+}
