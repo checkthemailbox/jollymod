@@ -1,6 +1,8 @@
 package dev.jolly.entity;
 
 import dev.jolly.JollyRegistry;
+import dev.jolly.net.Net;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -755,9 +757,20 @@ public class Car extends VehicleEntity {
 		if (owner != null && level() instanceof ServerLevel level && !leaving) CarRecords.get(level.getServer()).update(this);
 	}
 
+	/** The driver's game moves the car, unless it can't: Jolly Mod for Horizon, which doesn't take shoves, leaves it to the server. */
+	@Override
+	public boolean isClientAuthoritative() {
+		return super.isClientAuthoritative()
+			&& !(getControllingPassenger() instanceof ServerPlayer driver && !ServerPlayNetworking.canSend(driver, Net.CarShoveS2C.TYPE));
+	}
+
+	private static Input input(Player driver) {
+		return driver instanceof ServerPlayer p ? p.getLastClientInput() : clientInput.apply(driver);
+	}
+
 	private void drive() {
 		Kind k = kind();
-		Input in = getControllingPassenger() instanceof Player p ? clientInput.apply(p) : Input.EMPTY;
+		Input in = getControllingPassenger() instanceof Player p ? input(p) : Input.EMPTY;
 		boolean bot = getFirstPassenger() instanceof Motorist, gas = bot ? botGas : in.forward(), brake = bot ? botBrake : in.backward();
 		float yaw = getYRot() * Mth.DEG_TO_RAD;
 		Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), side = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
@@ -936,7 +949,7 @@ public class Car extends VehicleEntity {
 		double sideways = (dir.x * Mth.cos(yaw) + dir.z * Mth.sin(yaw)) * impact;
 		float roll = Math.abs(sideways) > 0.65 ? (float) (-sideways * 15) : 0, turn = (float) Mth.clamp((there.x * dir.z - there.z * dir.x) * impact * 9, -14, 14);
 		Vec3 push = dir.scale(Math.min(1.2, impact * 0.65)).add(0, roll != 0 ? 0.12 + impact * 0.12 : 0.03, 0);
-		if (victim.getControllingPassenger() instanceof ServerPlayer driver) shoveDriver.send(driver, victim, push, turn, roll);
+		if (victim.isClientAuthoritative() && victim.getControllingPassenger() instanceof ServerPlayer driver) shoveDriver.send(driver, victim, push, turn, roll);
 		else victim.shove(push, turn, roll);
 		dev.jolly.feature.Traffic.crashed(level, this, victim, impact);
 	}
@@ -1070,9 +1083,9 @@ public class Car extends VehicleEntity {
 			}
 			// the driver throws it about until it falls back onto its wheels
 			if (overturned() && getControllingPassenger() instanceof Player p && v.horizontalDistanceSqr() < 0.04) {
-				Input in = clientInput.apply(p);
+				Input in = input(p);
 				flipSpeed = Mth.clamp(flipSpeed + ((in.right() ? 1 : 0) - (in.left() ? 1 : 0)) * 3.8F, -16, 16);
-				if (!toldOver && level().isClientSide()) {
+				if (!toldOver) {
 					toldOver = true;
 					p.sendOverlayMessage(Component.literal("Hold A or D to roll the car back onto its wheels"));
 				}
