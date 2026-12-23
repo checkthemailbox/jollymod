@@ -82,7 +82,7 @@ public class JollyPortalBlock extends Block implements Portal {
 	@Override
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 		if (random.nextInt(100) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
-		if (random.nextInt(3) == 0) level.addParticle(new net.minecraft.core.particles.DustParticleOptions(0xFF5FB8, 1), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
+		if (random.nextInt(3) == 0) level.addParticle(new net.minecraft.core.particles.DustParticleOptions(frame.defaultMapColor().col, 1), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
 			(random.nextDouble() - 0.5) * 0.1, (random.nextDouble() - 0.5) * 0.1, (random.nextDouble() - 0.5) * 0.1);
 	}
 

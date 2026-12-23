@@ -177,7 +177,7 @@ public final class City {
 			if (p.addTag(KNOWN)) {
 				Guns.give(p, new ItemStack(Guns.Gun.PISTOL.item));
 				Guns.give(p, new ItemStack(Guns.BULLETS, 48));
-				p.sendSystemMessage(Component.literal("Every gas station has a lit pink portal, E on the radar. It takes you home.").withColor(0xFF5FB8));
+				p.sendSystemMessage(Component.literal("Ready to go home? Order a ride with the Ride Home app on your phone (J).").withColor(0x76B900));
 			}
 			Record r = records.computeIfAbsent(p.getUUID(), id -> new Record());
 			int stars = stars(p);
@@ -203,8 +203,6 @@ public final class City {
 			BlockPos at = land.nearest(zone, p.blockPosition());
 			if (at != null) spots.add(new Net.Spot(zone.ordinal(), at.getX(), at.getZ()));
 		}
-		BlockPos out = land == null ? null : land.nearestWayOut(p.blockPosition());
-		if (out != null) spots.add(new Net.Spot(-1, out.getX(), out.getZ()));
 		ServerPlayNetworking.send(p, new Net.CityS2C(stars, seen, spots));
 	}
 
@@ -296,14 +294,14 @@ public final class City {
 		if (m.getVehicle() instanceof Car car) car.setPolice(2);
 	}
 
-	/** Everybody out of a police car. */
-	static void getOut(Car car) {
-		for (Entity e : List.copyOf(car.getPassengers())) if (e instanceof Motorist) e.stopRiding();
+	/** Everybody out of a car, but one. */
+	static void getOut(Car car, @Nullable Entity but) {
+		for (Entity e : List.copyOf(car.getPassengers())) if (e instanceof Motorist && e != but) e.stopRiding();
 	}
 
 	/** One tick of an officer who is after a player: on foot, or in the passenger seat. */
 	public static void officer(ServerLevel level, Motorist m) {
-		if (!(m.prey instanceof ServerPlayer p) || p.level() != level || !p.isAlive() || p.isSpectator() || stars(p) == 0 || m.distanceToSqr(p) > 110 * 110) {
+		if (!(m.prey instanceof ServerPlayer p) || p.level() != level || !p.isAlive() || p.isSpectator() || Rides.on(p) || stars(p) == 0 || m.distanceToSqr(p) > 110 * 110) {
 			m.prey = null;
 			m.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			return;

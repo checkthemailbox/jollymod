@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -20,10 +19,10 @@ import java.util.function.Predicate;
 
 /**
  * Draws {@link SlopeBlock}s as one smooth surface: every corner is as high as the up to four columns around it are on average,
- * so steps of an eighth of a block become a slope. A painted line lies on top of it.
+ * so steps of an eighth of a block become a slope. It ends at the height of the ordinary ground beside it. A painted line lies
+ * on top of it.
  */
 public final class SlopeModel implements BlockStateModel {
-	private static final float NONE = Float.NaN;
 	private final Material.Baked top, side, line;
 	private final boolean grass;
 
@@ -32,15 +31,6 @@ public final class SlopeModel implements BlockStateModel {
 		this.side = side;
 		this.line = line;
 		this.grass = grass;
-	}
-
-	/** How high the slope next to (or at) a block is, seen from that block's bottom, or NONE if there is no slope. */
-	private static float height(BlockAndTintGetter level, BlockPos.MutableBlockPos at, BlockPos pos, int dx, int dz) {
-		for (int dy = 1; dy >= -1; dy--) {
-			BlockState state = level.getBlockState(at.setWithOffset(pos, dx, dy, dz));
-			if (state.getBlock() instanceof SlopeBlock) return dy + state.getValue(SnowLayerBlock.LAYERS) / 8F;
-		}
-		return NONE;
 	}
 
 	/** How far to the side the same line goes on in the next row (row: -1 or 1), or 9 if it ends. */
@@ -52,26 +42,6 @@ public final class SlopeModel implements BlockStateModel {
 		return 9;
 	}
 
-	/** The height of each corner of the top, by x * 2 + z. */
-	public static float[] corners(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-		float mine = state.getValue(SnowLayerBlock.LAYERS) / 8F;
-		float[] around = new float[9], h = new float[4];
-		for (int i = 0; i < 9; i++) around[i] = i == 4 ? mine : height(level, at, pos, i / 3 - 1, i % 3 - 1);
-		for (int c = 0; c < 4; c++) {
-			int n = 0;
-			float sum = 0;
-			for (int i = 0; i < 4; i++) {
-				float other = around[((c >> 1) + (i >> 1)) * 3 + (c & 1) + (i & 1)];
-				if (Float.isNaN(other) || Math.abs(other - mine) >= 0.8F) continue;
-				sum += other;
-				n++;
-			}
-			h[c] = sum / n;
-		}
-		return h;
-	}
-
 	@Override
 	public void emitQuads(QuadEmitter e, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cull) {
 		if (level.getBlockState(pos.above()).getBlock() instanceof SlopeBlock) return; // the one on top shows
@@ -81,7 +51,8 @@ public final class SlopeModel implements BlockStateModel {
 			lights[i] = LightCoordsUtil.getLightCoords(level, at.setWithOffset(pos, i / 3 - 1, 1, i % 3 - 1));
 		}
 		// the corners, by x * 2 + z
-		float[] h = corners(level, pos, state);
+		SlopeBlock.Around around = SlopeBlock.Around.of(level, pos);
+		float[] h = around.corners();
 		int[] light = new int[4];
 		for (int c = 0; c < 4; c++) {
 			int x = c >> 1, z = c & 1, lit = 0, block = 0, sky = 0;
@@ -100,6 +71,7 @@ public final class SlopeModel implements BlockStateModel {
 		nx /= length;
 		nz /= length;
 		float shade = Math.min(1, 0.4F + 0.6F / length + nx * 0.25F - nz * 0.1F);
+		if (grass) shade = (1 + shade) / 2; // the squares of grass beside it are all equally bright
 		surface(e, h, light, colour(tint, shade), nx, 1 / length, nz, top);
 		SlopeBlock.Line painted = state.getValue(SlopeBlock.LINE);
 		if (painted != SlopeBlock.Line.NONE) {
@@ -119,10 +91,8 @@ public final class SlopeModel implements BlockStateModel {
 			}
 			e.nominalFace(Direction.UP).cullFace(null).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
 		}
-		// the sides that stand free
+		// the sides that stand free: down to the neighbour's surface
 		for (Direction d : Direction.Plane.HORIZONTAL) {
-			BlockState next = level.getBlockState(at.setWithOffset(pos, d));
-			if (next.isSolidRender()) continue;
 			int a, b; // left and right corner, seen from outside
 			switch (d) {
 				case NORTH -> { a = 2; b = 0; }
@@ -130,13 +100,18 @@ public final class SlopeModel implements BlockStateModel {
 				case WEST -> { a = 0; b = 1; }
 				default -> { a = 3; b = 2; }
 			}
+			int next = (d.getStepX() + 1) * 3 + d.getStepZ() + 1;
+			boolean slope = around.slope(next);
+			float lowA = Math.max(0, slope ? around.corner(a, next) : around.top()[next]), lowB = Math.max(0, slope ? around.corner(b, next) : around.top()[next]);
+			if (h[a] - lowA < 0.001F && h[b] - lowB < 0.001F) continue;
 			float ax = a >> 1, az = a & 1, bx = b >> 1, bz = b & 1;
-			float low = Math.min(0, Math.min(h[a], h[b]));
-			e.pos(0, ax, h[a], az).pos(1, ax, low, az).pos(2, bx, low, bz).pos(3, bx, h[b], bz);
-			uv(e, side, 0, 0, 1 - h[a]).uv(1, side.sprite().getU(0), side.sprite().getV(1)).uv(2, side.sprite().getU(1), side.sprite().getV(1));
-			uv(e, side, 3, 1, 1 - h[b]);
+			e.pos(0, ax, h[a], az).pos(1, ax, Math.min(lowA, h[a]), az).pos(2, bx, Math.min(lowB, h[b]), bz).pos(3, bx, h[b], bz);
+			uv(e, side, 0, 0, 0);
+			uv(e, side, 1, 0, h[a] - lowA);
+			uv(e, side, 2, 1, h[b] - lowB);
+			uv(e, side, 3, 1, 0);
 			int dark = colour(0xFFFFFF, d.getAxis() == Direction.Axis.X ? 0.6F : 0.8F);
-			for (int k = 0; k < 4; k++) e.color(k, dark).lightmap(k, LightCoordsUtil.getLightCoords(level, at)).normal(k, d.getStepX(), 0, d.getStepZ());
+			for (int k = 0; k < 4; k++) e.color(k, dark).lightmap(k, lights[4]).normal(k, d.getStepX(), 0, d.getStepZ());
 			e.nominalFace(d).cullFace(null).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
 		}
 	}

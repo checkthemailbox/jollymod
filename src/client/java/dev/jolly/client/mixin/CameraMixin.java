@@ -36,17 +36,19 @@ abstract class CameraMixin {
 		return jolly$city() ? dev.jolly.client.CityCamera.back(free) : free;
 	}
 
-	/** In Calora the view is over the shoulder: closer on foot and closer still when aiming, farther behind a car. */
+	/** In Calora the view is over the shoulder: closer on foot and closer still when aiming. Behind a car it is farther away, everywhere. */
 	@com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
 	private float jolly$distance(float distance, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) float partialTicks) {
-		if (!dev.jolly.client.CityClient.inside()) return distance;
+		float back = dev.jolly.client.Scenes.back(partialTicks);
+		if (back > 0) return net.minecraft.util.Mth.lerp(back, dev.jolly.client.CityClient.inside() ? 3.4F : 4, 7) * dev.jolly.client.Scenes.near(partialTicks);
+		if (!dev.jolly.client.CityClient.inside() && !(jolly$city() && entity.getVehicle() instanceof dev.jolly.entity.Car)) return distance * dev.jolly.client.Scenes.near(partialTicks);
 		return entity.getVehicle() instanceof dev.jolly.entity.Car ? 7 : net.minecraft.util.Mth.lerp(dev.jolly.client.CityClient.aim(partialTicks), 3.4F, 2.5F);
 	}
 
 	@Inject(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;move(FFF)V", ordinal = 0))
 	private void jolly$shoulder(float partialTicks, CallbackInfo ci) {
 		var type = net.minecraft.client.Minecraft.getInstance().options.getCameraType();
-		if (!dev.jolly.client.CityClient.inside() || type.isMirrored()) return;
+		if (!dev.jolly.client.CityClient.inside() && !jolly$city() || type.isMirrored()) return;
 		boolean car = entity.getVehicle() instanceof dev.jolly.entity.Car;
 		float across = jolly$city() ? dev.jolly.client.CityCamera.across() : car ? 0 : 0.7F, over = car ? 1.1F : 0.15F;
 		var offset = new org.joml.Vector3f(left).mul(-across).add(0, over, 0);
@@ -77,6 +79,9 @@ abstract class CameraMixin {
 	private void jolly$glide(float partialTicks, CallbackInfo ci) {
 		double lag = Stride.lag(entity, partialTicks);
 		if (lag != 0) setPosition(position.x, position.y + lag, position.z);
+		var eyes = entity == net.minecraft.client.Minecraft.getInstance().player ? dev.jolly.client.Scenes.eyes(position, partialTicks) : null;
+		if (eyes != null) setPosition(eyes.x, eyes.y, eyes.z);
+		if (entity == net.minecraft.client.Minecraft.getInstance().player) dev.jolly.client.CityClient.recoil(partialTicks);
 		if (jolly$city()) {
 			var at = dev.jolly.client.CityCamera.pivot(position, entity, partialTicks);
 			setRotation(dev.jolly.client.CityCamera.yaw(), dev.jolly.client.CityCamera.pitch());

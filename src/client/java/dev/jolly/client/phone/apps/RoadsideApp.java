@@ -2,16 +2,22 @@ package dev.jolly.client.phone.apps;
 
 import dev.jolly.client.phone.Canvas;
 import dev.jolly.client.phone.PhoneApp;
+import dev.jolly.client.phone.PhoneScreen;
 import dev.jolly.client.phone.PhoneState;
 import dev.jolly.client.phone.Ui;
+import dev.jolly.net.Net;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
 /**
  * Roadside: how far the nearest Jolly Gas station and the nearest garage (mechanic) are, which way to go (an arrow that
  * turns as you do, and the compass direction) and where they are. Only ones that have been built count: explore new land
- * to find more.
+ * to find more. The button at the bottom calls the mechanic (see Tow).
  */
 public class RoadsideApp extends PhoneApp {
+	private static final int BUTTON = 30;
+	private int button;
+
 	public RoadsideApp() {
 		super("Roadside", "roadside", 0xFF2E9E4F);
 	}
@@ -24,8 +30,19 @@ public class RoadsideApp extends PhoneApp {
 		var r = PhoneState.roadside;
 		y = card(g, w, y, "JOLLY GAS STATION", "Free fuel, snacks and coal", 0xFF3FAE49, r != null && r.gas(), r == null ? 0 : r.gasX(), r == null ? 0 : r.gasZ(), delta);
 		y = card(g, w, y + 8, "MECHANIC", "Free repairs, about 20 s", 0xFFF2C230, r != null && r.garage(), r == null ? 0 : r.garageX(), r == null ? 0 : r.garageZ(), delta);
-		Ui.text(g, "Only places that have been found in new land", 14, y + 10, Ui.sub(), 0.55F);
-		Ui.text(g, "count. Explore to find more!", 14, y + 19, Ui.sub(), 0.55F);
+		Ui.text(g, "Only places found in new land count.", 14, y + 6, Ui.sub(), 0.55F);
+		button = y + 18;
+		Ui.round(g, 10, button, w - 20, BUTTON, 14, 0xFFF2C230);
+		Ui.centered(g, "Call the mechanic", w / 2F, button + 9, 0xFF1C1C1E, 0.9F);
+		Ui.centered(g, "He tows you and your damaged car", w / 2F, button + 21, 0xFF1C1C1E, 0.5F);
+	}
+
+	@Override
+	public boolean click(double x, double y, int mouse) {
+		if (!Ui.in(x, y, 10, button, PhoneScreen.W - 20, BUTTON) || !ClientPlayNetworking.canSend(Net.MechanicC2S.TYPE)) return false;
+		ClientPlayNetworking.send(new Net.MechanicC2S());
+		phone.closePhone();
+		return true;
 	}
 
 	private static int card(Canvas g, int w, int y, String title, String what, int color, boolean found, int x, int z, float delta) {

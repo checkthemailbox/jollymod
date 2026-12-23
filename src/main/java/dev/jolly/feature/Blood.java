@@ -19,7 +19,7 @@ public final class Blood {
 	/** Bones, metal, slime, ghosts, plants, gingerbread: nothing to bleed. */
 	private static final Set<String> BLOODLESS = Set.of("armor_stand", "skeleton", "stray", "bogged", "parched", "wither_skeleton", "skeleton_horse", "wither", "iron_golem", "snow_golem", "copper_golem",
 		"slime", "magma_cube", "sulfur_cube", "blaze", "breeze", "ghast", "happy_ghast", "vex", "allay", "shulker", "creaking", "warden", "phantom", "creeper", "enderman", "endermite", "ender_dragon", "strider",
-		"gingerbread_man", "nutcracker", "evergrim");
+		"gingerbread_man", "nutcracker", "evergrim", "crystal_crawler", "frost_ghoul", "ember_golem", "spore_walker", "cave_snail", "butterfly", "glow_moth");
 
 	public static void init() {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {

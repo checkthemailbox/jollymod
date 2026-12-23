@@ -16,10 +16,12 @@ public class RiderLeanMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
 	private void jolly$remember(LivingEntity entity, LivingEntityRenderState state, float partialTicks, CallbackInfo ci) {
 		CarTilt.remember(entity, state, partialTicks);
+		dev.jolly.client.Scenes.extract(entity, state, partialTicks);
 	}
 
 	@Inject(method = "setupRotations", at = @At("HEAD"))
 	private void jolly$lean(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
-		CarTilt.lean(state, pose);
+		if (state.getData(dev.jolly.client.render.Figure.KEY) != null) dev.jolly.client.render.Figure.turn(state, pose);
+		else CarTilt.lean(state, pose);
 	}
 }

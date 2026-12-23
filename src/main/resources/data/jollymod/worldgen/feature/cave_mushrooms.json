@@ -1,0 +1,78 @@
+{
+	"type": "minecraft:random_selector",
+	"default": {
+		"feature": {
+			"type": "minecraft:huge_brown_mushroom",
+			"can_place_on": {
+				"type": "minecraft:solid"
+			},
+			"cap_provider": {
+				"id": "minecraft:brown_mushroom_block",
+				"properties": {
+					"down": "false",
+					"east": "true",
+					"north": "true",
+					"south": "true",
+					"up": "true",
+					"west": "true"
+				}
+			},
+			"foliage_radius": 4,
+			"stem_provider": {
+				"id": "minecraft:mushroom_stem",
+				"properties": {
+					"down": "false",
+					"east": "true",
+					"north": "true",
+					"south": "true",
+					"up": "false",
+					"west": "true"
+				}
+			}
+		},
+		"placement": []
+	},
+	"features": [
+		{
+			"chance": 0.34,
+			"feature": {
+				"feature": {
+					"type": "minecraft:huge_red_mushroom",
+					"can_place_on": {
+						"type": "minecraft:solid"
+					},
+					"cap_provider": {
+						"id": "minecraft:red_mushroom_block",
+						"properties": {
+							"down": "false",
+							"east": "true",
+							"north": "true",
+							"south": "true",
+							"up": "true",
+							"west": "true"
+						}
+					},
+					"stem_provider": {
+						"id": "minecraft:mushroom_stem",
+						"properties": {
+							"down": "false",
+							"east": "true",
+							"north": "true",
+							"south": "true",
+							"up": "false",
+							"west": "true"
+						}
+					}
+				},
+				"placement": []
+			}
+		},
+		{
+			"chance": 0.35,
+			"feature": {
+				"feature": "jollymod:glow_mushroom",
+				"placement": []
+			}
+		}
+	]
+}

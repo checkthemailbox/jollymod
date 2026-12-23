@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:cache",
+	"input": {
+		"type": "minecraft:add",
+		"left": {
+			"type": "minecraft:mul",
+			"left": {
+				"type": "minecraft:mul",
+				"left": "jollymod:land/depth",
+				"right": "jollymod:land/factor"
+			},
+			"right": 4.0
+		},
+		"right": {
+			"type": "minecraft:mul",
+			"left": "minecraft:overworld/base_3d_noise",
+			"right": 0.06
+		}
+	}
+}

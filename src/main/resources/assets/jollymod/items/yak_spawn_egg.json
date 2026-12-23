@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "jollymod:item/wild_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -11847118
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -2503244
+      }
+    ]
+  }
+}

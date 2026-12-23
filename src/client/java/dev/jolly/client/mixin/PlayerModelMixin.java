@@ -4,6 +4,7 @@ import dev.jolly.client.render.DriverArms;
 import dev.jolly.client.render.JollyAvatarData;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,10 +21,27 @@ public class PlayerModelMixin {
 
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
 	private void jolly$drive(AvatarRenderState state, CallbackInfo ci) {
+		var figure = state.getData(dev.jolly.client.render.Figure.KEY);
+		if (figure != null) {
+			figure.apply((PlayerModel) (Object) this);
+			return;
+		}
 		JollyAvatarData data = state.getData(JollyAvatarData.KEY);
 		if (data == null) return;
 		PlayerModel model = (PlayerModel) (Object) this;
-		if (data.gun != null && data.leftHand == null && !state.isFallFlying && state.swimAmount == 0) data.gun.apply(model);
+		if (data.gun != null && !state.isFallFlying && state.swimAmount == 0) data.gun.apply(model, slim, state.isPassenger);
+		if (data.phone >= 0 && state.swimAmount == 0) {
+			var phone = dev.jolly.feature.Clip.of("phone_body");
+			var hand = phone.at("hand", data.phone);
+			var arm = model.rightArm;
+			float x = arm.x, y = arm.y, z = arm.z, rx = arm.xRot, ry = arm.yRot, rz = arm.zRot, w = hand.amount(), down = y - 2; // crouching lowers the shoulders
+			DriverArms.reach(arm, new org.joml.Vector3f(-hand.at().x, 24 - hand.at().y + down, hand.at().z), 1, slim);
+			arm.setPos(Mth.lerp(w, x, arm.x), Mth.lerp(w, y, arm.y), Mth.lerp(w, z, arm.z));
+			arm.setRotation(Mth.lerp(w, rx, arm.xRot), Mth.rotLerpRad(w, ry, arm.yRot), Mth.lerp(w, rz, arm.zRot));
+			var look = phone.at("head", data.phone).turn().getEulerAnglesXYZ(new org.joml.Vector3f());
+			model.head.xRot = Mth.lerp(Math.min(1, look.x * 3), model.head.xRot, look.x);
+			model.head.yRot -= look.y;
+		}
 		if (data.leftHand != null) DriverArms.reach(model.leftArm, data.leftHand, -1, slim);
 		if (data.rightHand != null) DriverArms.reach(model.rightArm, data.rightHand, 1, slim);
 	}

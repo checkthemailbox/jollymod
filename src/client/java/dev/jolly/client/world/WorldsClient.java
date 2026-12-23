@@ -1,11 +1,11 @@
 package dev.jolly.client.world;
 
-import dev.jolly.JollyMod;
 import net.fabricmc.fabric.api.client.model.loading.v1.BlockStateResolver;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.function.BiFunction;
@@ -20,7 +20,7 @@ public final class WorldsClient {
 		return ctx -> ctx.block().getStateDefinition().getPossibleStates().forEach(s -> ctx.setModel(s, new BlockStateModel.UnbakedRoot() {
 			@Override
 			public BlockStateModel bake(BlockState state, ModelBaker baker) {
-				return make.apply(state, name -> baker.materials().get(new Material(JollyMod.id("block/" + name)), () -> "jollymod " + name));
+				return make.apply(state, name -> baker.materials().get(new Material(Identifier.parse(name)), () -> "slope " + name));
 			}
 
 			@Override
@@ -35,8 +35,8 @@ public final class WorldsClient {
 
 	public static void init() {
 		ModelLoadingPlugin.register(ctx -> {
-			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.ASPHALT, made((s, textures) -> new SlopeModel(textures.apply("asphalt"), textures.apply("asphalt"), textures.apply("road_paint"), false)));
-			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.GRASS_SLOPE, made((s, textures) -> new SlopeModel(textures.apply("grass_slope"), textures.apply("slope_dirt"), textures.apply("road_paint"), true)));
+			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.ASPHALT, made((s, textures) -> new SlopeModel(textures.apply("jollymod:block/asphalt"), textures.apply("jollymod:block/asphalt"), textures.apply("jollymod:block/road_paint"), false)));
+			ctx.registerBlockStateResolver(dev.jolly.JollyRegistry.GRASS_SLOPE, made((s, textures) -> new SlopeModel(textures.apply("minecraft:block/grass_block_top"), textures.apply("minecraft:block/dirt"), textures.apply("jollymod:block/road_paint"), true)));
 		});
 	}
 }

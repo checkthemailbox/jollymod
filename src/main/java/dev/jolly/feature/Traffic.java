@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,39 +21,30 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Villagers driving on the roads near players. They keep right, slow down for bends and crossings, turn off now and then and
- * stop behind what is in their way. Some are police: they chase whoever crashes into people, runs them over or steals a car,
- * and fine them. A few are road ragers, who come after a player's car and ram it, until the police get them.
+ * stop behind what is in their way. A few are road ragers, who come after a player's car and ram it. In Calora, and only there,
+ * some are police: they chase whoever City has given stars, and ragers.
  */
 public final class Traffic {
 	private Traffic() {}
 
 	/** Cars farther than this from every player disappear. */
 	public static final int FAR = 150;
-	private static final double CRUISE = 0.5, HURRY = 1.05;
-	private static final int CHASE = 60 * 20, FINE = 8;
-	/** Who the police are after, and until which server tick. */
-	private static final Map<UUID, Integer> wanted = new HashMap<>();
+	private static final double CRUISE = 0.5, HURRY = 1.3;
+	private static final int CHASE = 60 * 20;
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 == 11) spawn(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-			wanted.clear();
-			Roads.forget();
-		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(s -> Roads.forget());
 		Car.shoveDriver = (driver, car, push, turn, roll) -> {
 			if (ServerPlayNetworking.canSend(driver, Net.CarShoveS2C.TYPE))
 				ServerPlayNetworking.send(driver, new Net.CarShoveS2C(car.getId(), (float) push.x, (float) push.y, (float) push.z, turn, roll));
@@ -85,7 +75,7 @@ public final class Traffic {
 				double s = (alongZ ? player.getZ() : player.getX()) + ahead;
 				int k = roads.nearest(alongZ, alongZ ? player.getX() : s, alongZ ? s : player.getZ());
 				if (Math.abs(roads.centre(alongZ, k, s) - (alongZ ? player.getX() : player.getZ())) > 110) continue;
-				int role = random.nextFloat() < (City.in(level) ? 0.05F : wanted(player) ? 0.6F : 0.13F) ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : Motorist.anyone(random);
+				int role = City.in(level) && random.nextFloat() < 0.05F ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : Motorist.anyone(random);
 				// they come towards the player
 				if (put(level, roads, alongZ, k, s, ahead > 0 ? -1 : 1, role, null) != null) break;
 			}
@@ -197,7 +187,7 @@ public final class Traffic {
 		if (m.stuck > 300 && level.getNearestPlayer(car, 24) == null || m.stuck > 1200) m.leave();
 	}
 
-	private static boolean asphalt(ServerLevel level, Roads roads, boolean alongZ, int road, double s) {
+	static boolean asphalt(ServerLevel level, Roads roads, boolean alongZ, int road, double s) {
 		int across = Mth.floor(roads.centre(alongZ, road, s)), along = Mth.floor(s), y = (int) Math.round(roads.height(alongZ, road, s));
 		BlockPos at = new BlockPos(alongZ ? across : along, y, alongZ ? along : across);
 		if (!level.isPositionEntityTicking(at)) return false;
@@ -224,25 +214,11 @@ public final class Traffic {
 
 	// ---------- police and ragers ----------
 
-	private static boolean wanted(ServerPlayer player) {
-		if (City.in(player.level())) return City.stars(player) > 0;
-		Integer until = wanted.get(player.getUUID());
-		if (until == null) return false;
-		if (player.level().getServer().getTickCount() < until && player.isAlive()) return true;
-		wanted.remove(player.getUUID());
-		return false;
-	}
-
-	/** A player did something wrong on the road: any police near enough to notice come after them. */
+	/** A player did something wrong on the road: in Calora the police hear of it. */
 	public static void offence(ServerPlayer player, BlockPos where) {
 		ServerLevel level = player.level();
-		if (City.in(level)) {
+		if (City.in(level))
 			City.crime(player, level.getNearestEntity(Motorist.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), null, where.getX(), where.getY(), where.getZ(), new AABB(where).inflate(6)), 1.2);
-			return;
-		}
-		if (level.getEntitiesOfClass(Motorist.class, new AABB(where).inflate(90), m -> m.look() == Motorist.COP && m.isPassenger()).isEmpty()) return;
-		if (!wanted(player)) player.sendOverlayMessage(Component.literal("The police are after you!"));
-		wanted.put(player.getUUID(), level.getServer().getTickCount() + CHASE);
 	}
 
 	/** Two cars crashed (from Car). */
@@ -266,11 +242,11 @@ public final class Traffic {
 		if (m.calm > 0) m.calm--;
 		if (m.prey != null) {
 			boolean over = m.prey.isRemoved() || !m.prey.isAlive() || m.prey.level() != level || m.prey.distanceToSqr(car) > 110 * 110 || --m.chase <= 0
-				|| (cop ? m.prey instanceof ServerPlayer p && !wanted(p) : m.hits >= 2 || !(m.prey.getVehicle() instanceof Car));
-			if (cop && !over && City.in(level) && m.prey instanceof ServerPlayer p) { // there the police get out
+				|| (cop ? m.prey instanceof ServerPlayer p && City.stars(p) == 0 : m.hits >= 2 || !(m.prey.getVehicle() instanceof Car));
+			if (cop && !over && m.prey instanceof ServerPlayer p) { // the police get out
 				Vec3 moves = p.getRootVehicle() instanceof Car c ? c.moved() : Vec3.ZERO;
 				if (p.distanceToSqr(car) < 16 * 16 && moves.horizontalDistance() < 0.15 || m.stuck > 60 && p.distanceToSqr(car) < 45 * 45) {
-					City.getOut(car);
+					City.getOut(car, null);
 					return;
 				}
 			} else if (cop && !over) over = arrest(level, m, car);
@@ -290,7 +266,7 @@ public final class Traffic {
 		if (m.calm > 0 || car.tickCount % 20 != 0) return;
 		if (cop) {
 			for (Motorist other : level.getEntitiesOfClass(Motorist.class, car.getBoundingBox().inflate(70), o -> o.look() == Motorist.RAGER && o.prey != null)) m.prey = other;
-			for (ServerPlayer player : level.players()) if (player.distanceToSqr(car) < 90 * 90 && wanted(player)) m.prey = player;
+			for (ServerPlayer player : level.players()) if (player.distanceToSqr(car) < 90 * 90 && City.stars(player) > 0) m.prey = player;
 			if (m.prey != null) car.setPolice(2);
 		} else if (level.getRandom().nextInt(4) == 0) {
 			for (ServerPlayer player : level.players())
@@ -300,16 +276,12 @@ public final class Traffic {
 		m.chase = cop ? CHASE : 35 * 20;
 	}
 
-	/** Beside somebody who stopped (two seconds): a fine for a player, and a rager is taken away. */
+	/** Beside a rager who stopped (two seconds): they are taken away. */
 	private static boolean arrest(ServerLevel level, Motorist m, Car car) {
 		Vec3 moves = m.prey.getRootVehicle() instanceof Car c ? c.moved() : Vec3.ZERO;
 		m.near = m.prey.distanceToSqr(car) < 9 * 9 && moves.horizontalDistance() < 0.12 ? m.near + 1 : 0;
 		if (m.near < 40) return false;
-		if (m.prey instanceof ServerPlayer player) {
-			int paid = player.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), false, FINE, player.inventoryMenu.getCraftSlots());
-			player.sendSystemMessage(Component.literal(paid > 0 ? "<Officer> That's a fine of " + paid + (paid == 1 ? " emerald" : " emeralds") + ". Drive carefully!" : "<Officer> No emeralds on you? A warning, then. Drive carefully!"));
-			wanted.remove(player.getUUID());
-		} else if (m.prey instanceof Motorist rager) {
+		if (m.prey instanceof Motorist rager) {
 			level.sendParticles(ParticleTypes.POOF, rager.getX(), rager.getY() + 1, rager.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
 			rager.discard();
 		}

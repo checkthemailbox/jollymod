@@ -34,8 +34,9 @@ public final class CarMesh {
 	private static final float[][] SHIFT = {{0.3F, 0.3F}, {0, 0}, {-0.3F, -0.3F}, {-0.3F, 0.3F}, {0, -0.3F}, {0, 0.3F}, {0.3F, -0.3F}};
 	private static final Vector3f SUN = new Vector3f(0.35F, 0.85F, 0.4F).normalize();
 	private static final Map<Car.Kind, CarMesh> NEAR = new EnumMap<>(Car.Kind.class), FAR = new EnumMap<>(Car.Kind.class);
+	private static final Map<String, CarMesh> OTHER = new java.util.concurrent.ConcurrentHashMap<>(); // items are baked on many threads
 
-	private final int parts, vertices, solid;
+	private final int parts, vertices, solid, window;
 	private final float[] pivot, position, normal;
 	private final byte[] colour, gloss, part;
 	private final boolean[] glow;
@@ -60,16 +61,25 @@ public final class CarMesh {
 		return (far ? FAR : NEAR).computeIfAbsent(kind, k -> new CarMesh("car_" + k.id + (far ? "_far" : "")));
 	}
 
+	/** Any other model in the same format: a gun (see GunPose). */
+	static CarMesh named(String name) {
+		return OTHER.computeIfAbsent(name, CarMesh::new);
+	}
+
 	private CarMesh(String name) {
 		this.name = name;
 		try (InputStream in = CarMesh.class.getResourceAsStream("/assets/jollymod/meshes/" + name + ".bin")) {
 			ByteBuffer data = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
 			if (data.getInt() != 0x5241434A /* "JCAR" */) throw new IllegalStateException("not a car mesh");
-			parts = data.getInt();
+			int count = data.getInt();
+			boolean car = name.startsWith("car_");
+			window = car ? count : -1; // the glass in the driver's door is a part of its own: it can break
+			parts = car ? count + 1 : count;
 			vertices = data.getInt();
 			quads = new int[data.getInt() * 4];
 			pivot = new float[parts * 3];
-			for (int i = 0; i < pivot.length; i++) pivot[i] = data.getFloat() / 16;
+			for (int i = 0; i < count * 3; i++) pivot[i] = data.getFloat() / 16;
+			if (car) System.arraycopy(pivot, Car.DOOR_L * 3, pivot, window * 3, 3);
 			position = new float[vertices * 3];
 			normal = new float[vertices * 3];
 			colour = new byte[vertices * 4];
@@ -93,6 +103,7 @@ public final class CarMesh {
 			}
 			solid = data.getInt() * 4;
 			data.asIntBuffer().get(quads);
+			if (window >= 0) for (int q = solid; q < quads.length; q++) if (part[quads[q]] == Car.DOOR_L) part[quads[q]] = (byte) window;
 			planes = new float[quads.length * 2];
 			for (int q = 0; q < quads.length; q += 4) for (int t = 0; t < 2; t++) {
 				Vector3f a = corner(quads[q]), n = corner(quads[q + 1 + t]).sub(a).cross(corner(quads[q + 2 + t]).sub(a));
@@ -124,6 +135,11 @@ public final class CarMesh {
 		}
 	}
 
+	/** A part's pivot, in blocks. */
+	Vector3f point(int p) {
+		return new Vector3f(pivot[p * 3], pivot[p * 3 + 1], pivot[p * 3 + 2]);
+	}
+
 	private Vector3f corner(int i) {
 		return new Vector3f(position[i * 3], position[i * 3 + 1], position[i * 3 + 2]);
 	}
@@ -141,6 +157,12 @@ public final class CarMesh {
 
 	/** How each part moves, on top of the pose of the car. */
 	private Matrix4f move(int p, CarRenderer.Wheels w) {
+		if (p == window) return move(Car.DOOR_L, w);
+		float open = p == Car.DOOR_L || p == Car.MIRROR_L ? -w.left() : p == Car.DOOR_R || p == Car.MIRROR_R ? w.right() : 0;
+		if (open != 0) { // on its hinge, and the mirror with it
+			int hinge = p == Car.MIRROR_L || p == Car.DOOR_L ? Car.DOOR_L * 3 : Car.DOOR_R * 3;
+			return new Matrix4f().translate(pivot[hinge], pivot[hinge + 1], pivot[hinge + 2]).rotateY(open).translate(-pivot[hinge], -pivot[hinge + 1], -pivot[hinge + 2]);
+		}
 		Matrix4f m = new Matrix4f();
 		boolean loose = p < Car.PARTS.length && w.only() < 0 && Car.loose(w.lost(), p);
 		int wheel = p - Car.WHEEL_FL;
@@ -182,20 +204,29 @@ public final class CarMesh {
 		Matrix4f[] moves = new Matrix4f[parts];
 		int open = w.lost() | w.lost() >> Car.PARTS.length;
 		for (int p = 0; p < parts; p++) {
-			shown[p] = w.only() >= 0 ? p == w.only() : p == BAY_FRONT ? Car.gone(open, Car.HOOD) : p == BAY_BACK ? Car.gone(open, Car.TRUNK) : p >= Car.PARTS.length || !Car.gone(w.lost(), p);
+			shown[p] = w.only() >= 0 ? p == w.only() || p == window && w.only() == Car.DOOR_L && (w.lost() & Car.BROKEN_WINDOW) == 0 : p == BAY_FRONT ? Car.gone(open, Car.HOOD) : p == BAY_BACK ? Car.gone(open, Car.TRUNK) : p == window ? !Car.gone(w.lost(), Car.DOOR_L) && (w.lost() & Car.BROKEN_WINDOW) == 0 : p >= Car.PARTS.length || !Car.gone(w.lost(), p);
 			bent[p] = p < Car.PARTS.length && !Car.isWheel(p) && p != Car.GLASS && (w.only() >= 0 || Car.loose(w.lost(), p));
 			moves[p] = move(p, w);
 		}
+		submit(pose, collector, moves, shown, bent, light, !Car.gone(w.lost(), Car.GLASS), inWorld);
+	}
+
+	/** The same with nothing bent, and each part where moves says. */
+	void submit(PoseStack pose, SubmitNodeCollector collector, Matrix4f[] moves, boolean[] shown, int light, boolean inWorld) {
+		submit(pose, collector, moves, shown, new boolean[parts], light, true, inWorld);
+	}
+
+	private void submit(PoseStack pose, SubmitNodeCollector collector, Matrix4f[] moves, boolean[] shown, boolean[] bent, int light, boolean glass, boolean inWorld) {
 		if (inWorld) {
 			if (model == null) model = CarGpu.upload(name, parts, position, colour, normal, gloss, glow, part, quads, solid);
 			boolean[] still = new boolean[parts];
 			for (int p = 0; p < parts; p++) still[p] = (moves[p].properties() & Matrix4f.PROPERTY_IDENTITY) != 0;
-			CarGpu.add(model, pose.last().pose(), shown, bent, still, moves, dents, light, !Car.gone(w.lost(), Car.GLASS));
+			CarGpu.add(model, pose.last().pose(), shown, bent, still, moves, dents, light, glass);
 			return;
 		}
 		collector.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(WHITE), (at, out) -> draw(at, out, shown, bent, moves, light, inWorld, 0, solid));
 		// the glass goes last, or it would hide the people behind it
-		if (Car.gone(w.lost(), Car.GLASS)) return; // the doors' windows too
+		if (!glass || solid == quads.length) return; // the doors' windows too
 		collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(WHITE), (at, out) -> draw(at, out, shown, bent, moves, light, inWorld, solid, quads.length));
 	}
 

@@ -36,7 +36,17 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.StemBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.WeatheringCopper;
@@ -74,7 +84,9 @@ public class JabbaJob extends Goal {
 	public enum Kind {
 		NONE("Rest", null), MINE("Mine", ItemTags.PICKAXES), CHOP("Chop", ItemTags.AXES), DIG("Dig", ItemTags.SHOVELS), FETCH("Get items", null), BUILD("Get materials", null), DESTROY("Tear down", null),
 		/** Only as a stop of an errand: plants, what lies in caves, and wool. */
-		GATHER("Gather", null);
+		GATHER("Gather", null),
+		/** Stays at a farm of his owner until he is called: harvests, plants again and fills his chests. */
+		FARM("Farm", null);
 
 		public final String label;
 		public final @Nullable TagKey<Item> tools;
@@ -154,6 +166,9 @@ public class JabbaJob extends Goal {
 			Codec.intRange(0, 3).fieldOf("turn").forGetter(Build::turn), Codec.INT.fieldOf("blocks").forGetter(Build::blocks)).apply(i, Build::new));
 	}
 
+	/** How far around him a farm goes, sideways and up or down; and how many chests he puts down for one. */
+	private static final int FIELD = 24, FIELD_HEIGHT = 6, CHESTS = 4;
+
 	private static final Codec<List<Block>> PICKS = BuiltInRegistries.BLOCK.byNameCodec().listOf();
 
 	private final Jabba jabba;
@@ -188,6 +203,12 @@ public class JabbaJob extends Goal {
 	private final List<Build> builds = new ArrayList<>();
 	/** The one he tears down now. */
 	private UUID wreck = net.minecraft.util.Util.NIL_UUID;
+	/** Where his chests for the farm stand, or will. Kept when he stops, for the next time. */
+	private final List<BlockPos> chests = new ArrayList<>();
+	/** What he has harvested at farms: that goes into his chests, and nothing else from his pack. */
+	private final java.util.Set<Item> crops = new java.util.HashSet<>();
+	private @Nullable BlockPos lid;
+	private boolean unloading, full;
 	// mining: a shaft down, then tunnels side by side
 	private final List<BlockPos> trail = new ArrayList<>();
 	private Direction heading = Direction.NORTH;
@@ -223,6 +244,11 @@ public class JabbaJob extends Goal {
 		return active() && phase != Phase.READY;
 	}
 
+	/** At a farm: it only runs while its land is loaded, like the plants themselves, so he counts as no trip. */
+	boolean farming() {
+		return kind == Kind.FARM && phase == Phase.WORK;
+	}
+
 	/** For the tracker on the phone. */
 	String doing() {
 		if (!active()) return jabba.isOrderedToSit() ? "Sitting" : "Following you";
@@ -234,6 +260,7 @@ public class JabbaJob extends Goal {
 			default -> net.minecraft.util.StringUtil.truncateStringIfNecessary((turn + 1) + "/" + stops().size() + " " + (phase == Phase.OUT ? "Going out" : progress()) + " for " + planName, 60, true);
 		};
 		if (kind == Kind.DESTROY && phase != Phase.BACK) return phase == Phase.OUT ? "Going to tear down " + planName : "Tearing down " + planName + (plan == null || stage > 0 ? "" : ", " + 100L * cursor / Math.max(1, plan.blocks) + "%");
+		if (farming()) return full ? "Farming: his chests are full" : "Farming";
 		return switch (phase) {
 			case OUT -> "Going out to " + kind.label.toLowerCase(java.util.Locale.ROOT);
 			case WORK -> "Working: " + kind.label.toLowerCase(java.util.Locale.ROOT);
@@ -569,6 +596,31 @@ public class JabbaJob extends Goal {
 		return null;
 	}
 
+	/** Lets him look after the plants around him. Returns why not, or null when he starts. */
+	public @Nullable String farm(ServerPlayer owner) {
+		ServerLevel level = (ServerLevel) jabba.level();
+		if (active()) return "Jabba is already working.";
+		if (!owner.mayBuild()) return "You can't farm here.";
+		List<BlockPos> field = field(level, jabba.blockPosition(), JabbaJob::planted);
+		if (field.isEmpty()) return "Jabba sees no farm within " + FIELD + " blocks. Plant something, and take him there.";
+		if (field.stream().anyMatch(p -> !level.mayInteract(owner, p))) return "You can't farm here.";
+		home = site = jabba.blockPosition();
+		chests.removeIf(p -> !p.closerThan(home, FIELD) || !(level.getBlockEntity(p) instanceof ChestBlockEntity));
+		if (chests.isEmpty() && !addChest(level)) return "Jabba finds no room for his chest beside the plants.";
+		kind = Kind.FARM;
+		phase = Phase.WORK;
+		away = null;
+		full = false;
+		trail.clear();
+		forget();
+		jabba.stopRiding();
+		jabba.dropLeash();
+		jabba.setOrderedToSit(false);
+		jabba.setPersistenceRequired();
+		tell("looks after your farm now: " + field.size() + " plants. The harvest goes into his chest at " + chests.getFirst().toShortString() + ".");
+		return null;
+	}
+
 	/** The nearest Nether portal, at its foot. */
 	private @Nullable BlockPos portal(ServerLevel level) {
 		BlockPos at = jabba.blockPosition();
@@ -697,7 +749,8 @@ public class JabbaJob extends Goal {
 				if (overland(level, site) && (away == null || step(Vec3.atBottomCenterOf(site)))) arrive(level);
 			}
 			case WORK -> {
-				if (errand(kind)) supply(level);
+				if (kind == Kind.FARM) farm(level);
+				else if (errand(kind)) supply(level);
 				else if (++worked > SHIFT) recall("worked long enough.");
 				else work(level);
 			}
@@ -830,6 +883,10 @@ public class JabbaJob extends Goal {
 
 	/** Moves him a little straight towards a point, through anything. True once he is there. */
 	private boolean step(Vec3 to) {
+		return step(to, SPEED);
+	}
+
+	private boolean step(Vec3 to, double speed) {
 		Vec3 way = to.subtract(jabba.position());
 		double distance = way.length();
 		jabba.getNavigation().stop();
@@ -842,10 +899,10 @@ public class JabbaJob extends Goal {
 			jabba.setYBodyRot(jabba.getYRot());
 			jabba.setYHeadRot(jabba.getYRot());
 		}
-		Vec3 there = distance <= SPEED ? to : jabba.position().add(way.scale(SPEED / distance));
+		Vec3 there = distance <= speed ? to : jabba.position().add(way.scale(speed / distance));
 		if (!JabbaTrips.ready((ServerLevel) jabba.level(), Mth.floor(there.x), Mth.floor(there.z))) return false; // still being made
 		jabba.setPos(there);
-		return distance <= SPEED;
+		return distance <= speed;
 	}
 
 	/** The same in the Nether and the End, where he has to wait for the land ahead. */
@@ -1369,6 +1426,160 @@ public class JabbaJob extends Goal {
 		}
 	}
 
+	// ---------------------------------------------------------------- farming
+
+	/** Plants he can look after, grown or not. */
+	private static boolean planted(ServerLevel level, BlockPos pos, BlockState s) {
+		return s.getBlock() instanceof CropBlock || s.is(Blocks.NETHER_WART) || s.is(Blocks.COCOA) || s.is(Blocks.SWEET_BERRY_BUSH)
+			|| s.getBlock() instanceof StemBlock || s.getBlock() instanceof AttachedStemBlock || tall(s);
+	}
+
+	/** Those of which the lowest block stays, and grows again. */
+	private static boolean tall(BlockState s) {
+		return s.is(Blocks.SUGAR_CANE) || s.is(Blocks.CACTUS) || s.is(Blocks.BAMBOO);
+	}
+
+	private static boolean ripe(ServerLevel level, BlockPos pos, BlockState s) {
+		if (s.getBlock() instanceof CropBlock crop) return crop.isMaxAge(s);
+		if (s.is(Blocks.NETHER_WART)) return s.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE;
+		if (s.is(Blocks.COCOA)) return s.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE;
+		if (s.is(Blocks.SWEET_BERRY_BUSH)) return s.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE;
+		if (tall(s)) return level.getBlockState(pos.below()).is(s.getBlock()) && !level.getBlockState(pos.above()).is(s.getBlock()); // from the top down
+		return (s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON)) && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> { // not one that somebody put there
+			BlockState stem = level.getBlockState(pos.relative(d));
+			return stem.getBlock() instanceof AttachedStemBlock && stem.getValue(AttachedStemBlock.FACING) == d.getOpposite();
+		});
+	}
+
+	/** What stands there after the harvest. */
+	private static BlockState replanted(BlockState s) {
+		if (s.getBlock() instanceof CropBlock crop) return crop.getStateForAge(0);
+		if (s.is(Blocks.COCOA)) return s.setValue(CocoaBlock.AGE, 0);
+		if (s.is(Blocks.SWEET_BERRY_BUSH)) return s.setValue(SweetBerryBushBlock.AGE, 1);
+		return s.is(Blocks.NETHER_WART) ? s.getBlock().defaultBlockState() : Blocks.AIR.defaultBlockState();
+	}
+
+	private interface Plant {
+		boolean test(ServerLevel level, BlockPos pos, BlockState state);
+	}
+
+	private static List<BlockPos> field(ServerLevel level, BlockPos middle, Plant which) {
+		List<BlockPos> found = new ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-FIELD, -FIELD_HEIGHT, -FIELD), middle.offset(FIELD, FIELD_HEIGHT, FIELD)))
+			if (JabbaTrips.ready(level, pos.getX(), pos.getZ()) && which.test(level, pos, level.getBlockState(pos))) found.add(pos.immutable());
+		return found;
+	}
+
+	private void farm(ServerLevel level) {
+		jabba.resetFallDistance(); // or he would trample it
+		if (--pace > 0) return;
+		if (lid != null) {
+			lid(level, lid, false);
+			lid = null;
+		}
+		if (next == null) {
+			ItemStack carried = jabba.storage.getItems().stream().filter(s -> !s.isEmpty() && crops.contains(s.getItem())).findFirst().orElse(ItemStack.EMPTY);
+			if (queue.isEmpty() && !full) queue.addAll(field(level, home, JabbaJob::ripe));
+			boolean packed = jabba.storage.getItems().stream().noneMatch(ItemStack::isEmpty);
+			unloading = !(level.getBlockEntity(chests.getFirst()) instanceof ChestBlockEntity) || !carried.isEmpty() && (packed || queue.isEmpty());
+			if (unloading) {
+				next = chest(level, carried);
+				if (next == null) {
+					if (!full) tell("has no more room in his chests at your farm. Empty them and he goes on.");
+					full = true;
+				} else full = false;
+			} else {
+				full = false;
+				next = queue.stream().min(Comparator.comparingDouble(p -> p.distToCenterSqr(jabba.position()))).orElse(null);
+				queue.remove(next);
+			}
+			if (next == null) {
+				letGo();
+				queue.clear();
+				pace = 100;
+				return;
+			}
+		}
+		if (!step(Vec3.atBottomCenterOf(next), 0.3) && jabba.distanceToSqr(Vec3.atBottomCenterOf(next)) > 2.5) return;
+		BlockPos at = next;
+		next = null;
+		if (unloading) unload(level, at);
+		else harvest(level, at);
+	}
+
+	private void harvest(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (!ripe(level, pos, state)) return; // somebody was faster
+		List<ItemStack> drops = Block.getDrops(state, level, pos, null);
+		BlockState after = replanted(state);
+		if (!after.isAir() && !after.is(Blocks.SWEET_BERRY_BUSH)) { // one of the seeds goes back into the ground
+			ItemStack seed = drops.stream().filter(s -> s.is(state.getBlock().asItem())).findFirst().orElse(ItemStack.EMPTY);
+			if (seed.isEmpty()) after = Blocks.AIR.defaultBlockState();
+			seed.shrink(1);
+		}
+		jabba.swingForAttack(InteractionHand.MAIN_HAND);
+		level.levelEvent(2001, pos, Block.getId(state));
+		level.setBlock(pos, after, Block.UPDATE_ALL);
+		for (ItemStack drop : drops) {
+			if (drop.isEmpty()) continue;
+			crops.add(drop.getItem());
+			ItemStack left = jabba.storage.addItem(drop);
+			if (!left.isEmpty()) Block.popResource(level, pos, left);
+		}
+		pace = 6;
+	}
+
+	/** One of his chests with room for this, or the spot for a new one. Null if he has enough of them, or finds no spot. */
+	private @Nullable BlockPos chest(ServerLevel level, ItemStack what) {
+		for (BlockPos pos : chests)
+			if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest) || IntStream.range(0, chest.getContainerSize()).mapToObj(chest::getItem)
+				.anyMatch(s -> s.isEmpty() || ItemStack.isSameItemSameComponents(s, what) && s.getCount() < s.getMaxStackSize())) return pos;
+		return chests.size() < CHESTS && addChest(level) ? chests.getLast() : null;
+	}
+
+	/** Picks the spot nearest to the plants for another chest: on firm ground, where nothing is and nothing grows. */
+	private boolean addChest(ServerLevel level) {
+		List<BlockPos> plants = field(level, home, JabbaJob::planted);
+		if (plants.isEmpty()) return false;
+		BlockPos middle = chests.isEmpty() ? plants.stream().min(Comparator.comparingDouble(p -> p.distSqr(home))).get() : chests.getFirst();
+		BlockPos spot = BlockPos.betweenClosedStream(middle.offset(-8, -2, -8), middle.offset(8, 2, 8)).filter(p -> !chests.contains(p) && roomForChest(level, p))
+			.map(BlockPos::immutable).min(Comparator.comparingDouble(p -> p.distSqr(middle))).orElse(null);
+		return spot != null && chests.add(spot);
+	}
+
+	private static boolean roomForChest(ServerLevel level, BlockPos pos) {
+		BlockPos under = pos.below();
+		BlockState ground = level.getBlockState(under), there = level.getBlockState(pos);
+		return JabbaTrips.ready(level, pos.getX(), pos.getZ()) && there.canBeReplaced() && there.getFluidState().isEmpty() && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+			&& ground.isFaceSturdy(level, under, Direction.UP) && !ground.is(Blocks.FARMLAND) && !ground.is(Blocks.SOUL_SAND)
+			&& Direction.Plane.HORIZONTAL.stream().map(d -> level.getBlockState(pos.relative(d))).noneMatch(s -> s.getBlock() instanceof StemBlock || s.getBlock() instanceof AttachedStemBlock || s.is(Blocks.CACTUS)); // it would be in their way
+	}
+
+	/** Puts what he harvested into a chest of his, which he puts down first if it is not there. */
+	private void unload(ServerLevel level, BlockPos pos) {
+		if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity)) {
+			if (!roomForChest(level, pos)) { // somebody built there
+				chests.remove(pos);
+				if (chests.isEmpty() && !addChest(level)) recall("finds no room for his chest any more.");
+				return;
+			}
+			level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+			level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1, 0.8F);
+		}
+		if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
+		for (int i = 0; i < jabba.storage.getContainerSize(); i++)
+			if (crops.contains(jabba.storage.getItem(i).getItem())) jabba.storage.setItem(i, HopperBlockEntity.addItem(null, chest, jabba.storage.getItem(i), null));
+		lid(level, pos, true);
+		lid = pos;
+		pace = 12;
+	}
+
+	private static void lid(ServerLevel level, BlockPos pos, boolean open) {
+		if (!level.getBlockState(pos).is(Blocks.CHEST)) return;
+		level.blockEvent(pos, Blocks.CHEST, 1, open ? 1 : 0);
+		level.playSound(null, pos, open ? SoundEvents.CHEST_OPEN : SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1);
+	}
+
 	// ---------------------------------------------------------------- home again
 
 	/** Back to his owner wherever they are now, or to where he left and sits down there. */
@@ -1427,6 +1638,8 @@ public class JabbaJob extends Goal {
 	void save(ValueOutput out) {
 		out.store("job_picks", PICKS, IntStream.range(0, CHOICES.size()).filter(this::picked).mapToObj(i -> CHOICES.get(i).icon).toList());
 		out.store("job_builds", Build.CODEC.listOf(), builds);
+		out.store("job_chests", BlockPos.CODEC.listOf(), chests);
+		out.store("job_crops", BuiltInRegistries.ITEM.byNameCodec().listOf(), List.copyOf(crops));
 		if (!active()) return;
 		out.putString("job", kind.name());
 		out.putString("job_phase", phase.name());
@@ -1450,6 +1663,10 @@ public class JabbaJob extends Goal {
 		picked = IntStream.range(0, CHOICES.size()).filter(i -> picks.contains(CHOICES.get(i).icon)).mapToLong(i -> 1L << i).sum();
 		builds.clear();
 		in.read("job_builds", Build.CODEC.listOf()).ifPresent(builds::addAll);
+		chests.clear();
+		in.read("job_chests", BlockPos.CODEC.listOf()).ifPresent(chests::addAll);
+		crops.clear();
+		in.read("job_crops", BuiltInRegistries.ITEM.byNameCodec().listOf()).ifPresent(crops::addAll);
 		wreck = in.read("job_wreck", UUIDUtil.STRING_CODEC).orElse(wreck);
 		String job = in.getStringOr("job", "NONE");
 		int[] n = in.getIntArray("job_numbers").orElse(new int[0]);

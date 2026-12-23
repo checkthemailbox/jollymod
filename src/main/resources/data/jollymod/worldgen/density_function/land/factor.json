@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:cache",
+	"input": {
+		"type": "minecraft:lerp",
+		"alpha": {
+			"type": "minecraft:blend_alpha"
+		},
+		"first": 10.0,
+		"second": 6.0
+	}
+}

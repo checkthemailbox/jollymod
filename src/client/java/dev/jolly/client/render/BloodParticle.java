@@ -1,6 +1,5 @@
 package dev.jolly.client.render;
 
-import dev.jolly.client.world.SlopeModel;
 import dev.jolly.world.SlopeBlock;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -59,7 +58,7 @@ public final class BloodParticle extends SingleQuadParticle {
 			BlockPos below = BlockPos.containing(x, y - 0.01, z);
 			BlockState state = level.getBlockState(below);
 			if (state.getBlock() instanceof SlopeBlock) { // it lies on the smooth slope that is drawn, not on the step under it
-				float[] h = SlopeModel.corners(level, below, state);
+				float[] h = SlopeBlock.Around.of(level, below).corners();
 				float fx = (float) (x - below.getX()), fz = (float) (z - below.getZ());
 				setPos(x, below.getY() + Mth.lerp2(fx, fz, h[0], h[2], h[1], h[3]), z);
 				flat.rotationTo(0, 1, 0, (h[0] + h[1] - h[2] - h[3]) / 2, 1, (h[0] + h[2] - h[1] - h[3]) / 2);

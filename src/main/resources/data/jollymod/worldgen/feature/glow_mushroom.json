@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:huge_brown_mushroom",
+	"can_place_on": {
+		"type": "minecraft:solid"
+	},
+	"cap_provider": {
+		"id": "minecraft:pearlescent_froglight"
+	},
+	"foliage_radius": 3,
+	"stem_provider": {
+		"id": "minecraft:mushroom_stem",
+		"properties": {
+			"down": "false",
+			"east": "true",
+			"north": "true",
+			"south": "true",
+			"up": "false",
+			"west": "true"
+		}
+	}
+}

@@ -49,7 +49,7 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 		/** Which cap he wears (a JabbaWorker's role), or -1. */
 		int cap = -1;
 		float yaw, walk, speed, headYaw, headPitch, spit, death, scale;
-		boolean hurt, sitting;
+		boolean hurt, sitting, driving;
 		final ItemStackRenderState weapon = new ItemStackRenderState(), tool = new ItemStackRenderState(), goggles = new ItemStackRenderState();
 	}
 
@@ -79,6 +79,12 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 		s.hurt = j.hurtTime > 0 || j.deathTime > 0;
 		s.sitting = j.isInSittingPose();
 		s.scale = j.isBaby() ? 0.45F : 1;
+		s.driving = j.getVehicle() instanceof dev.jolly.entity.Car;
+		if (j.getVehicle() instanceof dev.jolly.entity.Car car) { // the mechanic at the wheel: he squeezes in
+			s.yaw = car.getYRot(partialTicks);
+			s.scale = 0.6F;
+			s.speed = 0;
+		}
 		s.cap = j instanceof dev.jolly.entity.JabbaWorker w ? w.role().ordinal() : -1;
 		items.updateForLiving(s.goggles, j.hasGoggles() ? j.getItemBySlot(EquipmentSlot.HEAD) : ItemStack.EMPTY, ItemDisplayContext.NONE, j);
 		items.updateForLiving(s.weapon, j.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, j);
@@ -107,7 +113,7 @@ public class JabbaRenderer extends EntityRenderer<Jabba, JabbaRenderer.State> {
 			float breath = Mth.sin(s.ageInTicks * 0.09F) * 0.012F * (1 - s.speed);
 			float flat = 1 - s.death * 0.75F; // dead, he melts into a puddle
 			float wide = (1 - stretch * 0.5F + breath) * (1 + s.death * 0.35F);
-			pose.translate(0, 0, stretch * 0.6F * s.scale);
+			pose.translate(0, 0, stretch * 0.6F * s.scale + (s.driving ? 0.3F : 0)); // up to the wheel
 			pose.scale(s.scale * wide, s.scale * (1 - stretch * 0.6F + breath) * flat, s.scale * (1 + stretch) * (1 + s.death * 0.2F));
 			int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(s.hurt));
 			Matrix4f[] bones = MESH.matrices(pose(s));

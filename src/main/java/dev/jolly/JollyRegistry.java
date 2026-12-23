@@ -75,6 +75,7 @@ public final class JollyRegistry {
 	public static EntityType<Duck> DUCK;
 	public static EntityType<Elf> ELF;
 	public static EntityType<dev.jolly.entity.Nuke> NUKE;
+	public static EntityType<dev.jolly.entity.ThrownShield> SHIELD;
 	public static EntityType<dev.jolly.entity.Krampus> KRAMPUS;
 	public static EntityType<Jabba> JABBA;
 	public static Item JABBA_EGG;
@@ -93,6 +94,8 @@ public final class JollyRegistry {
 	public static EntityType<dev.jolly.entity.JabbaWorker> JABBA_WORKER;
 	/** The villagers that drive on the roads (dev.jolly.feature.Traffic). */
 	public static EntityType<dev.jolly.entity.Motorist> MOTORIST;
+	/** Who walks about in the Alpha world. */
+	public static EntityType<dev.jolly.entity.Steve> STEVE;
 	/** Ground in eighths of a block (dev.jolly.world.SlopeBlock). */
 	public static Block ASPHALT, GRASS_SLOPE;
 	public static final net.minecraft.core.particles.SimpleParticleType BLOOD = net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple();
@@ -102,7 +105,7 @@ public final class JollyRegistry {
 	/** Car parts: wheels for every car, an engine for everyday cars, turbo for sports cars, V12 for supercars and hypercars. */
 	public static Item WHEEL, ENGINE, TURBO_ENGINE, V12_ENGINE;
 	private static final java.util.List<Item> CAR_ITEMS = new java.util.ArrayList<>();
-	public static SoundEvent CAR_ENGINE_START, CAR_TIRE_SCREECH;
+	public static SoundEvent CAR_ENGINE_START, CAR_TIRE_SCREECH, MECHANIC_MUSIC;
 	public static SoundEvent ELF_AMBIENT, ELF_SING, ELF_HURT, ELF_DEATH, ELF_LAUGH, ELF_GIFT;
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
@@ -129,7 +132,8 @@ public final class JollyRegistry {
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> mob(String name, EntityType.EntityFactory<T> factory, float w, float h) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id(name));
-		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.CREATURE).sized(w, h).build(key));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.CREATURE).sized(w, h)
+			.clientTrackingRange(name.equals("jabba_worker") ? 10 : 5).build(key)); // the mechanic is seen as far as his car
 	}
 
 	private static Item item(String name, Function<Item.Properties, Item> factory, Item.Properties props) {
@@ -146,8 +150,12 @@ public final class JollyRegistry {
 	}
 
 	private static <T extends Mob> EntityType<T> christmasMob(String name, MobCategory category, EntityType.EntityFactory<T> factory, float w, float h, AttributeSupplier.Builder attributes) {
+		return christmasMob(name, EntityType.Builder.of(factory, category).sized(w, h), attributes);
+	}
+
+	private static <T extends Mob> EntityType<T> christmasMob(String name, EntityType.Builder<T> how, AttributeSupplier.Builder attributes) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id(name));
-		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, category).sized(w, h).clientTrackingRange(8).build(key));
+		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, how.clientTrackingRange(8).build(key));
 		FabricDefaultAttributeRegistry.register(type, attributes);
 		CHRISTMAS_MOBS.put(name, type);
 		return type;
@@ -159,16 +167,85 @@ public final class JollyRegistry {
 			Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed));
 	}
 
+	/** Where one of these animals or monsters of the game lives; the Alpha world keeps to its own. */
+	private static java.util.function.Predicate<net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext> spawns(EntityType<?>... types) {
+		return BiomeSelectors.spawnsOneOf(types).and(biome -> biome.getBiomeKey() != dev.jolly.feature.Alpha.BIOME);
+	}
+
 	/** Hostile: spawns in the dark (at night, or in caves) wherever creepers do. Keep w under 1: from 1 up the game finds paths for a mob two blocks wide, and it gets stuck at obstacles. */
 	private static <T extends ChristmasMonster> void monster(String name, EntityType.EntityFactory<T> factory, float w, float h, double health, double speed, double damage, int weight, int maxGroup) {
 		EntityType<T> type = christmasMob(name, MobCategory.MONSTER, factory, w, h, Monster.createMonsterAttributes()
 			.add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.ATTACK_DAMAGE, damage).add(Attributes.FOLLOW_RANGE, 24));
 		SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
-		BiomeModifications.addSpawn(BiomeSelectors.spawnsOneOf(EntityTypes.CREEPER), MobCategory.MONSTER, type, weight, 1, maxGroup);
+		BiomeModifications.addSpawn(spawns(EntityTypes.CREEPER), MobCategory.MONSTER, type, weight, 1, maxGroup);
 	}
 
 	private static ChristmasMonster.Kind monsterSounds(String name) {
 		return new ChristmasMonster.Kind(sound(name + ".ambient"), sound(name + ".hurt"), sound(name + ".death"));
+	}
+
+	/** Biomes by name, the mod's own or else the game's. */
+	private static java.util.function.Predicate<net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext> biomes(String... names) {
+		var all = java.util.Set.of(names);
+		return biome -> all.contains(biome.getBiomeKey().identifier().getPath());
+	}
+
+	private static EntityType<dev.jolly.entity.WildAnimal> wildAnimal(String name, MobCategory category, float w, float h, double health, double speed, double damage, Item food) {
+		var attributes = Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed);
+		if (damage > 0) attributes.add(Attributes.ATTACK_DAMAGE, damage);
+		var kind = new ChristmasAnimal.Kind(food, sound(name + ".ambient"), sound(name + ".hurt"), sound(name + ".death"));
+		SoundEvent attack = damage > 0 ? sound(name + ".attack") : null;
+		var type = christmasMob(name, category, (EntityType<dev.jolly.entity.WildAnimal> t, net.minecraft.world.level.Level level) -> new dev.jolly.entity.WildAnimal(t, level, kind, attack), w, h, attributes);
+		if (category == MobCategory.CREATURE) SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
+		else SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dev.jolly.entity.WildAnimal::checkCaveSpawnRules);
+		return type;
+	}
+
+	/** below: the highest it spawns, for those that live in caves. fire: made of it, so it does not burn. */
+	private static EntityType<dev.jolly.entity.WildMonster> wildMonster(String name, float w, float h, double health, double speed, double damage, int below, boolean fire, java.util.function.Consumer<net.minecraft.world.entity.LivingEntity> bite) {
+		var kind = monsterSounds(name);
+		SoundEvent attack = sound(name + ".attack");
+		EntityType.Builder<dev.jolly.entity.WildMonster> how = EntityType.Builder.of((t, level) -> new dev.jolly.entity.WildMonster(t, level, kind, attack, bite), MobCategory.MONSTER);
+		if (fire) how.fireImmune();
+		var type = christmasMob(name, how.sized(w, h), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, speed)
+			.add(Attributes.ATTACK_DAMAGE, damage).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ATTACK_KNOCKBACK, health > 50 ? 1.2 : 0));
+		SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			(t, level, reason, pos, random) -> pos.getY() < below && Monster.checkMonsterSpawnRules(t, level, reason, pos, random));
+		return type;
+	}
+
+	/** The animals and monsters of blender/build_wild.py. They live in the mod's biomes and in those of the game's that suit them. */
+	private static void wildMobs() {
+		var creature = MobCategory.CREATURE;
+		var ambient = MobCategory.AMBIENT;
+		var monster = MobCategory.MONSTER;
+		BiomeModifications.addSpawn(biomes("redwood_forest", "taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga", "windswept_forest"), creature, wildAnimal("grizzly_bear", creature, 0.95F, 1.5F, 36, 0.24, 7, Items.SALMON), 7, 1, 2);
+		BiomeModifications.addSpawn(biomes("redwood_forest", "taiga", "snowy_taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga"), creature, wildAnimal("moose", creature, 0.95F, 2.3F, 30, 0.22, 0, Items.WHEAT), 8, 1, 3);
+		BiomeModifications.addSpawn(biomes("tropics", "swamp", "mangrove_swamp", "jungle", "sparse_jungle"), creature, wildAnimal("capybara", creature, 0.7F, 1, 14, 0.18, 0, Items.MELON_SLICE), 12, 3, 5);
+		BiomeModifications.addSpawn(biomes("tropics", "mangrove_swamp"), creature, wildAnimal("flamingo", creature, 0.6F, 2.1F, 8, 0.2, 0, Items.KELP), 12, 3, 6);
+		BiomeModifications.addSpawn(biomes("redwood_forest", "glow_grove", "forest", "birch_forest", "dark_forest", "dappled_forest"), creature, wildAnimal("raccoon", creature, 0.6F, 0.85F, 10, 0.27, 0, Items.SWEET_BERRIES), 8, 1, 3);
+		BiomeModifications.addSpawn(biomes("frost_spires", "snowy_plains", "snowy_slopes", "grove", "meadow"), creature, wildAnimal("yak", creature, 0.95F, 1.6F, 28, 0.18, 0, Items.WHEAT), 10, 2, 4);
+		BiomeModifications.addSpawn(biomes("mushroom_caverns", "glowworm_grotto", "lush_caves"), ambient, wildAnimal("cave_snail", ambient, 0.8F, 1, 16, 0.09, 0, Items.BROWN_MUSHROOM), 12, 1, 2);
+
+		SoundEvent butterflyWings = sound("butterfly.ambient");
+		var butterfly = christmasMob("butterfly", creature, (EntityType<dev.jolly.entity.Flutterer> t, net.minecraft.world.level.Level level) -> new dev.jolly.entity.Flutterer(t, level, butterflyWings), 0.8F, 0.6F, net.minecraft.world.entity.ambient.Bat.createAttributes().add(Attributes.MAX_HEALTH, 2).add(Attributes.SCALE, 0.7));
+		SpawnPlacements.register(butterfly, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getRawBrightness(pos, 0) > 8);
+		BiomeModifications.addSpawn(biomes("lavender_fields"), creature, butterfly, 30, 3, 6);
+		BiomeModifications.addSpawn(biomes("tropics", "flower_forest", "meadow", "sunflower_plains", "cherry_grove"), creature, butterfly, 14, 3, 6);
+		SoundEvent mothWings = sound("glow_moth.ambient");
+		var moth = christmasMob("glow_moth", ambient, (EntityType<dev.jolly.entity.Flutterer> t, net.minecraft.world.level.Level level) -> new dev.jolly.entity.Flutterer(t, level, mothWings), 0.8F, 0.6F, net.minecraft.world.entity.ambient.Bat.createAttributes().add(Attributes.MAX_HEALTH, 4).add(Attributes.SCALE, 0.8));
+		SpawnPlacements.register(moth, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dev.jolly.entity.WildAnimal::checkCaveSpawnRules);
+		BiomeModifications.addSpawn(biomes("glowworm_grotto", "mushroom_caverns", "crystal_caverns", "lush_caves"), ambient, moth, 14, 2, 4);
+
+		int anywhere = Integer.MAX_VALUE, deep = 46;
+		var land = spawns(EntityTypes.CREEPER);
+		BiomeModifications.addSpawn(land, monster, wildMonster("cave_troll", 0.95F, 2.5F, 60, 0.2, 9, deep, false, hit -> {}), 14, 1, 1);
+		BiomeModifications.addSpawn(land, monster, wildMonster("lost_miner", 0.6F, 2.1F, 24, 0.24, 5, deep, false, hit -> {}), 40, 1, 2);
+		BiomeModifications.addSpawn(biomes("crystal_caverns", "dripstone_caves"), monster, wildMonster("crystal_crawler", 0.95F, 1, 22, 0.3, 4, deep, false, hit -> hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100))), 90, 1, 3);
+		BiomeModifications.addSpawn(biomes("frozen_caverns", "frost_spires", "ice_spikes"), monster, wildMonster("frost_ghoul", 0.6F, 2.2F, 26, 0.26, 5, anywhere, false, hit -> hit.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1))), 80, 1, 2);
+		BiomeModifications.addSpawn(biomes("magma_caverns", "ash_wastes"), monster, wildMonster("ember_golem", 0.95F, 2.2F, 55, 0.2, 8, anywhere, true, hit -> hit.igniteForSeconds(4)), 40, 1, 1);
+		BiomeModifications.addSpawn(biomes("mushroom_caverns", "glow_grove"), monster, wildMonster("spore_walker", 0.8F, 1.9F, 24, 0.23, 4, anywhere, false, hit -> hit.addEffect(new MobEffectInstance(MobEffects.POISON, 100))), 80, 1, 3);
+		BiomeModifications.addSpawn(biomes("ash_wastes", "magma_caverns"), monster, wildMonster("ash_hound", 0.8F, 1.4F, 20, 0.34, 5, anywhere, true, hit -> hit.igniteForSeconds(2)), 70, 2, 3);
 	}
 
 	private static void christmasMobs() {
@@ -180,7 +257,7 @@ public final class JollyRegistry {
 		SpawnPlacements.register(hedgehog, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
 		SpawnPlacements.register(penguin, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
 		SpawnPlacements.register(walrus, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ChristmasAnimal::checkShoreSpawnRules);
-		var land = BiomeSelectors.spawnsOneOf(EntityTypes.SHEEP, EntityTypes.PIG);
+		var land = spawns(EntityTypes.SHEEP, EntityTypes.PIG);
 		var shore = BiomeSelectors.tag(BiomeTags.IS_BEACH).or(BiomeSelectors.tag(BiomeTags.IS_RIVER)).or(BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES));
 		BiomeModifications.addSpawn(land, MobCategory.CREATURE, reindeer, 8, 2, 4);
 		BiomeModifications.addSpawn(land, MobCategory.CREATURE, hedgehog, 8, 1, 3);
@@ -217,6 +294,7 @@ public final class JollyRegistry {
 				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE_SEEDS)).when(LootItemRandomChanceCondition.randomChance(0.05F)))
 					.withPool(LootPool.lootPool().add(LootItem.lootTableItem(GREEN_APPLE)).when(LootItemRandomChanceCondition.randomChance(0.02F)));
 		});
+		wildMobs();
 		CHRISTMAS_MOBS.forEach((name, type) -> item(name + "_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(type)));
 
 		JABBA_AMBIENT = sound("jabba.ambient");
@@ -248,15 +326,24 @@ public final class JollyRegistry {
 			.sized(2.0F, 1.5F).clientTrackingRange(10).updateInterval(1).build(carKey));
 		CAR_ENGINE_START = sound("car.engine_start");
 		CAR_TIRE_SCREECH = sound("car.tire_screech");
+		MECHANIC_MUSIC = sound("car.mechanic_music");
 		for (dev.jolly.entity.Car.Kind kind : dev.jolly.entity.Car.Kind.values()) kind.engine = sound("car.engine_" + kind.sound);
 		JABBA_WORKER = mob("jabba_worker", dev.jolly.entity.JabbaWorker::new, 0.95F, 1.6F);
 		FabricDefaultAttributeRegistry.register(JABBA_WORKER, Jabba.createAttributes());
 		ResourceKey<EntityType<?>> motorist = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("motorist"));
 		MOTORIST = Registry.register(BuiltInRegistries.ENTITY_TYPE, motorist, EntityType.Builder.<dev.jolly.entity.Motorist>of(dev.jolly.entity.Motorist::new, MobCategory.MISC)
 			.sized(0.6F, 1.95F).eyeHeight(1.62F).vehicleAttachment(new net.minecraft.world.phys.Vec3(0, 0.6, 0)).noSave().noLootTable().clientTrackingRange(10).build(motorist));
+		ResourceKey<EntityType<?>> steve = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("steve"));
+		STEVE = Registry.register(BuiltInRegistries.ENTITY_TYPE, steve, EntityType.Builder.<dev.jolly.entity.Steve>of(dev.jolly.entity.Steve::new, MobCategory.MISC)
+			.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().noSummon().noLootTable().clientTrackingRange(10).updateInterval(1).build(steve));
+		FabricDefaultAttributeRegistry.register(STEVE, net.minecraft.world.entity.Mob.createMobAttributes());
 		FabricDefaultAttributeRegistry.register(MOTORIST, dev.jolly.entity.Motorist.createAttributes());
 		Registry.register(BuiltInRegistries.PARTICLE_TYPE, JollyMod.id("blood"), BLOOD);
+		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, JollyMod.id("land"), dev.jolly.world.LandFunction.CODEC);
+		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, JollyMod.id("caves"), dev.jolly.world.CaveFunction.CODEC);
+		Registry.register(BuiltInRegistries.BIOME_SOURCE, JollyMod.id("land"), dev.jolly.world.LandBiomes.CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, JollyMod.id("road"), dev.jolly.world.RoadFeature.CODEC);
+		Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, JollyMod.id("off_road"), dev.jolly.world.OffRoad.CODEC);
 		BiomeModifications.addFeature(BiomeSelectors.all(), net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS,
 			ResourceKey.create(Registries.PLACED_FEATURE, JollyMod.id("road")));
 		ASPHALT = block("asphalt", dev.jolly.world.SlopeBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.8F, 6F).sound(SoundType.STONE));
@@ -345,7 +432,7 @@ public final class JollyRegistry {
 		SpawnPlacements.register(DUCK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
 		// ducks take the place of chickens in every biome that has them, and also live by rivers and in swamps
 		BiomeModifications.create(JollyMod.id("ducks_replace_chickens")).add(ModificationPhase.REPLACEMENTS,
-			BiomeSelectors.spawnsOneOf(net.minecraft.world.entity.EntityTypes.CHICKEN), ctx -> {
+			spawns(net.minecraft.world.entity.EntityTypes.CHICKEN), ctx -> {
 				ctx.getMobSpawnSettings().removeSpawnsOfEntityType(net.minecraft.world.entity.EntityTypes.CHICKEN);
 				ctx.getMobSpawnSettings().addSpawn(DUCK, 10, 2, 4);
 			});
@@ -357,6 +444,9 @@ public final class JollyRegistry {
 		NUKE = Registry.register(BuiltInRegistries.ENTITY_TYPE, nukeKey, EntityType.Builder.<dev.jolly.entity.Nuke>of(dev.jolly.entity.Nuke::new, MobCategory.MISC)
 			.sized(4F, 20F).noSave().fireImmune().clientTrackingRange(32).updateInterval(1).build(nukeKey));
 		dev.jolly.entity.Nuke.init();
+		ResourceKey<EntityType<?>> shieldKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("shield"));
+		SHIELD = Registry.register(BuiltInRegistries.ENTITY_TYPE, shieldKey, EntityType.Builder.<dev.jolly.entity.ThrownShield>of(dev.jolly.entity.ThrownShield::new, MobCategory.MISC)
+			.sized(0.8F, 0.4F).noLootTable().clientTrackingRange(8).updateInterval(1).build(shieldKey));
 		cars();
 
 		ResourceKey<CreativeModeTab> tabKey = ResourceKey.create(Registries.CREATIVE_MODE_TAB, JollyMod.id("jolly"));

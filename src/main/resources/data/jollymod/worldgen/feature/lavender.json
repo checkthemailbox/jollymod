@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": "minecraft:allium",
+				"weight": 10
+			},
+			{
+				"data": "minecraft:cornflower",
+				"weight": 2
+			},
+			{
+				"data": "minecraft:azure_bluet",
+				"weight": 1
+			},
+			{
+				"data": {
+					"id": "minecraft:lilac",
+					"properties": {
+						"half": "lower"
+					}
+				},
+				"weight": 5
+			}
+		]
+	}
+}

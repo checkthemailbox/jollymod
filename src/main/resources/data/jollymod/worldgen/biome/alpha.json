@@ -1,0 +1,109 @@
+{
+	"attributes": {
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"creature": [
+						{
+							"type": "minecraft:sheep",
+							"count": 4,
+							"weight": 12
+						},
+						{
+							"type": "minecraft:pig",
+							"count": 4,
+							"weight": 10
+						},
+						{
+							"type": "minecraft:chicken",
+							"count": 4,
+							"weight": 10
+						},
+						{
+							"type": "minecraft:cow",
+							"count": 4,
+							"weight": 8
+						}
+					],
+					"monster": [
+						{
+							"type": "minecraft:spider",
+							"count": 4,
+							"weight": 100
+						},
+						{
+							"type": "minecraft:zombie",
+							"count": 4,
+							"weight": 100
+						},
+						{
+							"type": "minecraft:skeleton",
+							"count": 4,
+							"weight": 100
+						},
+						{
+							"type": "minecraft:creeper",
+							"count": 4,
+							"weight": 100
+						},
+						{
+							"type": "minecraft:slime",
+							"count": 4,
+							"weight": 10
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		},
+		"minecraft:visual/sky_color": "#88bbff"
+	},
+	"carvers": [
+		"jollymod:alpha_cave"
+	],
+	"downfall": 0.4,
+	"effects": {
+		"water_color": "#2f43f4"
+	},
+	"features": [
+		[],
+		[],
+		[],
+		[
+			"jollymod:alpha/dungeons"
+		],
+		[],
+		[],
+		[
+			"jollymod:alpha/ore_dirt",
+			"jollymod:alpha/ore_gravel",
+			"jollymod:alpha/ore_coal",
+			"jollymod:alpha/ore_iron",
+			"jollymod:alpha/ore_gold",
+			"jollymod:alpha/ore_redstone",
+			"jollymod:alpha/ore_diamond",
+			"jollymod:alpha/clay"
+		],
+		[],
+		[
+			"jollymod:alpha/springs_water",
+			"jollymod:alpha/springs_lava"
+		],
+		[
+			"jollymod:alpha/trees",
+			"jollymod:alpha/lone_tree",
+			"jollymod:alpha/big_trees",
+			"jollymod:alpha/bare_trees",
+			"jollymod:alpha/dandelions",
+			"jollymod:alpha/roses",
+			"jollymod:alpha/brown_mushrooms",
+			"jollymod:alpha/red_mushrooms",
+			"minecraft:patch_sugar_cane",
+			"minecraft:patch_cactus_desert"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"temperature": 0.8
+}

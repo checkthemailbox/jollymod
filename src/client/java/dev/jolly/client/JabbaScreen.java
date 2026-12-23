@@ -27,7 +27,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 	private static final int PANEL = 178, COLUMNS = 5, CELL = 18;
 	private final Button[] jobs = new Button[NEEDS.length];
 	private final List<Button> picks = new ArrayList<>();
-	private Button fetch, build, destroy;
+	private Button fetch, build, destroy, farm;
 	private final int[] groupY = new int[GROUPS.length];
 
 	public JabbaScreen(JabbaMenu menu, Inventory inventory, Component title) {
@@ -52,6 +52,8 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 		}).bounds(leftPos + 7 + 3 * 33, topPos + 39, 31, 16).tooltip(Tooltip.create(Component.literal("Give him a schematic. He gets the materials, comes back, and builds it where you want it."))).build());
 		destroy = addRenderableWidget(Button.builder(Component.literal("Destroy"), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, JabbaJob.Kind.DESTROY.ordinal()))
 			.bounds(leftPos + 124, topPos + 57, 46, 15).tooltip(Tooltip.create(Component.literal("He remembers what he built. Pick one and he tears it down again."))).build());
+		farm = addRenderableWidget(Button.builder(Component.literal("Farm"), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, JabbaJob.Kind.FARM.ordinal()))
+			.bounds(leftPos + 91, topPos + 57, 31, 15).tooltip(Tooltip.create(Component.literal("Needs no tool. He stays here, harvests what is ripe within 24 blocks, plants it again, and puts it all into a chest of his own."))).build());
 		picks.clear();
 		int y = 6;
 		for (var kind : JabbaJob.Kind.values()) {
@@ -107,7 +109,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 		for (int i = 0; i < jobs.length; i++) jobs[i].active = working == (i == JabbaMenu.COME_HOME);
 		fetch.active = !working;
 		build.active = !working || ready();
-		destroy.visible = !working; // the text beside it needs the room then
+		destroy.visible = farm.visible = !working; // the text beside it needs the room then
 		for (Button pick : picks) pick.active = !working;
 	}
 
@@ -134,7 +136,7 @@ public class JabbaScreen extends AbstractContainerScreen<JabbaMenu> {
 		var kind = JabbaJob.Kind.values()[Math.floorMod(menu.job.get(0), JabbaJob.Kind.values().length)];
 		String doing = kind == JabbaJob.Kind.NONE ? "Give him a job." : ready() ? "Press Build to pick the spot." : switch (JabbaJob.Phase.values()[Math.floorMod(menu.job.get(1), JabbaJob.Phase.values().length)]) {
 			case OUT -> "Leaving";
-			case WORK -> "Working";
+			case WORK -> kind == JabbaJob.Kind.FARM ? "Farming" : "Working";
 			case BUILDING -> kind == JabbaJob.Kind.DESTROY ? "Tearing down" : "Building";
 			default -> "Coming home";
 		} + ", " + dev.jolly.entity.JabbaMenu.distanceText(menu.job.get(2)) + " away";

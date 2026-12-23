@@ -58,6 +58,8 @@ public class Motorist extends PathfinderMob {
 	/** How long they are still afraid, how long they keep still for it, of whom, and when they last screamed. */
 	private int panic, still, screamed;
 	private @Nullable Entity fear;
+	/** Ticks they still lie or stumble about after somebody dragged them out of their car (see Theft). */
+	public int dazed;
 
 	public Motorist(EntityType<? extends Motorist> type, Level level) {
 		super(type, level);
@@ -142,7 +144,19 @@ public class Motorist extends PathfinderMob {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
-		if (getVehicle() instanceof Car car && car.getFirstPassenger() == this) Traffic.drive(level, this, car);
+		if (isPolice() && !City.in(level)) { // from before they were only in Calora
+			leave();
+			return;
+		}
+		if (dazed > 0) {
+			dazed--;
+			getNavigation().stop();
+			setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+		} else if (dev.jolly.feature.Theft.holds(getVehicle()) && getVehicle() instanceof Car car) {
+			car.botGas = false;
+			car.botBrake = car.moved().horizontalDistance() > 0.01;
+			car.botSteer = 0;
+		} else if (getVehicle() instanceof Car car && car.getFirstPassenger() == this) Traffic.drive(level, this, car);
 		else if (prey != null && isPolice() && City.in(level)) City.officer(level, this);
 		else if (City.in(level)) feel(level);
 		if (tickCount % 20 != 0) return;
@@ -299,6 +313,7 @@ public class Motorist extends PathfinderMob {
 	/** At the desk, now and then to the water cooler or a cabinet, and back. */
 	private void work() {
 		if (mood() == WORKING) {
+			setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); // without gravity the smallest push would carry them off
 			if (errands.isEmpty() || random.nextInt(1200) != 0) return;
 			getUp();
 			errand = errands.get(random.nextInt(errands.size()));
@@ -309,6 +324,15 @@ public class Motorist extends PathfinderMob {
 			if (errand == null) sit();
 			else if (++rest > 80) errand = null;
 		} else if (tickCount % 10 == 0 && getNavigation().isDone()) getNavigation().moveTo(to.x, to.y, to.z, 0.8);
+	}
+
+	/** Out of the chair first: nothing holds somebody in it, so the knock of a bullet (also a police one that missed) would carry them off into the sky. */
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		getUp();
+		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt && isAlive() && !isPassenger() && City.in(level) && source.getEntity() != null) frighten(source.getEntity());
+		return hurt;
 	}
 
 	@Override

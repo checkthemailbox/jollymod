@@ -21,10 +21,16 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 
 	/**
 	 * How to pose and show it: wheel spin (radians), front wheel angle (degrees), the gear (for the lever), the parts that
-	 * broke off or hang loose (see Car.lost) and, for a flying part, the only part to draw (-1: the whole car).
+	 * broke off or hang loose (see Car.lost), for a flying part, the only part to draw (-1: the whole car), and how far the left
+	 * and the right front door are open (radians).
 	 */
-	public record Wheels(float spin, float steer, int gear, int lost, int only) {
-		public static final Wheels STILL = new Wheels(0, 0, Car.NEUTRAL, 0, -1);
+	public record Wheels(float spin, float steer, int gear, int lost, int only, float left, float right) {
+		public static final Wheels STILL = new Wheels(0, 0, Car.NEUTRAL, 0, -1, 0, 0);
+	}
+
+	/** Jensen's car (see Scenes), at a pose with its front at -z. */
+	public static void submitRide(PoseStack pose, SubmitNodeCollector collector, float spin, float door, int light) {
+		CarMesh.named("car_rtx").submit(pose, collector, new Wheels(spin, 0, 1, 0, -1, 0, door), light, true);
 	}
 
 	/** Draws a car at the current pose: y up from the ground, the front towards +Z (the way the entity faces at yaw 0). */
@@ -41,7 +47,7 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 
 	public static class State extends EntityRenderState {
 		Car.Kind kind = Car.Kind.values()[0];
-		float yaw, spin, steer, roll, hurt, tumbleX, tumbleY, flip, nose, raised, time;
+		float yaw, spin, steer, door, hurt, tumbleX, tumbleY, flip, nose, raised, time;
 		int police;
 		int hurtDir, gear, lost, only = -1;
 		/** You, when you drive it and look out of your own eyes: then your arms are drawn on the steering wheel. */
@@ -65,7 +71,6 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		state.yaw = car.getYRot(partialTicks);
 		state.spin = Mth.lerp(partialTicks, car.wheelSpinO, car.wheelSpin);
 		state.steer = Mth.lerp(partialTicks, car.steerO, car.steer);
-		state.roll = Mth.lerp(partialTicks, car.rollO, car.roll);
 		state.hurt = car.getHurtTime() - partialTicks;
 		state.flip = Mth.lerp(partialTicks, car.flipO, car.flip);
 		state.nose = Mth.lerp(partialTicks, car.noseO, car.nose);
@@ -76,7 +81,16 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		state.gear = car.gear();
 		state.lost = car.lost();
 		state.only = car.debrisPart;
+		state.door = dev.jolly.client.Scenes.door(car, partialTicks);
 		state.driver = car.getControllingPassenger() instanceof net.minecraft.client.player.LocalPlayer p && DriverArms.firstPerson(p) ? p : null;
+		if (car.level().getEntity(car.towedBy()) instanceof Car tow) { // the rope from its nose to the back of the mechanic's car
+			var rope = new EntityRenderState.LeashState();
+			rope.offset = new net.minecraft.world.phys.Vec3(0, 0.4, 2.2).yRot(-state.yaw * Mth.DEG_TO_RAD);
+			rope.start = car.getPosition(partialTicks).add(rope.offset);
+			rope.end = tow.getPosition(partialTicks).add(new net.minecraft.world.phys.Vec3(0, 0.6, -2.7).yRot(-tow.getYRot(partialTicks) * Mth.DEG_TO_RAD));
+			rope.slack = false;
+			state.leashStates = java.util.List.of(rope);
+		}
 		if (car.debrisPart >= 0) {
 			float[] t = dev.jolly.client.CarDebris.tumble(car, partialTicks);
 			state.tumbleX = t[0];
@@ -95,13 +109,12 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		pose.rotate(Axis.YP.rotationDegrees(-state.yaw));
 		if (state.only < 0) CarTilt.lean(pose, state.flip, state.nose, state.raised);
 		if (state.hurt > 0) pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(state.hurt) * state.hurt * 0.4F * state.hurtDir)); // wobbles when hit, like a boat
-		pose.rotate(Axis.ZP.rotationDegrees(-state.roll));
 		if (state.only >= 0) {
 			pose.translate(0, Car.isWheel(state.only) ? 0.16F : 0.08F, 0); // it lies on the ground, not in it
 			pose.rotate(Axis.YP.rotationDegrees(state.tumbleY));
 			pose.rotate((dev.jolly.client.CarDebris.onSide(state.only) ? Axis.ZP : Axis.XP).rotationDegrees(state.tumbleX));
 		}
-		submit(CarMesh.of(state.kind, state.distanceToCameraSq > NEAR), pose, collector, new Wheels(state.spin, state.steer, state.gear, state.lost, state.only), state.lightCoords, true);
+		submit(CarMesh.of(state.kind, state.distanceToCameraSq > NEAR), pose, collector, new Wheels(state.spin, state.steer, state.gear, state.lost, state.only, state.door, 0), state.lightCoords, true);
 		if (state.police > 0) PoliceLights.submit(CarMesh.of(state.kind, true), state.police > 1, state.time, pose, collector, state.lightCoords);
 		if (state.driver != null) DriverArms.submit(state.driver, state.kind, state.steer, pose, collector, state.lightCoords);
 		pose.popPose();

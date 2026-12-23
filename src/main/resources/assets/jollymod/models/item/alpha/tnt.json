@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/tnt", "textures": {"bottom": "jollymod:block/alpha/tnt_bottom", "side": "jollymod:block/alpha/tnt_side", "top": "jollymod:block/alpha/tnt_top"}}

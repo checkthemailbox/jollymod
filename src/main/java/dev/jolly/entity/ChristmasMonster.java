@@ -22,7 +22,7 @@ public class ChristmasMonster extends Monster {
 	public record Kind(SoundEvent ambient, SoundEvent hurt, SoundEvent death) {}
 
 	/** Long enough to see the attack animations made in Blender. */
-	private static final SwingAnimation SWING = new SwingAnimation(SwingAnimationType.WHACK, 12);
+	static final SwingAnimation SWING = new SwingAnimation(SwingAnimationType.WHACK, 12);
 
 	private final Kind kind;
 

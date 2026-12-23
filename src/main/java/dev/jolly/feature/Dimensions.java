@@ -62,7 +62,7 @@ public final class Dimensions {
 		}
 	}
 
-	/** Where somebody went into Calora: the lit portals at its gas stations lead back there. */
+	/** Where somebody went into one of them: the way home leads back there. */
 	private static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Vec3> HOME = net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.create(JollyMod.id("home"), b -> b.persistent(Vec3.CODEC).copyOnDeath());
 
 	public static final List<Place> ALL = List.of(
@@ -132,6 +132,13 @@ public final class Dimensions {
 		return found.stream().anyMatch(p -> found.contains(p.above()) && found.contains(p.relative(side)) && found.contains(p.above().relative(side)) && found.contains(p.above(2))) ? found : null;
 	}
 
+	/** Back to where somebody went into one of the dimensions, or to their bed. */
+	public static TeleportTransition home(ServerPlayer p) {
+		Vec3 home = p.getAttached(HOME);
+		return home == null ? p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING)
+			: new TeleportTransition(p.level().getServer().overworld(), home, Vec3.ZERO, p.getYRot(), p.getXRot(), TeleportTransition.PLACE_PORTAL_TICKET);
+	}
+
 	/** Where a portal leads an entity: to the portal nearest to the same place on the other side, or to a new one. */
 	public static @Nullable TeleportTransition destination(Block portal, ServerLevel level, Entity entity) {
 		Place place = ALL.stream().filter(p -> p.portal() == portal).findFirst().orElse(null);
@@ -140,11 +147,7 @@ public final class Dimensions {
 		if (entity instanceof ServerPlayer p) {
 			var land = dev.jolly.world.Calora.of(level);
 			if (land == null) p.setAttached(HOME, p.position());
-			else if (land.wayOut(p.blockPosition())) {
-				Vec3 home = p.getAttached(HOME);
-				return home == null ? p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.PLAY_PORTAL_SOUND)
-					: new TeleportTransition(to, home, Vec3.ZERO, p.getYRot(), p.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
-			}
+			else if (land.wayOut(p.blockPosition())) return home(p); // one from before there were rides home
 		}
 		BlockPos at = to.getWorldBorder().clampToBounds(entity.getX(), entity.getY(), entity.getZ());
 		PoiManager pois = to.getPoiManager();
@@ -153,6 +156,10 @@ public final class Dimensions {
 			.min(Comparator.<BlockPos>comparingDouble(p -> p.distSqr(at)).thenComparingInt(BlockPos::getY)).orElse(null);
 		if (exit == null) {
 			if (entity.isSpectator()) return null;
+			if (entity instanceof ServerPlayer && City.in(to)) { // a street, and no portal: the way back is a ride
+				BlockPos floor = floor(to, shore(to, at), STREET);
+				if (floor != null) return new TeleportTransition(to, Vec3.atBottomCenterOf(floor.above()), Vec3.ZERO, entity.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+			}
 			exit = build(to, shore(to, at), place);
 		}
 		while (to.getBlockState(exit.below()).is(portal)) exit = exit.below();
@@ -187,12 +194,11 @@ public final class Dimensions {
 		return at;
 	}
 
-	/** Builds a portal near a place, on firm ground under the sky if there is any. Returns a block of it. */
-	private static BlockPos build(ServerLevel level, BlockPos at, Place place) {
+	/** Firm ground near a place, under the sky if there is any, with room for a portal; or null. */
+	private static @Nullable BlockPos floor(ServerLevel level, BlockPos at, int far) {
 		int top = Math.min(level.getMaxY(), level.getMinY() + level.getLogicalHeight() - 1) - 6, bottom = level.getMinY() + 6;
 		BlockPos best = null;
 		boolean roof = level.dimensionType().hasCeiling(), city = City.in(level);
-		int far = city ? STREET : ROOM;
 		for (BlockPos column : BlockPos.betweenClosed(at.offset(-far, 0, -far), at.offset(far, 0, far))) {
 			int highest = Math.min(top, level.getChunkAt(column).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX() & 15, column.getZ() & 15) + 1); // loads the chunk, unlike the level's own getHeight
 			if (city && highest > dev.jolly.world.Calora.GROUND + 1) continue; // down in the street, not on top of a tower
@@ -202,6 +208,14 @@ public final class Dimensions {
 				best = floor;
 			}
 		}
+		return best;
+	}
+
+	/** Builds a portal near a place. Returns a block of it. */
+	private static BlockPos build(ServerLevel level, BlockPos at, Place place) {
+		int top = Math.min(level.getMaxY(), level.getMinY() + level.getLogicalHeight() - 1) - 6;
+		boolean roof = level.dimensionType().hasCeiling();
+		BlockPos best = floor(level, at, City.in(level) ? STREET : ROOM);
 		boolean found = best != null;
 		if (!found) best = new BlockPos(at.getX(), Math.clamp(roof ? at.getY() : level.getChunkAt(at).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX() & 15, at.getZ() & 15) + 1, Math.min(64, top), top), at.getZ());
 		BlockState frame = place.frame.defaultBlockState(), portal = place.portal().defaultBlockState();

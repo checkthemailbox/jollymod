@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/farmland", "textures": {"bottom": "jollymod:block/alpha/dirt", "side": "jollymod:block/alpha/dirt", "top": "jollymod:block/alpha/farmland"}}

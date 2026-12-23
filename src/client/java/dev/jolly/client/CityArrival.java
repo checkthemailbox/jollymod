@@ -13,7 +13,8 @@ import net.minecraft.util.Mth;
 
 /**
  * The way into Calora: a sunset over the city fills the view while you stand in the portal and stays while the city loads, then it
- * melts into the real one, seen from high above, and the view swoops down behind you. On the way home it only fades.
+ * melts into the real one, seen from high above, and the view swoops down behind you. On the way home (see Scenes) lights rush by from
+ * the moment Jensen's car is up to speed until it brakes at the other end.
  */
 public final class CityArrival {
 	private CityArrival() {}
@@ -28,15 +29,29 @@ public final class CityArrival {
 	private static boolean arrived, city;
 	private static net.minecraft.resources.@org.jetbrains.annotations.Nullable ResourceKey<net.minecraft.world.level.Level> world;
 
+	/** Whether the ride home covers the view, how far it does, a tick ago and now, and for how many ticks more at most. */
+	private static float rideOld, ride;
+	private static int rides;
+
 	public static boolean on() {
-		return time >= 0;
+		return time >= 0 || ride > 0;
+	}
+
+	/** Jensen's car leaves for home, or is there. */
+	static void ride(boolean on) {
+		rides = on ? 1300 : 0;
 	}
 
 	/** Once a tick. */
 	static void tick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		old = covered;
+		rideOld = ride;
+		if (rides > 0 && mc.level != null && !(mc.gui.screen() instanceof LevelLoadingScreen) && !City.in(mc.level)) rides = Math.min(rides, 200) - 1; // never for ever, whatever the server does
+		else if (rides > 0) rides--;
+		ride = Mth.clamp(ride + (rides > 0 ? 0.06F : -0.045F), 0, 1);
 		if (p == null) {
+			ride = rideOld = rides = 0;
 			world = null;
 			old = covered = 0;
 			time = -1;
@@ -44,7 +59,7 @@ public final class CityArrival {
 		}
 		boolean portal = p.level().getBlockStates(p.getBoundingBox()).anyMatch(s -> s.getBlock() instanceof JollyPortalBlock), now = City.in(p.level());
 		if (world != null && world != p.level().dimension()) { // not when a world is opened
-			time = now || city ? 0 : -1;
+			time = (now || city) && ride == 0 ? 0 : -1;
 			last = 0;
 			arrived = true;
 			old = covered = 0;
@@ -58,7 +73,7 @@ public final class CityArrival {
 	/** Whether a world loads behind the picture. */
 	public static boolean loads() {
 		var level = Minecraft.getInstance().level;
-		return level != null && (City.in(level) || time >= 0 || covered > 0.5F);
+		return level != null && (City.in(level) || time >= 0 || covered > 0.5F || ride > 0.5F);
 	}
 
 	/** Lets the time go on, once the loading screen is gone; faster for somebody who wants to move. */
@@ -95,6 +110,8 @@ public final class CityArrival {
 		float in = Mth.lerp(partialTicks, old, covered);
 		sunset(g, in * in * (3 - 2 * in));
 		if (!city) title(g, Mth.clamp(in * 2 - 1, 0, 1));
+		float go = Mth.lerp(partialTicks, rideOld, ride);
+		tunnel(g, go * go * (3 - 2 * go));
 		if (time < 0) return;
 		if (!city) {
 			sunset(g, 1 - between(0, HOME));
@@ -109,8 +126,35 @@ public final class CityArrival {
 
 	/** The whole picture, for the loading screen. */
 	public static void picture(GuiGraphicsExtractor g) {
+		if (ride > 0) {
+			tunnel(g, 1);
+			return;
+		}
 		sunset(g, 1);
 		if (City.in(Minecraft.getInstance().level)) title(g, 1);
+	}
+
+	/** Green light rushing past out of the middle: first only streaks over the view, then the dark between them closes too. */
+	private static void tunnel(GuiGraphicsExtractor g, float alpha) {
+		if (alpha < 0.01F) return;
+		int w = g.guiWidth(), h = g.guiHeight();
+		float t = System.nanoTime() / 1e9F % 1000, far = Mth.sqrt(w * w + h * h) / 2;
+		g.fill(0, 0, w, h, ARGB.color(alpha * alpha, 0x050807));
+		var pose = g.pose();
+		for (int i = 0; i < 110; i++) {
+			float a = i * 2.39996F, speed = 0.55F + (i * 37 % 100) / 140F, p = Mth.frac(t * speed + i * 0.618F), out = p * p * p;
+			int colour = i % 7 == 0 ? 0xFFFFFF : i % 3 == 0 ? 0xB6FF4A : 0x76B900;
+			float from = 0.05F + out, length = 0.02F + out * 0.45F, wide = 0.4F + out * 5 * (1 + i % 3);
+			pose.pushMatrix();
+			pose.translate(w / 2F, h / 2F);
+			pose.rotate(a);
+			pose.translate(from * far, -wide / 2);
+			pose.scale(length * far / 100, wide / 10);
+			g.fill(0, 0, 100, 10, ARGB.color(alpha * Math.min(1, p * 3) * (i % 7 == 0 ? 0.8F : 0.95F), colour));
+			pose.popMatrix();
+		}
+		int glow = Math.round(h * 0.03F * (1 + 0.15F * Mth.sin(t * 9)));
+		for (int i = 6; i > 0; i--) g.fill(w / 2 - glow * i / 2, h / 2 - glow * i / 4, w / 2 + glow * i / 2, h / 2 + glow * i / 4, ARGB.color(alpha * 0.12F, 0xD8FFB0));
 	}
 
 	private static void sunset(GuiGraphicsExtractor g, float alpha) {
@@ -144,7 +188,8 @@ public final class CityArrival {
 		pose.translate(g.guiWidth() / 2F, g.guiHeight() * 0.3F);
 		pose.scale(size, size);
 		var font = Minecraft.getInstance().font;
-		g.text(font, "CALORA", -font.width("CALORA") / 2, -4, ARGB.color(alpha, 0xFFFFFF), true);
+		String name = "CALORA";
+		g.text(font, name, -font.width(name) / 2, -4, ARGB.color(alpha, 0xFFFFFF), true);
 		pose.popMatrix();
 	}
 }

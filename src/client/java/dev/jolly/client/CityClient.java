@@ -39,15 +39,17 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Playing in Calora: the view over the shoulder, firing guns, and the stars, money, rounds and radar on the screen. */
 public final class CityClient {
 	private CityClient() {}
 
-	private static final KeyMapping RELOAD = new KeyMapping("key.jollymod.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, KeyMapping.Category.GAMEPLAY);
-	private static final Identifier STAR = JollyMod.id("textures/gui/city_star.png"), RADAR = JollyMod.id("dynamic/radar");
+	static final KeyMapping RELOAD = new KeyMapping("key.jollymod.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, KeyMapping.Category.GAMEPLAY);
+	private static final Identifier STAR = JollyMod.id("textures/gui/city_star.png"), SCOPE = JollyMod.id("textures/gui/scope.png"), RADAR = JollyMod.id("dynamic/radar");
 	/** The radar's picture, in pixels, and how many blocks one of them is. */
 	private static final int MAP = 96;
 	private static final float BLOCKS = 1.5F;
@@ -57,11 +59,18 @@ public final class CityClient {
 	private static int wait, stars;
 	private static boolean seen;
 	private static java.util.List<Net.Spot> spots = java.util.List.of();
-	private static float kick, climb, aim, aimOld;
+	private static float kick, aim, aimOld;
+	/** A shot waits until the gun is up. */
+	private static boolean waits;
 	private static @Nullable DynamicTexture radar;
 	private static double mapX, mapZ;
-	/** When somebody last fired, by entity: they hold the gun up for a while after it. */
-	private static final Map<Integer, Long> fired = new HashMap<>();
+	/** Somebody's last shots, by entity: when, how it goes to which side, and how far it has turned your own view already. */
+	private static final Map<Integer, List<Fired>> fired = new HashMap<>();
+
+	private static final class Fired {
+		long at;
+		float side, up, turned;
+	}
 
 	public static boolean inside() {
 		return inside;
@@ -92,7 +101,50 @@ public final class CityClient {
 		Guns.Gun gun = Guns.held(who);
 		if (gun == null) return null;
 		float[] up = raised.getOrDefault(who.getId(), new float[2]);
-		return new dev.jolly.client.render.GunPose(gun, Mth.lerp(partialTicks, up[0], up[1]), reloading(who, partialTicks), who.level().getGameTime() - fired.getOrDefault(who.getId(), -100L) + partialTicks);
+		return new dev.jolly.client.render.GunPose(gun, Mth.lerp(partialTicks, up[0], up[1]), reloading(who, partialTicks), shots(who, gun, partialTicks));
+	}
+
+	private static List<dev.jolly.client.render.GunPose.Shot> shots(LivingEntity who, Guns.Gun gun, float partialTicks) {
+		List<dev.jolly.client.render.GunPose.Shot> out = new ArrayList<>();
+		float length = dev.jolly.client.render.GunPose.fire(gun).seconds;
+		for (Fired f : fired.getOrDefault(who.getId(), List.of())) {
+			float age = (who.level().getGameTime() - f.at + partialTicks) / 20;
+			if (age >= 0 && age < length) out.add(new dev.jolly.client.render.GunPose.Shot(age, f.side));
+		}
+		return out;
+	}
+
+	/** How far the first-person hand is up, for the tests. */
+	public static float handHeight = 1;
+
+	/** How many shots of somebody can still be seen; for the tests. */
+	public static int shots(LivingEntity who) {
+		return pose(who, 0) == null ? 0 : shots(who, Guns.held(who), 0).size();
+	}
+
+	/** Ticks since somebody last fired. */
+	private static long since(LivingEntity who) {
+		List<Fired> all = fired.get(who.getId());
+		return all == null || all.isEmpty() ? 1000 : who.level().getGameTime() - all.getLast().at;
+	}
+
+	/** Once a frame: your own shots push your view up and to the side, and most of it comes back by itself, as the animation says. */
+	public static void recoil(float partialTicks) {
+		LocalPlayer p = Minecraft.getInstance().player;
+		Guns.Gun gun = p == null ? null : Guns.held(p);
+		if (gun == null) return;
+		dev.jolly.feature.Clip fire = dev.jolly.client.render.GunPose.fire(gun);
+		float strong = (gun == Guns.Gun.SNIPER ? 4.5F : gun == Guns.Gun.SHOTGUN ? 3.6F : gun.automatic ? 0.7F : 1.6F) * (1 - aim * 0.4F);
+		for (Fired f : fired.getOrDefault(p.getId(), List.of())) {
+			var v = fire.at("view", (p.level().getGameTime() - f.at + partialTicks) / 20).turn().getEulerAnglesXYZ(new org.joml.Vector3f());
+			float up = v.x * Mth.RAD_TO_DEG * strong, turned = v.y * Mth.RAD_TO_DEG * strong * f.side * 0.5F, a = up - f.up, b = turned - f.turned;
+			f.up = up;
+			f.turned = turned;
+			p.setXRot(p.getXRot() - a);
+			p.xRotO -= a;
+			p.setYRot(p.getYRot() + b);
+			p.yRotO += b;
+		}
 	}
 
 	/** How far somebody is with reloading, 0 to 1, or -1. */
@@ -109,15 +161,17 @@ public final class CityClient {
 			if (!(e instanceof LivingEntity who) || Guns.held(who) == null) continue;
 			float[] up = raised.computeIfAbsent(e.getId(), id -> new float[2]);
 			up[0] = up[1];
-			up[1] = Mth.clamp(up[1] + (raised(who) ? 0.3F : -0.15F), 0, 1);
+			up[1] = Mth.clamp(up[1] + (raised(who) ? 0.25F : -0.12F), 0, 1);
+			if (up[1] > 0 && !who.isPassenger()) who.yBodyRot = Mth.rotLerp(up[1] * 0.6F, who.yBodyRot, who.yHeadRot); // they face what they aim at
 		}
 		reloads.entrySet().removeIf(entry -> {
 			long[] r = entry.getValue();
 			long t = me.level().getGameTime() - r[0];
 			Entity who = me.level().getEntity(entry.getKey());
 			if (who == null || t > r[1] || t < 0) return true;
-			float pitch = t == r[1] * 3 / 10 ? 1.25F : t == r[1] * 13 / 20 ? 1 : t == r[1] * 17 / 20 ? 1.5F : 0; // out, in, and the slide
-			if (pitch > 0) me.level().playLocalSound(who.getX(), who.getY(), who.getZ(), Guns.RELOAD, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, pitch, false);
+			Guns.Gun gun = Guns.held((LivingEntity) who);
+			float[] clicks = gun == null ? new float[0] : dev.jolly.client.render.GunPose.clicks(gun);
+			for (int i = 0; i < clicks.length; i++) if (t == (long) (r[1] * clicks[i])) me.level().playLocalSound(who.getX(), who.getY(), who.getZ(), Guns.RELOAD, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, i == clicks.length - 1 ? 1.5F : i == 0 ? 1.25F : 1, false);
 			return false;
 		});
 	}
@@ -125,7 +179,7 @@ public final class CityClient {
 	/** Whether somebody holds their gun up. */
 	public static boolean raised(LivingEntity who) {
 		if (Guns.held(who) == null) return false;
-		return who == Minecraft.getInstance().player && aim > 0 || who instanceof Motorist m && !m.isPassenger() || who.level().getGameTime() - fired.getOrDefault(who.getId(), -100L) < 30;
+		return who == Minecraft.getInstance().player && (aim > 0 || waits) || who instanceof Motorist m && !m.isPassenger() || since(who) < 40;
 	}
 
 	/** How far the player aims down the sights, from 0 to 1. */
@@ -160,31 +214,28 @@ public final class CityClient {
 			return;
 		}
 		Guns.Gun gun = Guns.held(p);
-		boolean free = mc.gui.screen() == null && !p.isSpectator() && p.isAlive();
+		boolean free = !Scenes.locked() && !WeaponWheel.open() && mc.gui.screen() == null && !p.isSpectator() && p.isAlive();
 		boolean aims = gun != null && free && mc.options.keyUse.isDown() && !(mc.hitResult instanceof EntityHitResult e && e.getEntity() instanceof Car);
 		aim = Mth.clamp(aim + (aims ? 0.25F : -0.25F), 0, 1);
 		if (wait > 0) wait--;
 		if (aims != aiming && ClientPlayNetworking.canSend(Net.AimC2S.TYPE)) ClientPlayNetworking.send(new Net.AimC2S(aiming = aims));
 		hands(p);
 		kick *= 0.75F;
-		p.setXRot(p.getXRot() + climb * 0.22F); // most of the recoil comes back down by itself
-		climb *= 0.75F;
-		if (radar == null || p.tickCount % 10 == 0 && inside) map(p);
+		if (radar == null || p.tickCount % 10 == 0 && City.in(p.level())) map(p);
 		boolean down = mc.options.keyAttack.isDown();
+		if (gun == null || !free) waits = false;
 		if (gun != null && free && ClientPlayNetworking.canSend(Net.ShootC2S.TYPE)) {
 			ItemStack stack = p.getMainHandItem();
 			while (RELOAD.consumeClick()) ClientPlayNetworking.send(new Net.ReloadC2S());
-			if (down && wait == 0 && (gun.automatic || !wasDown) && !p.getCooldowns().isOnCooldown(stack)) {
+			waits = !p.getCooldowns().isOnCooldown(stack) && (waits && !gun.automatic || down && (gun.automatic || !wasDown) && wait <= 2);
+			boolean up = mc.options.getCameraType().isFirstPerson() || raised.getOrDefault(p.getId(), new float[2])[1] >= 1;
+			if (waits && up && wait == 0) {
+				waits = false;
 				Vec3 at = target(mc, p, gun);
 				ClientPlayNetworking.send(new Net.ShootC2S(at.x, at.y, at.z, aim > 0.5F));
 				wait = gun.every;
 				if (Guns.loaded(stack) > 0) {
-					float up = gun == Guns.Gun.SNIPER ? 4 : gun == Guns.Gun.SHOTGUN ? 3 : gun.automatic ? 0.55F : 1.2F;
-					up *= 1 - aim * 0.4F;
-					p.setXRot(p.getXRot() - up);
-					climb += up;
-					p.setYRot(p.getYRot() + (p.getRandom().nextFloat() - 0.5F) * up * 0.6F);
-					kick = Math.min(3, kick + up);
+					kick = Math.min(3, kick + (gun == Guns.Gun.SNIPER ? 4 : gun == Guns.Gun.SHOTGUN ? 3 : gun.automatic ? 0.55F : 1.2F));
 				} else ClientPlayNetworking.send(new Net.ReloadC2S());
 			}
 		}
@@ -207,17 +258,29 @@ public final class CityClient {
 	private static void shot(Net.ShotS2C p) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || !(mc.level.getEntity(p.shooter()) instanceof LivingEntity who)) return;
-		fired.put(who.getId(), mc.level.getGameTime());
+		List<Fired> all = fired.computeIfAbsent(who.getId(), id -> new ArrayList<>());
+		Fired f = new Fired();
+		f.at = mc.level.getGameTime();
+		f.side = (mc.level.getRandom().nextBoolean() ? 1 : -1) * (0.4F + mc.level.getRandom().nextFloat() * 0.6F);
+		if (all.isEmpty() || all.getLast().at != f.at) all.add(f); // a shotgun's pellets are one shot
+		all.removeIf(old -> f.at - old.at > 40);
 		Vec3 to = new Vec3(p.x(), p.y(), p.z()), eye = who.getEyePosition(), way = to.subtract(eye).normalize();
-		Vec3 barrel = eye.add(way.scale(1.1)).add(new Vec3(-way.z, 0, way.x).scale(0.3)).add(0, -0.25, 0), line = to.subtract(barrel);
-		if (who == mc.player && mc.options.getCameraType().isFirstPerson()) barrel = barrel.add(way.scale(0.5));
-		mc.level.addParticle(ParticleTypes.SMALL_FLAME, barrel.x, barrel.y, barrel.z, way.x * 0.05, way.y * 0.05, way.z * 0.05);
-		mc.level.addParticle(ParticleTypes.SMOKE, barrel.x, barrel.y, barrel.z, way.x * 0.05, 0.02, way.z * 0.05);
-		double length = line.length();
-		for (double d = 1; d < Math.min(length, 60); d += 2.5) {
-			Vec3 at = barrel.add(line.scale(d / length));
-			mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, way.x * 0.5, way.y * 0.5, way.z * 0.5);
-		}
+		Vec3 barrel = eye.add(way.scale(Guns.held(who) == null ? 1.1 : dev.jolly.client.render.GunPose.muzzle(Guns.held(who)))).add(new Vec3(-way.z, 0, way.x).scale(0.26)).add(0, -0.13, 0), line = to.subtract(barrel);
+		if (who == mc.player && mc.options.getCameraType().isFirstPerson()) barrel = eye.add(barrel.subtract(eye).scale(1.3));
+		mc.level.addParticle(ParticleTypes.WHITE_SMOKE, barrel.x, barrel.y, barrel.z, way.x * 0.05, 0.02, way.z * 0.05);
+		bullets.add(new Bullet(barrel, line.normalize(), line.length(), System.nanoTime()));
+	}
+
+	/** On the way from a barrel to where it hits; only a picture, the server has long decided. */
+	private record Bullet(Vec3 from, Vec3 way, double far, long since) {}
+
+	private static final List<Bullet> bullets = new ArrayList<>();
+
+	/** Draws the bullets with the level's entities. */
+	public static void bullets(net.minecraft.client.renderer.SubmitNodeCollector collector, Vec3 camera) {
+		long now = System.nanoTime();
+		bullets.removeIf(b -> (now - b.since) / 1e9 * 240 + 1 > b.far); // blocks a second
+		for (Bullet b : bullets) dev.jolly.client.render.GunPose.streak(b.from.add(b.way.scale((now - b.since) / 1e9 * 240 + 1)).subtract(camera).toVector3f(), b.way.toVector3f(), collector);
 	}
 
 	// ---------- the screen ----------
@@ -229,6 +292,12 @@ public final class CityClient {
 		Guns.Gun gun = Guns.held(p);
 		int w = g.guiWidth(), h = g.guiHeight();
 		if ((inside || gun != null) && !mc.options.getCameraType().isFirstPerson() && !p.isSpectator() && (gun != null || !p.isPassenger())) crosshair(g, w / 2, h / 2, gun);
+		if (gun != null && mc.options.getCameraType().isFirstPerson() && dev.jolly.client.render.GunPose.scoped(gun, aim)) {
+			int x = (w - h) / 2;
+			g.fill(0, 0, x, h, 0xFF000000);
+			g.fill(x + h, 0, w, h, 0xFF000000);
+			g.blit(RenderPipelines.GUI_TEXTURED, SCOPE, x, 0, 0, 0, h, h, 512, 512, 512, 512);
+		}
 		if (gun != null) {
 			String rounds = Guns.loaded(p.getMainHandItem()) + " / " + (p.hasInfiniteMaterials() ? "∞" : p.getInventory().countItem(Guns.BULLETS));
 			g.text(mc.font, rounds, w - 10 - mc.font.width(rounds), 44, Guns.loaded(p.getMainHandItem()) == 0 ? 0xFFFF4A5E : 0xFFFFFFFF, true);
@@ -260,7 +329,7 @@ public final class CityClient {
 			Minecraft.getInstance().getTextureManager().register(RADAR, radar);
 		}
 		NativeImage image = radar.getPixels();
-		if (image == null || !inside) return;
+		if (image == null || !City.in(p.level())) return;
 		mapX = p.getX();
 		mapZ = p.getZ();
 		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -291,13 +360,13 @@ public final class CityClient {
 		g.disableScissor();
 		for (Net.Spot s : spots) { // too far away: at the edge
 			float dx = Mth.clamp((float) (s.x() - p.getX()) * px, -size / 2F + 4, size / 2F - 4), dz = Mth.clamp((float) (s.z() - p.getZ()) * px, -size / 2F + 4, size / 2F - 4);
-			String letter = s.zone() < 0 ? "E" : switch (Calora.Zone.values()[Mth.clamp(s.zone(), 0, Calora.Zone.values().length - 1)]) {
+			String letter = switch (Calora.Zone.values()[Mth.clamp(s.zone(), 0, Calora.Zone.values().length - 1)]) {
 				case POLICE -> "P";
 				case HOSPITAL -> "H";
 				case GUNS -> "G";
 				default -> "F";
 			};
-			int colour = letter.equals("P") ? 0xFF3C78FF : letter.equals("H") ? 0xFFFF3048 : letter.equals("G") ? 0xFFFFA030 : letter.equals("E") ? 0xFFFF5FB8 : 0xFF3CC86A;
+			int colour = letter.equals("P") ? 0xFF3C78FF : letter.equals("H") ? 0xFFFF3048 : letter.equals("G") ? 0xFFFFA030 : 0xFF3CC86A;
 			dot(g, cx + dx, cy + dz, 4, colour);
 			g.text(Minecraft.getInstance().font, letter, Math.round(cx + dx) - 2, Math.round(cy + dz) - 3, 0xFFFFFFFF, false);
 		}

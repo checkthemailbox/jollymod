@@ -117,6 +117,13 @@ public final class Net {
 		@Override public Type<PhoneStateC2S> type() { return TYPE; }
 	}
 
+	/** Attack with a raised shield: a bash or a throw. */
+	public record ShieldC2S(boolean thrown) implements CustomPacketPayload {
+		public static final Type<ShieldC2S> TYPE = t("shield");
+		public static final StreamCodec<ByteBuf, ShieldC2S> CODEC = ByteBufCodecs.BOOL.map(ShieldC2S::new, ShieldC2S::thrown);
+		@Override public Type<ShieldC2S> type() { return TYPE; }
+	}
+
 	/** pocket 0 = left, 1 = right. Swaps the main-hand stack with the pocket. */
 	public record PocketSwapC2S(int pocket) implements CustomPacketPayload {
 		public static final Type<PocketSwapC2S> TYPE = t("pocket_swap");
@@ -356,6 +363,105 @@ public final class Net {
 		@Override public Type<ReloadC2S> type() { return TYPE; }
 	}
 
+	/** Walk along these places, to the door of a car (see Theft); none: stop. */
+	public record WalkS2C(List<net.minecraft.world.phys.Vec3> way) implements CustomPacketPayload {
+		public static final Type<WalkS2C> TYPE = t("walk");
+		public static final StreamCodec<ByteBuf, WalkS2C> CODEC = StreamCodec.composite(net.minecraft.world.phys.Vec3.STREAM_CODEC.apply(ByteBufCodecs.list(8)), WalkS2C::way, WalkS2C::new);
+		@Override public Type<WalkS2C> type() { return TYPE; }
+	}
+
+	/**
+	 * An animation (see Clip) begins, or ends early without a name: with a car that is there, or (car -1) with one that is only drawn, at
+	 * a place and coming through the air or not. who: the player in it, other: the driver who loses the car.
+	 */
+	public record SceneS2C(String clip, int car, int who, int other, net.minecraft.world.phys.Vec3 at, float yaw, boolean fly) implements CustomPacketPayload {
+		public static final Type<SceneS2C> TYPE = t("scene");
+		public static final StreamCodec<ByteBuf, SceneS2C> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(32), SceneS2C::clip, ByteBufCodecs.INT, SceneS2C::car, ByteBufCodecs.INT, SceneS2C::who,
+			ByteBufCodecs.INT, SceneS2C::other, net.minecraft.world.phys.Vec3.STREAM_CODEC, SceneS2C::at, ByteBufCodecs.FLOAT, SceneS2C::yaw, ByteBufCodecs.BOOL, SceneS2C::fly, SceneS2C::new);
+		@Override public Type<SceneS2C> type() { return TYPE; }
+	}
+
+	/** Shows everybody near a place something. */
+	public static void near(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, CustomPacketPayload packet) {
+		for (var p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(level, at, 128))
+			if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, packet.type())) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, packet);
+	}
+
+	/** The ride home, please. */
+	public record RideC2S() implements CustomPacketPayload {
+		public static final Type<RideC2S> TYPE = t("ride");
+		public static final StreamCodec<ByteBuf, RideC2S> CODEC = StreamCodec.unit(new RideC2S());
+		@Override public Type<RideC2S> type() { return TYPE; }
+	}
+
+	/** Home from the Alpha world, please; or, at home: the hole behind me is shut. */
+	public record HomeC2S() implements CustomPacketPayload {
+		public static final Type<HomeC2S> TYPE = t("home");
+		public static final StreamCodec<ByteBuf, HomeC2S> CODEC = StreamCodec.unit(new HomeC2S());
+		@Override public Type<HomeC2S> type() { return TYPE; }
+	}
+
+	/** Steve's hole in the air will lead there; the land around it follows in so many chunks. light: how bright the sky is. */
+	public record GlimpseS2C(net.minecraft.world.phys.Vec3 to, int sky, int fog, float light, int chunks) implements CustomPacketPayload {
+		public static final Type<GlimpseS2C> TYPE = t("glimpse");
+		public static final StreamCodec<ByteBuf, GlimpseS2C> CODEC = StreamCodec.composite(net.minecraft.world.phys.Vec3.STREAM_CODEC, GlimpseS2C::to, ByteBufCodecs.INT, GlimpseS2C::sky,
+			ByteBufCodecs.INT, GlimpseS2C::fog, ByteBufCodecs.FLOAT, GlimpseS2C::light, ByteBufCodecs.VAR_INT, GlimpseS2C::chunks, GlimpseS2C::new);
+		@Override public Type<GlimpseS2C> type() { return TYPE; }
+	}
+
+	/** One of those chunks, as Guide.copy writes it; first: false when only some of it has changed. */
+	public record GlimpseChunkS2C(int x, int z, boolean first, byte[] data) implements CustomPacketPayload {
+		public static final int MAX = 400_000;
+		public static final Type<GlimpseChunkS2C> TYPE = t("glimpse_chunk");
+		public static final StreamCodec<ByteBuf, GlimpseChunkS2C> CODEC = StreamCodec.composite(ByteBufCodecs.INT, GlimpseChunkS2C::x, ByteBufCodecs.INT, GlimpseChunkS2C::z, ByteBufCodecs.BOOL, GlimpseChunkS2C::first,
+			ByteBufCodecs.byteArray(MAX), GlimpseChunkS2C::data, GlimpseChunkS2C::new);
+		@Override public Type<GlimpseChunkS2C> type() { return TYPE; }
+	}
+
+	/** Who and what is on the other side of the hole now: how those look who are new or have changed, and where all of them are. */
+	public record GlimpseThingsS2C(List<net.minecraft.network.protocol.game.ClientboundAddEntityPacket> added, List<net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket> looks,
+		List<net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket> worn, List<Spot> all) implements CustomPacketPayload {
+		public record Spot(int id, net.minecraft.world.phys.Vec3 at, float yaw, float pitch, float head) {
+			static final StreamCodec<ByteBuf, Spot> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Spot::id, net.minecraft.world.phys.Vec3.STREAM_CODEC, Spot::at, ByteBufCodecs.FLOAT, Spot::yaw,
+				ByteBufCodecs.FLOAT, Spot::pitch, ByteBufCodecs.FLOAT, Spot::head, Spot::new);
+		}
+
+		public static final Type<GlimpseThingsS2C> TYPE = t("glimpse_things");
+		public static final StreamCodec<RegistryFriendlyByteBuf, GlimpseThingsS2C> CODEC = StreamCodec.composite(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.STREAM_CODEC.apply(ByteBufCodecs.list()), GlimpseThingsS2C::added,
+			net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket.STREAM_CODEC.apply(ByteBufCodecs.list()), GlimpseThingsS2C::looks,
+			net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket.STREAM_CODEC.apply(ByteBufCodecs.list()), GlimpseThingsS2C::worn, Spot.CODEC.apply(ByteBufCodecs.list()), GlimpseThingsS2C::all, GlimpseThingsS2C::new);
+		@Override public Type<GlimpseThingsS2C> type() { return TYPE; }
+	}
+
+	/** The hole opens here now, or closes. */
+	public record GlimpseOpenS2C(net.minecraft.world.phys.Vec3 at, float yaw, boolean open) implements CustomPacketPayload {
+		public static final Type<GlimpseOpenS2C> TYPE = t("glimpse_open");
+		public static final StreamCodec<ByteBuf, GlimpseOpenS2C> CODEC = StreamCodec.composite(net.minecraft.world.phys.Vec3.STREAM_CODEC, GlimpseOpenS2C::at, ByteBufCodecs.FLOAT, GlimpseOpenS2C::yaw,
+			ByteBufCodecs.BOOL, GlimpseOpenS2C::open, GlimpseOpenS2C::new);
+		@Override public Type<GlimpseOpenS2C> type() { return TYPE; }
+	}
+
+	/** Come and get me and my car, mechanic! */
+	public record MechanicC2S() implements CustomPacketPayload {
+		public static final Type<MechanicC2S> TYPE = t("mechanic");
+		public static final StreamCodec<ByteBuf, MechanicC2S> CODEC = StreamCodec.unit(new MechanicC2S());
+		@Override public Type<MechanicC2S> type() { return TYPE; }
+	}
+
+	/** On the mechanic's way: the view goes dark, or comes back. */
+	public record DarkS2C(boolean on) implements CustomPacketPayload {
+		public static final Type<DarkS2C> TYPE = t("dark");
+		public static final StreamCodec<ByteBuf, DarkS2C> CODEC = ByteBufCodecs.BOOL.map(DarkS2C::new, DarkS2C::on);
+		@Override public Type<DarkS2C> type() { return TYPE; }
+	}
+
+	/** The player parried: for the flash and the freeze frame. */
+	public record ParryS2C() implements CustomPacketPayload {
+		public static final Type<ParryS2C> TYPE = t("parry");
+		public static final StreamCodec<ByteBuf, ParryS2C> CODEC = StreamCodec.unit(new ParryS2C());
+		@Override public Type<ParryS2C> type() { return TYPE; }
+	}
+
 	/** Somebody fired, and where it hit: for the flash and the streak. */
 	public record ShotS2C(int shooter, double x, double y, double z) implements CustomPacketPayload {
 		public static final Type<ShotS2C> TYPE = t("shot");
@@ -380,6 +486,7 @@ public final class Net {
 	public static void register() {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
+		c2s.register(ShieldC2S.TYPE, ShieldC2S.CODEC);
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
 		c2s.register(JabbaFetchC2S.TYPE, JabbaFetchC2S.CODEC);
 		c2s.registerLarge(JabbaBuildC2S.TYPE, JabbaBuildC2S.CODEC, dev.jolly.entity.JabbaPlan.MAX_FILE + 512);
@@ -404,6 +511,17 @@ public final class Net {
 		c2s.register(ShootC2S.TYPE, ShootC2S.CODEC);
 		c2s.register(ReloadC2S.TYPE, ReloadC2S.CODEC);
 		c2s.register(AimC2S.TYPE, AimC2S.CODEC);
+		s2c.register(WalkS2C.TYPE, WalkS2C.CODEC);
+		s2c.register(SceneS2C.TYPE, SceneS2C.CODEC);
+		c2s.register(RideC2S.TYPE, RideC2S.CODEC);
+		c2s.register(HomeC2S.TYPE, HomeC2S.CODEC);
+		s2c.register(GlimpseS2C.TYPE, GlimpseS2C.CODEC);
+		s2c.registerLarge(GlimpseChunkS2C.TYPE, GlimpseChunkS2C.CODEC, GlimpseChunkS2C.MAX + 64);
+		s2c.register(GlimpseThingsS2C.TYPE, GlimpseThingsS2C.CODEC);
+		s2c.register(GlimpseOpenS2C.TYPE, GlimpseOpenS2C.CODEC);
+		c2s.register(MechanicC2S.TYPE, MechanicC2S.CODEC);
+		s2c.register(DarkS2C.TYPE, DarkS2C.CODEC);
+		s2c.register(ParryS2C.TYPE, ParryS2C.CODEC);
 		s2c.register(ReloadS2C.TYPE, ReloadS2C.CODEC);
 		s2c.register(ShotS2C.TYPE, ShotS2C.CODEC);
 		s2c.register(CityS2C.TYPE, CityS2C.CODEC);

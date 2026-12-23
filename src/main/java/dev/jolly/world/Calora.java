@@ -210,35 +210,27 @@ public final class Calora extends ChunkGenerator {
 		return new Store(zone, new net.minecraft.world.phys.AABB(x, y, z, x + 28, y + 5, z + 16), new BlockPos(x + 22, y, z + 6), new BlockPos(x + 21, y, z + 6), shelves, spots);
 	}
 
-	/** Puts into a store that was made before there was anything in it what belongs there now, and a way out beside it. */
+	/** Puts into a store that was made before there was anything in it what belongs there now. */
 	public void furnish(net.minecraft.server.level.ServerLevel level, Store store) {
 		BlockState[] o = new BlockState[HEIGHT];
-		var box = store.zone == Zone.GAS ? store.inside.expandTowards(16, 0, -8) : store.inside; // with the portal
+		var box = store.inside;
 		for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))) {
 			if (at.getY() != GROUND + 1 || !level.isLoaded(at)) continue;
 			column(at.getX(), at.getZ(), o);
 			for (int y = GROUND; y <= GROUND + 4; y++) {
 				BlockPos b = at.atY(y);
-				boolean way = o[y] != null && (o[y].is(WAY_OUT.getBlock()) || o[y].getBlock() instanceof dev.jolly.block.JollyPortalBlock);
-				if (o[y] != null && (level.getBlockState(b).isAir() || way && y == GROUND)) level.setBlock(b, o[y], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				if (o[y] != null && level.getBlockState(b).isAir()) level.setBlock(b, o[y], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 		}
 	}
 
-	/** Beside every gas station's store stands a portal that is always lit. */
-	private static final BlockState WAY_OUT = concrete(DyeColor.PINK);
+	/** Beside every gas station's store stood a portal that was always lit; the ones in older worlds still lead home. */
 	private static final int OUT_U = 62, OUT_V = 42;
 
 	/** Whether a portal here is one of those, and not one that somebody built. */
 	public boolean wayOut(BlockPos at) {
 		int u = Math.floorMod(at.getX(), CELL) - PAVEMENT - OUT_U, v = Math.floorMod(at.getZ(), CELL) - PAVEMENT - OUT_V;
 		return u >= 0 && u < 4 && v == 0 && zone(Math.floorDiv(at.getX(), CELL), Math.floorDiv(at.getZ(), CELL)) == Zone.GAS;
-	}
-
-	/** The nearest way out, or null. */
-	public @Nullable BlockPos nearestWayOut(BlockPos from) {
-		BlockPos gas = nearest(Zone.GAS, from);
-		return gas == null ? null : new BlockPos(Math.floorDiv(gas.getX(), CELL) * CELL + PAVEMENT + OUT_U + 1, GROUND + 1, Math.floorDiv(gas.getZ(), CELL) * CELL + PAVEMENT + OUT_V);
 	}
 
 	private static boolean built(Zone z) {
@@ -754,11 +746,6 @@ public final class Calora extends ChunkGenerator {
 			for (int h = 1; h <= 5; h++) o[GROUND + h] = h == 5 ? edge > 0 && u % 6 == 2 && v % 6 == 2 ? LAMP : WHITE : edge > 0 || v == 46 && Math.abs(u - 40) < 2 && h < 4 ? null : v == 46 ? GLASS[0] : WHITE;
 			if (edge == 0) o[GROUND + 6] = neonOf(3);
 			else shop(o, u - 26, v - 46);
-		}
-		if (v == OUT_V && u >= OUT_U && u < OUT_U + 4) {
-			boolean post = u == OUT_U || u == OUT_U + 3;
-			o[GROUND] = o[GROUND + 4] = WAY_OUT;
-			fill(o, GROUND + 1, GROUND + 3, post ? WAY_OUT : dev.jolly.feature.Dimensions.ALL.getFirst().portal().defaultBlockState());
 		}
 	}
 

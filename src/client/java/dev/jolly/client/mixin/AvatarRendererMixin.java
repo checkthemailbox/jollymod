@@ -28,6 +28,7 @@ public class AvatarRendererMixin {
 		data.left.clear();
 		data.right.clear();
 		data.phoneOut = false;
+		data.phone = -1;
 		data.elytra = net.minecraft.world.item.ItemStack.EMPTY;
 		data.leftHand = data.rightHand = null;
 		data.gun = null;
@@ -37,17 +38,25 @@ public class AvatarRendererMixin {
 		ItemModelResolver resolver = Minecraft.getInstance().getItemModelResolver();
 		resolver.updateForLiving(data.left, pockets.left(), ItemDisplayContext.GROUND, player);
 		resolver.updateForLiving(data.right, pockets.right(), ItemDisplayContext.GROUND, player);
-		data.phoneOut = Boolean.TRUE.equals(player.getAttached(Pockets.PHONE_OUT));
+		data.phone(player, player.tickCount + partialTicks);
 		data.time = player.tickCount + partialTicks;
-		if (data.phoneOut) {
+		if (data.phone >= 0) {
 			state.rightHandItemState.clear(); // the phone replaces whatever is in the main hand
 		}
 		// shortcut: left-handed players hold it like an ordinary item, a mirrored pose when somebody asks
-		if (!data.phoneOut && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) data.gun = dev.jolly.client.CityClient.pose(player, partialTicks);
+		if (data.phone < 0 && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) data.gun = dev.jolly.client.CityClient.pose(player, partialTicks);
+		if (state.getData(dev.jolly.client.render.Figure.KEY) != null) { // an animation moves them, with empty hands
+			data.gun = null;
+			data.phoneOut = false;
+			data.phone = -1;
+			return;
+		}
 		if (dev.jolly.client.render.DriverArms.driving(player) && player.getVehicle() instanceof dev.jolly.entity.Car car) {
 			float steer = net.minecraft.util.Mth.lerp(partialTicks, car.steerO, car.steer);
 			data.leftHand = dev.jolly.client.render.DriverArms.hand(car.kind(), steer, -1);
 			state.leftHandItemState.clear();
+			if (data.gun != null && dev.jolly.client.CityClient.raised(player)) return; // or for firing out of the window
+			data.gun = null;
 			if (!data.phoneOut) { // one hand on the wheel is enough for a phone call
 				data.rightHand = dev.jolly.client.render.DriverArms.hand(car.kind(), steer, 1);
 				state.rightHandItemState.clear();

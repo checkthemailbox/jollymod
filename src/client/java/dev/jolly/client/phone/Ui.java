@@ -425,6 +425,28 @@ public final class Ui {
 				line(g, x + s * 0.72F, y + s * 0.4F, x + s * 0.72F, y + s * 0.66F, s * 0.05F, w);
 				line(g, x + s * 0.72F, y + s * 0.66F, x + s * 0.64F, y + s * 0.72F, s * 0.05F, w);
 			}
+			case "steve" -> { // a face of a few pixels, with white eyes
+				float px = s * 0.09F, fx = x + s * 0.14F, fy = y + s * 0.14F;
+				g.fill(fx, fy, fx + px * 8, fy + px * 8, 0xFFB4846D);
+				g.fill(fx, fy, fx + px * 8, fy + px * 2, 0xFF2B1E0D);
+				for (float at : new float[] {1, 5}) g.fill(fx + px * at, fy + px * 4, fx + px * (at + 2), fy + px * 5, w);
+				g.fill(fx + px * 2, fy + px * 6, fx + px * 6, fy + px * 7, 0xFF774235);
+			}
+			case "ride" -> { // a car from the side, its lights and wheels green
+				Path2D car = new Path2D.Float();
+				car.moveTo(x + s * 0.1F, y + s * 0.62F);
+				car.curveTo(x + s * 0.12F, y + s * 0.48F, x + s * 0.26F, y + s * 0.47F, x + s * 0.34F, y + s * 0.45F);
+				car.curveTo(x + s * 0.44F, y + s * 0.28F, x + s * 0.7F, y + s * 0.28F, x + s * 0.78F, y + s * 0.44F);
+				car.curveTo(x + s * 0.9F, y + s * 0.46F, x + s * 0.92F, y + s * 0.52F, x + s * 0.9F, y + s * 0.62F);
+				car.closePath();
+				g.g2.setColor(Canvas.color(0xFF76B900));
+				g.g2.fill(car);
+				line(g, x + s * 0.45F, y + s * 0.44F, x + s * 0.7F, y + s * 0.44F, s * 0.08F, 0xFF111214);
+				for (float at : new float[] {0.29F, 0.73F}) {
+					circle(g, x + s * at, y + s * 0.64F, s * 0.1F, 0xFF111214);
+					circle(g, x + s * at, y + s * 0.64F, s * 0.065F, w);
+				}
+			}
 			case "jabbabag" -> {
 				round(g, x + s * 0.34F, y + s * 0.14F, s * 0.32F, s * 0.3F, s * 0.1F, 0xFF5A3A22);
 				round(g, x + s * 0.18F, y + s * 0.26F, s * 0.64F, s * 0.6F, s * 0.14F, 0xFF9A6A3C);

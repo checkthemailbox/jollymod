@@ -3,6 +3,8 @@
 	"package": "dev.jolly.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": ["AvatarRendererMixin", "MapRendererMixin", "GameRendererMixin", "FirstPersonHandsMixin",
-		"WingsLayerMixin", "CapeLayerMixin", "LevelExtractorMixin", "ElytraSlotFrameMixin", "CreativeElytraSlotMixin", "CarScrollMixin", "CameraMixin", "PlayerModelMixin", "RiderLeanMixin", "LevelRendererMixin", "LevelLoadingScreenMixin"],
+		"WingsLayerMixin", "CapeLayerMixin", "LevelExtractorMixin", "ElytraSlotFrameMixin", "CreativeElytraSlotMixin", "CarScrollMixin", "CameraMixin", "PlayerModelMixin", "RiderLeanMixin", "LevelRendererMixin", "LevelLoadingScreenMixin", "ItemInHandLayerMixin", "WeaponWheelMixin", "KeyboardInputMixin", "EntityRendererMixin",
+		"PackRepositoryMixin", "ModelManagerMixin", "ItemModelResolverMixin", "TextureManagerMixin", "HudMixin", "ClientPacketListenerMixin", "FallingMixin", "SkyRendererMixin", "AlphaRecipeBookMixin", "AlphaToastMixin", "FogAccessor", "LampMixin", "StepAccessor", "HandAccessor", "HeldAccessor", "LastItemAccessor", "LocalPlayerMoveMixin",
+		"TimerMixin", "MouseHandlerMixin", "SwordUseMixin", "BlockHitMixin", "BlockViewMixin", "BlockArmMixin", "BlockItemMixin", "ShieldAttackMixin"],
 	"injectors": {"defaultRequire": 1}
 }

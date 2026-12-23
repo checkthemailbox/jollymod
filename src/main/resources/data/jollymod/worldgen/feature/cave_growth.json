@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": "minecraft:brown_mushroom",
+				"weight": 5
+			},
+			{
+				"data": "minecraft:red_mushroom",
+				"weight": 4
+			},
+			{
+				"data": "minecraft:moss_carpet",
+				"weight": 4
+			}
+		]
+	}
+}

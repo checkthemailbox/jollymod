@@ -1,8 +1,6 @@
-"""Makes the guns' item models (boxes on a small palette), the outfits of Calora's people and the stars.
+"""Makes the guns' item files (their models come from blender/build_guns.py), the weapon wheel, the outfits of Calora's people and the stars.
 
     python3 tools/make_guns.py
-
-A gun points to -z (north), y is up, and it is held where its grip is: around (8, 5, 10).
 """
 import colorsys
 import json
@@ -11,7 +9,6 @@ import os
 from PIL import Image, ImageDraw
 
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/assets/jollymod/")
-COLORS = {"steel": "#2b2d33", "dark": "#17181c", "light": "#6d727c", "wood": "#7a4a26", "tan": "#b0935f", "red": "#ff3040", "glass": "#4fc8ff", "brass": "#d8a63a"}
 
 
 def dump(path, data):
@@ -20,61 +17,15 @@ def dump(path, data):
         f.write("\n")
 
 
-def palette():
-    image = Image.new("RGB", (32, 32))
-    for i, c in enumerate(COLORS.values()):  # 8 x 8 each, a little brighter at the top edge like worn metal
-        for x in range(8):
-            for y in range(8):
-                k = 1.35 if y == 0 else 1.12 if (x + y) % 5 == 0 else 1
-                rgb = [min(255, int(int(c[n:n + 2], 16) * k)) for n in (1, 3, 5)]
-                image.putpixel((i % 4 * 8 + x, i // 4 * 8 + y), tuple(rgb))
-    image.save(A + "textures/item/guns.png")
-
-
-def box(x, y, z, w, h, d, color, tilt=0):
-    """Centred on x; y and z are its lowest corner. tilt: leans back about its own top, in degrees."""
-    i = list(COLORS).index(color)
-    u, v = i % 4 * 4, i // 4 * 4
-    side = lambda a, b: {"uv": [u, v, u + min(4, max(0.5, a / 2)), v + min(4, max(0.5, b / 2))], "texture": "#0"}
-    e = {"from": [8 + x - w / 2, y, z], "to": [8 + x + w / 2, y + h, z + d],
-         "faces": {"north": side(w, h), "south": side(w, h), "east": side(d, h), "west": side(d, h), "up": side(w, d), "down": side(w, d)}}
-    if tilt:
-        e["rotation"] = {"origin": [8, y + h, z + d / 2], "axis": "x", "angle": tilt}
-    return e
-
-
-GUNS = {
-    "pistol": [box(0, 8, 2, 1.4, 1.6, 9, "steel"), box(0, 7, 3, 1.2, 1, 7, "dark"), box(0, 3.2, 8, 1.2, 4, 2.4, "dark", 22.5), box(0, 9.6, 2.4, 0.3, 0.4, 0.6, "light"), box(0, 9.6, 10, 0.9, 0.4, 0.5, "light"),
-               box(0, 8.4, 1.6, 0.8, 0.8, 0.5, "dark"), box(0, 5.8, 6, 0.4, 0.3, 2, "steel"), box(0, 5.8, 5.8, 0.4, 1.2, 0.3, "steel"), box(0.75, 8.6, 5, 0.1, 0.7, 2, "light"), box(0, 6.2, 7, 0.3, 0.9, 0.3, "light")],
-    "smg": [box(0, 7, 0, 1.8, 2.6, 11, "steel"), box(0, 7.6, -3, 0.9, 0.9, 3, "dark"), box(0, 2.6, 8, 1.3, 4.6, 2.2, "dark", 22.5), box(0, 1, 2.6, 1.1, 6.2, 1.8, "light"), box(0, 7.6, 11, 0.5, 0.5, 5, "light"), box(0, 5, 15.6, 0.7, 3.6, 0.6, "dark"),
-            box(0, 9.6, 1, 0.8, 0.5, 8, "dark"), box(0, 10.1, 1.2, 0.3, 0.7, 0.4, "light"), box(0, 10.1, 8.4, 0.9, 0.7, 0.4, "light"), box(0, 5.6, 5, 0.4, 0.3, 3, "steel"), box(0.95, 8, 5, 0.1, 0.9, 2.4, "light")],
-    "rifle": [box(0, 6.8, 2, 1.8, 2.8, 9, "steel"), box(0, 7, -6, 1.7, 1.9, 8, "tan"), box(0, 7.5, -12, 0.8, 0.8, 6, "dark"), box(0, 7.3, -13.4, 1.1, 1.1, 1.6, "steel"), box(0, 2.6, 8.4, 1.3, 4.4, 2.1, "tan", 22.5), box(0, 1.6, 3.2, 1.2, 5.4, 2.4, "dark", -22.5),
-              box(0, 7.4, 11, 1, 1.2, 5, "dark"), box(0, 5.2, 15, 1.4, 4, 3, "tan"), box(0, 9.6, -5, 0.8, 0.5, 14, "dark"), box(0, 10.1, 4, 1.3, 1.7, 3.4, "dark"), box(0, 10.4, 3.9, 0.9, 1, 0.1, "red"), box(0, 10.1, -4.6, 0.4, 1.2, 0.5, "light"),
-              box(0, 5.4, 5.6, 0.4, 0.3, 3, "steel"), box(0.95, 8, 4.6, 0.1, 0.8, 2.6, "brass"), box(0, 4.6, -3.6, 1, 2.6, 1.4, "dark")],
-    "shotgun": [box(0, 7, 3, 1.8, 2.4, 7, "steel"), box(0, 8.2, -12, 1.1, 1.1, 15, "dark"), box(0, 6.9, -9, 1, 1, 12, "dark"), box(0, 6.4, -6, 1.8, 1.9, 6, "wood"), box(0, 5.8, 9.6, 1.4, 2.6, 4, "wood", 22.5), box(0, 4, 12.4, 1.5, 3.4, 6, "wood"), box(0, 3.8, 18.2, 1.6, 3.7, 0.5, "dark"),
-                box(0, 9.3, -11.8, 0.3, 0.5, 0.4, "brass"), box(0, 5.6, 6, 0.4, 0.3, 2.6, "steel"), box(0.95, 7.8, 5, 0.1, 1, 2.6, "red"), box(0.95, 7.8, 8, 0.1, 0.8, 0.8, "brass")],
-    "sniper": [box(0, 7, 2, 1.7, 2.2, 9, "steel"), box(0, 7.6, -14, 0.9, 0.9, 16, "dark"), box(0, 7.3, -15.8, 1.4, 1.4, 2, "steel"), box(0, 6.4, -5, 1.8, 1.7, 8, "wood"), box(0, 2.8, 9, 1.3, 4.4, 2.1, "wood", 22.5), box(0, 5, 11, 1.6, 3.6, 8, "wood"), box(0, 8.4, 12, 1.3, 0.9, 4, "dark"), box(0, 4.8, 18.8, 1.7, 4, 0.6, "dark"),
-               box(0, 10.6, 0, 1.4, 1.4, 9, "dark"), box(0, 10.4, -2, 1.8, 1.8, 2.2, "steel"), box(0, 10.4, 8.6, 1.7, 1.7, 1.6, "steel"), box(0, 10.7, -2.1, 1.2, 1.2, 0.1, "glass"), box(0, 10.7, 10.2, 1.1, 1.1, 0.1, "glass"), box(0, 9.2, 2, 0.8, 1.5, 0.8, "light"), box(0, 9.2, 6.4, 0.8, 1.5, 0.8, "light"),
-               box(0, 4, 4, 1.1, 3, 2.6, "dark"), box(1.3, 8.2, 8, 1.6, 0.5, 0.5, "light"), box(-0.8, 3.4, -4.6, 0.4, 3.4, 0.4, "light"), box(0.8, 3.4, -4.6, 0.4, 3.4, 0.4, "light")],
-}
-
-
 def guns():
-    for name, boxes in GUNS.items():
-        front, back = min(b["from"][2] for b in boxes), max(b["to"][2] for b in boxes)
-        size = min(0.95, 15 / (back - front))  # so that it fits in a slot
-        middle = 8 - (front + back) / 2
-        small = {"pistol": 0.7, "smg": 0.75}.get(name, 0.8)
-        dump(f"models/item/{name}.json", {
-            "textures": {"0": "jollymod:item/guns", "particle": "jollymod:item/guns"}, "gui_light": "front", "elements": boxes,
-            "display": {
-                "gui": {"rotation": [0, 90, 0], "translation": [middle * size, 1, 0], "scale": [size] * 3},
-                "ground": {"translation": [0, 3, 0], "scale": [0.5] * 3}, "fixed": {"rotation": [0, 90, 0], "scale": [size] * 3},
-                "thirdperson_righthand": {"translation": [0, 2.5, 0], "scale": [small] * 3},
-                "thirdperson_lefthand": {"translation": [0, 2.5, 0], "scale": [small] * 3},
-                "firstperson_righthand": {"translation": [0, 3.4, -1], "scale": [0.7] * 3},
-                "firstperson_lefthand": {"translation": [0, 3.4, -1], "scale": [0.7] * 3}}})
-        dump(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"jollymod:item/{name}"}})
+    dump("models/item/gun.json", {
+        "textures": {"particle": "minecraft:block/iron_block"}, "gui_light": "side",
+        "display": {
+            "gui": {"rotation": [0, 90, 0]}, "ground": {"translation": [0, 3, 0], "scale": [0.7] * 3}, "fixed": {"rotation": [0, 90, 0]},
+            "thirdperson_righthand": {"translation": [0, 2.5, 0], "scale": [0.9] * 3}, "thirdperson_lefthand": {"translation": [0, 2.5, 0], "scale": [0.9] * 3},
+            "firstperson_righthand": {"translation": [0, 3.4, -1], "scale": [0.7] * 3}, "firstperson_lefthand": {"translation": [0, 3.4, -1], "scale": [0.7] * 3}}})
+    for name in ("pistol", "smg", "rifle", "shotgun", "sniper"):
+        dump(f"items/{name}.json", {"model": {"type": "minecraft:special", "base": "jollymod:item/gun", "model": {"type": "jollymod:gun", "gun": name}}})
     icon = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(icon)
     for x in (2, 7, 12):
@@ -140,6 +91,66 @@ def people():
         suit.save(path % (13 + n))
 
 
+def jensen():
+    """The driver who takes players home: a 64x64 player skin with grey hair, glasses and a black leather jacket."""
+    import random
+    rnd = random.Random(7)
+    skin = Image.new("RGBA", (64, 64))
+    px = skin.putpixel
+
+    def fill(x0, y0, w, h, colour, noise=6):
+        for x in range(x0, x0 + w):
+            for y in range(y0, y0 + h):
+                k = rnd.randint(-noise, noise)
+                px((x, y), tuple(max(0, min(255, c + k)) for c in colour) + (255,))
+
+    face, hair, dark, leather, shine, jeans, shoe = (214, 164, 128), (176, 178, 182), (118, 120, 126), (24, 24, 27), (58, 58, 64), (26, 28, 36), (14, 14, 15)
+    fill(0, 0, 32, 16, face, 3)
+    fill(8, 0, 8, 8, hair, 10)  # the top
+    for x0 in (0, 16):  # the sides
+        fill(x0, 8, 8, 4, hair, 10)
+        fill(x0 + (5 if x0 == 0 else 0), 11, 3, 2, dark, 6)
+    fill(24, 8, 8, 7, hair, 10)  # the back
+    fill(8, 8, 8, 1, hair, 8)
+    fill(8, 9, 2, 1, hair, 8)
+    fill(15, 9, 1, 1, hair, 8)
+    for x in (9, 10, 13, 14):  # glasses, eyes behind them
+        px((x, 11), (20, 20, 22, 255))
+    for x in (9, 14):
+        px((x, 12), (240, 240, 240, 255))
+    for x in (10, 13):
+        px((x, 12), (52, 34, 26, 255))
+    for x in (8, 11, 12, 15):
+        px((x, 12), (20, 20, 22, 255))
+    for x in (9, 10, 13, 14):
+        px((x, 13), (60, 52, 50, 255))
+    fill(11, 13, 2, 1, (196, 144, 110), 2)
+    fill(10, 14, 4, 1, (166, 92, 82), 2)  # a smile
+    px((9, 14), (190, 134, 104, 255))
+    px((14, 14), (190, 134, 104, 255))
+    fill(16, 16, 24, 16, leather, 4)  # the jacket, open over a black shirt
+    fill(23, 20, 2, 12, (10, 10, 11), 1)
+    for y in range(20, 32):
+        px((22, y), shine + (255,))
+        px((25, y), (178, 182, 188, 255) if y % 2 else shine + (255,))  # the zip
+    for x in (20, 21, 26, 27):  # lapels
+        px((x, 21), shine + (255,))
+    fill(20, 31, 8, 1, (46, 40, 34), 3)
+    for x0, y0 in ((40, 16), (32, 48)):  # arms: sleeves with a seam, and hands
+        fill(x0, y0, 16, 16, leather, 4)
+        for x in range(x0, x0 + 16):
+            if x % 4 != 3:
+                px((x, y0 + 7), shine + (255,))
+            px((x, y0 + 12), shine + (255,))
+        fill(x0, y0 + 13, 16, 3, face, 3)
+        fill(x0 + 8, y0, 4, 4, face, 3)
+    for x0, y0 in ((0, 16), (16, 48)):
+        fill(x0, y0, 16, 16, jeans, 4)
+        fill(x0, y0 + 13, 16, 3, shoe, 2)
+        fill(x0 + 8, y0, 4, 4, shoe, 2)
+    skin.save(A + "textures/entity/jensen.png")
+
+
 def computer():
     import json, random
     rnd = random.Random(4)
@@ -187,8 +198,37 @@ def stars():
     big.resize((32, 16), Image.LANCZOS).save(A + "textures/gui/city_star.png")
 
 
-palette()
+def wheel():
+    """One of the wheel's six slices, pointing up."""
+    big = Image.new("RGBA", (1024, 1024), (255, 255, 255, 0))
+    d = ImageDraw.Draw(big)
+    d.pieslice((8, 8, 1016, 1016), -119, -61, fill="#ffffffff")
+    d.ellipse((222, 222, 802, 802), fill=(255, 255, 255, 0))
+    small = big.resize((256, 256), Image.LANCZOS)
+    Image.merge("RGBA", [Image.new("L", small.size, 255)] * 3 + [small.getchannel("A")]).save(A + "textures/gui/weapon_slice.png")
+
+
+
+def scope():
+    big = Image.new("RGBA", (1024, 1024), (0, 0, 0, 255))
+    d = ImageDraw.Draw(big)
+    for r in range(480, 440, -1):  # the edge of the picture in it is dark and soft
+        d.ellipse((512 - r, 512 - r, 512 + r, 512 + r), fill=(0, 0, 0, int(255 * ((r - 440) / 40) ** 1.5)))
+    d.ellipse((72, 72, 952, 952), fill=(0, 0, 0, 0))
+    for a, b, w in ((72, 330, 9), (330, 500, 3)):  # thick lines that end in hairlines, and marks for far shots
+        for lo, hi in ((a, b), (1024 - b, 1024 - a)):
+            d.rectangle((lo, 512 - w // 2, hi, 512 + w // 2), fill=(0, 0, 0, 255))
+            d.rectangle((512 - w // 2, lo, 512 + w // 2, hi), fill=(0, 0, 0, 255))
+    for i in range(1, 4):
+        d.rectangle((512 - 26 + i * 6, 512 + i * 44 - 1, 512 + 26 - i * 6, 512 + i * 44 + 1), fill=(0, 0, 0, 255))
+    d.ellipse((509, 509, 515, 515), fill=(255, 40, 30, 255))
+    big.resize((512, 512), Image.LANCZOS).save(A + "textures/gui/scope.png")
+
+
 guns()
+wheel()
+scope()
 people()
+jensen()
 computer()
 stars()

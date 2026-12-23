@@ -96,6 +96,11 @@ public class JabbaTrips extends SavedData {
 			trips.endPortals.add(block.getBlockPos().immutable());
 			trips.setDirty();
 		});
+		// one who stayed in a dimension that is gone must not keep his owner from taming another
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			JabbaTrips trips = get(server);
+			if (trips.seen.values().removeIf(s -> server.getLevel(s.at.dimension()) == null)) trips.setDirty();
+		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0) return;
 			JabbaTrips trips = get(server);
@@ -103,6 +108,7 @@ public class JabbaTrips extends SavedData {
 				var level = server.getLevel(dimension);
 				if (level != null) trips.keepLoaded(level, trips.in(dimension));
 			}
+			trips.callFarmers(server);
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) { // also those who tamed theirs before there were goggles
 				if (trips.seen.values().stream().anyMatch(s -> s.owner.equals(p.getUUID()))) p.awardRecipesByKey(GOGGLES);
 				Integer left = trips.summoned.computeIfPresent(p.getUUID(), (k, v) -> v > 1 ? v - 1 : null);
@@ -124,6 +130,11 @@ public class JabbaTrips extends SavedData {
 					jabba.job.recall("heard you.");
 					called++;
 				}
+		for (var e : trips.seen.entrySet()) // farmers are no trips, and may stand in land that is not loaded
+			if (e.getValue().owner.equals(player.getUUID()) && e.getValue().doing.startsWith("Farming")) {
+				trips.farmers.put(e.getKey(), 5);
+				called++;
+			}
 		player.sendOverlayMessage(Component.literal(called == 0 ? "You have no Jabba out working" : "Jabba is on his way back"));
 		return called;
 	}
@@ -150,6 +161,24 @@ public class JabbaTrips extends SavedData {
 	static final int SUMMON_MIN = 4;
 	/** Players who pressed Bring on the phone, and how many more seconds to keep pulling (far Jabbas take a moment to load). */
 	private final Map<UUID, Integer> summoned = new HashMap<>();
+
+	/** Whistled for at their farms, and how many more seconds to look for them. */
+	private final Map<UUID, Integer> farmers = new HashMap<>();
+
+	private void callFarmers(MinecraftServer server) {
+		farmers.entrySet().removeIf(e -> {
+			Seen s = seen.get(e.getKey());
+			ServerLevel level = s == null ? null : server.getLevel(s.at.dimension());
+			if (level == null) return true;
+			if (level.getEntity(e.getKey()) instanceof Jabba jabba) {
+				if (jabba.job.farming()) jabba.job.recall("heard you.");
+				return true;
+			}
+			level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, ChunkPos.containing(s.at.pos()), RADIUS);
+			e.setValue(e.getValue() - 1);
+			return e.getValue() <= 0;
+		});
+	}
 
 	/** The phone's Bring button. */
 	public void summon(ServerPlayer owner) {

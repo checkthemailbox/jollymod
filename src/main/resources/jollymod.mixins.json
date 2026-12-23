@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"BiomeMixin",
+		"BlockStateBaseMixin",
 		"ChunkMapAccessor",
 		"ChunkMapMixin",
 		"TrackedEntityAccessor",
@@ -16,7 +17,23 @@
 		"InventoryMenuMixin",
 		"CreativeSlotMixin",
 		"WorldDimensionsMixin",
-		"ItemFrameAccessor"
+		"ItemFrameAccessor",
+		"FoodDataMixin",
+		"FoodPropertiesMixin",
+		"ConsumableMixin",
+		"PlayerMixin",
+		"BowItemMixin",
+		"LivingEntityVoidMixin",
+		"NoiseBasedChunkGeneratorMixin",
+		"ServerChunkCacheMixin", "AlphaItemMixin",
+		"AlphaEnchantmentMixin",
+		"AlphaDropsMixin",
+		"AlphaCraftingMixin",
+		"AlphaFurnaceMixin",
+		"AlphaOrbMixin",
+		"AlphaAnimalMixin",
+		"ParryMixin",
+		"ProjectileMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

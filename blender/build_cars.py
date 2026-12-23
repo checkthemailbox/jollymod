@@ -1177,7 +1177,7 @@ def supra(b):
     lip(b, 13.0, b.zf - 0.7, b.zf + 5, 1.2, 1.7)
     vent(b, fillet([(5.2, -27.5, 0.5), (7.6, -26.0, 0.5), (7.2, -21.8, 0.4), (5.6, -22.5, 0.4)], 3), bars=2, depth=0.5)
     sh.seam([(12.2, -30), (11.0, -22), (11.8, -8)], "y", top, GAP, 0.18)
-    sh.seam([(2.4, -31), (4.4, -18), (5.2, -9)], "y", top, mat("#a81018", 0.75), 0.3)
+    sh.seam([(2.4, -31), (4.4, -18), (5.2, -9)], "y", top, mat(s.get("line", "#a81018"), 0.75), 0.3)
     doors(b, [(-4.6, 13.6), (-5.4, 8), (-4.4, 2.8), (11.4, 2.8), (13.6, 8), (13.8, 15.0)], [(-12, 10.4), (2, 9.6), (12, 11.0), (17, 13.6)], [(-8, 4.6), (4, 5.4), (13, 5.2)])
     b.handle(11.0, 12.6)
     vent(b, fillet([(11.4, 6.4, 0.5), (14.8, 9.4, 0.6), (14.6, 11.4, 0.6), (12.4, 9.4, 0.5)], 3), "x", side, bars=0, depth=0.6)
@@ -1347,6 +1347,35 @@ def revuelto(b):
     wing(b, b.zb - 3.2, y + 1.6, 12.8, 4.4, CARBON, thick=0.4, lip=0.4, posts=((7.6, b.zb - 4.2, y),))
 
 
+def rtx(b):
+    """The car that takes players home from the other dimensions: the Supra's body as a graphics card, black with green light."""
+    s, sh = b.s, b.shell
+    green, fan, deep = mat("#76ff2a", 0, True), mat("#24262b", 0.5), mat("#0a0b0d", 0.2)
+    supra(b)
+    for p in ([(12.2, -29.5), (10.8, -21), (11.4, -9)], [(3.4, 18.5), (3.0, 29)]):  # strips of light along its edges
+        sh.seam(p, "y", top, green, 0.32)
+    sh.seam([(-12.0, 4.0), (0, 3.6), (13.0, 4.2)], "x", side, green, 0.4)
+    sh.seam([(-17, 11.6), (-4, 10.4), (10, 11.4)], "x", side, green, 0.26)
+    for z, x in ((-23.6, 0), (-14.6, 0)):  # two fans let into the hood
+        y = at_y(b.f, z, x)
+        lean = math.atan2(at_y(b.f, z + 1.5) - at_y(b.f, z - 1.5), 3)
+        put = lambda shape: moved(shape, (x, y + 0.12, z), rx=-lean)
+        b.c.add(put(lathe([(3.5, -0.3), (4.0, -0.3), (4.0, 0.25), (3.7, 0.4), (3.5, 0.25)], 28, "y")), fan, "hood")
+        b.c.add(put(lathe([(3.22, 0.0), (3.5, 0.0), (3.5, 0.2), (3.22, 0.2)], 28, "y")), green, "hood")
+        b.c.add(put(disc(3.4, 0.1, 28, "y")), deep, "hood")
+        b.c.add(put(disc(1.05, 0.7, 18, "y")), fan, "hood")
+        for i in range(9):
+            a = i * 2 * math.pi / 9
+            blade = tube([(math.cos(a) * 0.9, 0.12, math.sin(a) * 0.9), (math.cos(a + 0.35) * 2.0, 0.2, math.sin(a + 0.35) * 2.0), (math.cos(a + 0.9) * 3.1, 0.12, math.sin(a + 0.9) * 3.1)], [0.22, 0.34, 0.3], 6)
+            b.c.add(put(blade), fan, "hood")
+    # RTX on the plate, in light
+    z = max(b.tail_at(0, 8.5), b.tail_at(0, 9.2), b.tail_at(0, 9.9)) + 0.42
+    b.c.add(box((-2.6, 8.42, z - 0.2), (2.6, 10.0, z - 0.04), 0.05), deep, "rear")
+    for x0, lines in ((-1.75, [((0, 0), (0, 1)), ((0, 1), (0.8, 1)), ((0.8, 1), (0.8, 0.5)), ((0.8, 0.5), (0, 0.5)), ((0.35, 0.5), (0.8, 0))]), (-0.45, [((0, 1), (0.9, 1)), ((0.45, 1), (0.45, 0))]), (0.85, [((0, 0), (0.85, 1)), ((0, 1), (0.85, 0))])):
+        for (x1, y1), (x2, y2) in lines:
+            b.c.add(tube([(x0 + x1, 8.72 + y1, z), (x0 + x2, 8.72 + y2, z)], 0.11, 6), green, "rear")
+
+
 FLARE = (0.35, 2.0, 2.0)
 CARS = {
     "civic_type_r": (civic, dict(
@@ -1443,6 +1472,8 @@ CARS = {
         paint="#6fc51f", rim="#1a1b1f", cap="#d6a92c", wheel="twin5", caliper="#6fc51f", gloss=0.9,
         inside=dict(main="#16171b", accent="#1f2126", stitch="#7be02a", seat="bucket", pattern="hex", groove="#5fae1b", dash="hex", screens="pod", glow="#7dff2a", strip="#1b1c20", strip_gloss=0.7, metal="#a9adb5", wheel="flat", rim="#16171b", rim2="#5fae1b", badge="#d6a92c", crest=True))),
 }
+CARS["rtx"] = (rtx, {**CARS["gr_supra"][1], "paint": "#0e0f12", "line": "#26282d", "gloss": 0.95, "rim": "#17181b", "cap": "#76b900", "caliper": "#76b900",
+                     "inside": {**CARS["gr_supra"][1]["inside"], "accent": "#1d2a12", "stitch": "#76ff2a", "groove": "#4c7a10", "glow": "#76ff2a", "strip": "#76b900", "badge": "#76b900"}})
 
 
 def build(name, lod):

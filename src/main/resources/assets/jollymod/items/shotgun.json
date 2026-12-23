@@ -1,6 +1,10 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "jollymod:item/shotgun"
+		"type": "minecraft:special",
+		"base": "jollymod:item/gun",
+		"model": {
+			"type": "jollymod:gun",
+			"gun": "shotgun"
+		}
 	}
 }

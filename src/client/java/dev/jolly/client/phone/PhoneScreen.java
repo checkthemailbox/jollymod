@@ -46,11 +46,17 @@ public class PhoneScreen extends Screen {
 	private @Nullable PhoneApp app;
 	private boolean locked;
 	private long openedAt = System.currentTimeMillis(), closingAt = -1, appOpenedAt;
+	/** The first picture takes long to draw; the phone comes out after it. */
+	private boolean drawn;
 	private float scale = 1;
 	private int left, top;
 	private double pressX = -1, pressY = -1;
 	private long unlockAnimAt = -1;
-	private static final CanvasTexture TEX = new CanvasTexture("phone");
+	private final PhoneHands hands = new PhoneHands();
+	/** The icon you clicked: it opens when the finger gets there. */
+	private @Nullable PhoneApp tapped;
+	private long tappedAt;
+	private static final CanvasTexture TEX = new CanvasTexture("phone_screen");
 	private static final java.awt.geom.Area SCREEN_CORNERS = new java.awt.geom.Area(new java.awt.Rectangle(0, 0, W, H));
 	static { SCREEN_CORNERS.subtract(new java.awt.geom.Area(new java.awt.geom.RoundRectangle2D.Float(0, 0, W, H, SCREEN_R * 2, SCREEN_R * 2))); }
 	private static final CanvasTexture FRAME_TEX = new CanvasTexture("phone_frame");
@@ -61,12 +67,21 @@ public class PhoneScreen extends Screen {
 
 	public PhoneScreen() {
 		super(Component.literal("JollyPhone"));
-		grid = List.of(new PeopleApp(), new TeleportApp(), new SantaApp(), new WeatherApp(), new ClockApp(), new MapsApp(),
-			new PhotosApp(), new CalculatorApp(), new NotesApp(), new dev.jolly.client.phone.apps.JabbaApp(), new dev.jolly.client.phone.apps.JabbaCamApp(), new dev.jolly.client.phone.apps.JabbaBagApp(), new dev.jolly.client.phone.apps.RoadsideApp());
+		List<PhoneApp> apps = new java.util.ArrayList<>(List.of(new PeopleApp(), new TeleportApp(), new SantaApp(), new WeatherApp(), new ClockApp(), new MapsApp(),
+			new PhotosApp(), new CalculatorApp(), new NotesApp(), new dev.jolly.client.phone.apps.JabbaApp(), new dev.jolly.client.phone.apps.JabbaCamApp(), new dev.jolly.client.phone.apps.JabbaBagApp(), new dev.jolly.client.phone.apps.RoadsideApp()));
+		var level = Minecraft.getInstance().level;
+		if (level != null && dev.jolly.feature.Rides.from(level)) apps.add(0, new dev.jolly.client.phone.apps.RideApp());
+		if (dev.jolly.feature.Alpha.in(level)) apps.add(0, new dev.jolly.client.phone.apps.HomeApp());
+		grid = List.copyOf(apps);
 		dock = List.of(new MessagesApp(), new BrowserApp(), new CameraApp(), new SettingsApp());
 		grid.forEach(a -> a.attach(this));
 		dock.forEach(a -> a.attach(this));
 		locked = PhoneState.settings.lockScreen;
+	}
+
+	/** At the start of the game. */
+	public static void register() {
+		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(ctx -> new PhoneHands.Renderer());
 	}
 
 	/** Reopens on the app you left, like a real phone. */
@@ -126,7 +141,7 @@ public class PhoneScreen extends Screen {
 	public void tick() {
 		PhoneState.tick(true, app instanceof BrowserApp);
 		if (app != null && !locked) app.tick();
-		if (closingAt > 0 && System.currentTimeMillis() - closingAt > 180) Minecraft.getInstance().gui.setScreen(null);
+		if (closingAt > 0 && System.currentTimeMillis() - closingAt > PhoneHands.AWAY) Minecraft.getInstance().gui.setScreen(null);
 	}
 
 	// ---------------------------------------------------------------- layout
@@ -135,14 +150,12 @@ public class PhoneScreen extends Screen {
 		int totalH = H + BEZEL * 2;
 		scale = (height * 0.9F / totalH) * PhoneState.settings.phoneSize;
 		scale = Math.max(0.4F, Math.min(scale, (height - 4F) / totalH));
-		float slide;
-		long now = System.currentTimeMillis();
-		if (closingAt > 0) slide = Mth.clamp((now - closingAt) / 180F, 0, 1);
-		else slide = 1 - Mth.clamp((now - openedAt) / 220F, 0, 1);
-		slide = slide * slide;
 		// held up in both hands: centred, resting just above the bottom of the view
 		left = Math.round((width - (W + BEZEL * 2) * scale) / 2);
-		top = Math.round(height - totalH * scale - height * 0.03F + slide * height);
+		top = Math.round(height - totalH * scale - height * 0.03F);
+		long now = System.currentTimeMillis();
+		if (!drawn) openedAt = now;
+		hands.frame(width, height, left + (W / 2F + BEZEL) * scale, top + totalH * scale / 2, totalH * scale, (now - openedAt) / 1000F, closingAt > 0 ? (now - closingAt) / 1000F : -1);
 	}
 
 	/** Mouse in phone-screen pixels. */
@@ -163,6 +176,11 @@ public class PhoneScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		layout();
+		if (tapped != null && System.currentTimeMillis() - tappedAt >= PhoneHands.TOUCH) {
+			PhoneApp a = tapped;
+			tapped = null;
+			launch(a);
+		}
 		double mx = px(mouseX), my = py(mouseY);
 		float gs = (float) Minecraft.getInstance().getWindow().getGuiScale();
 		int fw = W + BEZEL * 2, fh = H + BEZEL * 2;
@@ -189,22 +207,33 @@ public class PhoneScreen extends Screen {
 		Ui.round(c, W / 2F - 34, H - 7.5F, 68, 3.5F, 1.75F, lightBar ? 0xFFFFFFFF : 0xFF000000);
 		float b = Mth.clamp(PhoneState.settings.brightness, 0.3F, 1F);
 		if (b < 1F) c.fill(0, 0, W, H, Ui.alpha(0xFF000000, (1 - b) * 0.75F));
+		float power = hands.power();
+		if (power < 1) c.fill(0, 0, W, H, Ui.alpha(0xFF000000, 1 - power));
 		// clear the square corners outside the rounded screen (cheap: only the corner spans are touched)
 		c.g2.setComposite(java.awt.AlphaComposite.Clear);
 		c.g2.fill(SCREEN_CORNERS);
 		c.g2.setComposite(java.awt.AlphaComposite.SrcOver);
 		TEX.end();
+		hands.draw(g, false);
+		g.nextStratum();
+		g.pose().pushMatrix();
+		g.pose().mul(hands.place());
 		TEX.blit(g, left + BEZEL * scale, top + BEZEL * scale);
 		FRAME_TEX.blit(g, left - PAD * scale, top - PAD * scale);
+		g.pose().popMatrix();
 
 		// GPU-only content (web page, camera feed) goes on top, in phone-screen units
-		if (!locked && app != null) {
+		if (!locked && app != null && power == 1) {
 			g.pose().pushMatrix();
 			g.pose().translate(left + BEZEL * scale, top + BEZEL * scale);
 			g.pose().scale(scale, scale);
 			app.drawGpu(g, W, H);
 			g.pose().popMatrix();
 		}
+		g.nextStratum();
+		hands.draw(g, true);
+		if (!drawn) openedAt = System.currentTimeMillis();
+		drawn = true;
 	}
 
 	@Override
@@ -457,22 +486,29 @@ public class PhoneScreen extends Screen {
 			if (mx < -BEZEL - 20 || mx > W + BEZEL + 20) closePhone(); // clicking the world puts the phone away
 			return true;
 		}
+		hands.press(e.x(), e.y());
 		if (locked) return true; // unlock on release (click or swipe)
 		if (my > H - 14 && app != null) return true; // home bar, handled on release
 		if (app != null) return app.click(mx, my, e.button());
 		int cols = 4;
 		for (int i = 0; i < grid.size(); i++) {
 			int x = iconX(i % cols), y = 106 + (i / cols) * (ICON + 22);
-			if (Ui.in(mx, my, x, y, ICON, ICON)) { launch(grid.get(i)); return true; }
+			if (Ui.in(mx, my, x, y, ICON, ICON)) { tap(grid.get(i)); return true; }
 		}
 		for (int i = 0; i < dock.size(); i++) {
-			if (Ui.in(mx, my, iconX(i), H - 57, ICON, ICON)) { launch(dock.get(i)); return true; }
+			if (Ui.in(mx, my, iconX(i), H - 57, ICON, ICON)) { tap(dock.get(i)); return true; }
 		}
 		return true;
 	}
 
+	private void tap(PhoneApp a) {
+		tapped = a;
+		tappedAt = System.currentTimeMillis();
+	}
+
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
+		hands.release();
 		double mx = px(e.x()), my = py(e.y());
 		boolean swipeUp = pressY > 0 && pressY - my > 40;
 		boolean fromBottom = pressY > H - 30;
@@ -490,6 +526,7 @@ public class PhoneScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		hands.move(e.x(), e.y());
 		if (app != null && !locked) return app.drag(px(e.x()), py(e.y()), dx / scale, dy / scale);
 		return true;
 	}

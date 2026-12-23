@@ -33,7 +33,7 @@ public class JollyConfig {
 	public boolean caloraShaders = true;
 	/** Build roads, with bridges and tunnels, in newly generated overworld chunks. */
 	public boolean roads = true;
-	/** Villagers driving on those roads, with police and now and then a road rager: at most this many cars around each player (0 = none). */
+	/** Villagers driving on those roads, now and then a road rager: at most this many cars around each player (0 = none). */
 	public int trafficPerPlayer = 7;
 	/** Whoever is hurt bleeds. */
 	public boolean blood = true;

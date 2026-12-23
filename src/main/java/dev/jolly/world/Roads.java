@@ -42,7 +42,7 @@ public class Roads {
 	private final ServerLevel level;
 	private final ChunkGenerator generator;
 	private final RandomState random;
-	private final long seed;
+	final long seed;
 	private final int sea;
 	private final ConcurrentHashMap<Long, Integer> land = new ConcurrentHashMap<>();
 	private final ConcurrentHashMap<Long, Double> bends = new ConcurrentHashMap<>();
@@ -58,10 +58,16 @@ public class Roads {
 
 	/** For a land that has its own plan of straight roads (Calora). */
 	protected Roads() {
+		this(0);
+	}
+
+	/** Only where roads run, as far as the seed alone tells. */
+	Roads(long seed) {
 		level = null;
 		generator = null;
 		random = null;
-		seed = sea = 0;
+		sea = 0;
+		this.seed = seed;
 	}
 
 	/** The roads of this level, or null where there are none (other dimensions, flat worlds). */
@@ -79,6 +85,10 @@ public class Roads {
 	}
 
 	private double hash(long a, long b, long c) {
+		return hash(seed, a, b, c);
+	}
+
+	static double hash(long seed, long a, long b, long c) {
 		long h = seed ^ a * 0x9E3779B97F4A7C15L ^ b * 0xC2B2AE3D27D4EB4FL ^ c * 0x165667B19E3779F9L;
 		h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
 		h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
@@ -125,6 +135,7 @@ public class Roads {
 		if (known != null) return known;
 		if (bends.size() > 10_000) bends.clear();
 		double usual = (hash(alongZ ? 3 : 4, k, j) * 2 - 1) * 45, best = usual, most = -1e9;
+		if (level == null) return usual;
 		double middle = line(alongZ, k), from = line(!alongZ, j), length = line(!alongZ, j + 1) - from;
 		List<double[]> avoid = alongZ ? buildings(middle - 280, from - 100, middle + 280, from + length + 100) : buildings(from - 100, middle - 280, from + length + 100, middle + 280);
 		for (double tried : new double[] {usual, 80, -80, 140, -140}) {
@@ -172,6 +183,11 @@ public class Roads {
 	public double across(boolean alongZ, int k, double x, double z) {
 		double s = alongZ ? z : x, lean = centre(alongZ, k, s + 1) - centre(alongZ, k, s - 1);
 		return ((alongZ ? x : z) - centre(alongZ, k, s)) / Math.sqrt(1 + lean * lean / 4);
+	}
+
+	/** Blocks to the middle of the nearest road. */
+	public double away(double x, double z) {
+		return Math.min(Math.abs(across(true, nearest(true, x, z), x, z)), Math.abs(across(false, nearest(false, x, z), x, z)));
 	}
 
 	private static long key(boolean alongZ, int k, int n) {

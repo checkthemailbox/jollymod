@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jolly.JollyMod;
 import dev.jolly.JollyRegistry;
+import dev.jolly.world.Roads;
 import dev.jolly.entity.JabbaWorker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
@@ -45,7 +47,7 @@ public final class Roadside {
 	public enum Kind {
 		GAS_STATION(260, 21, 17), GARAGE(320, 15, 15);
 
-		/** About one new chunk in this many gets one (if its land is flat enough and none is near). */
+		/** About one new chunk in this many gets one (if its land is flat enough and none is near), or one in 40 times fewer along a road. */
 		final int chunks;
 		/** Its size in blocks, x by z. */
 		public final int width, depth;
@@ -58,7 +60,7 @@ public final class Roadside {
 	}
 
 	/** No two of a kind closer than this. */
-	private static final int SPACING = 700;
+	private static final int SPACING = 400;
 	private static final LinkedHashMap<Long, Kind> pending = new LinkedHashMap<>();
 	/** How many were built since the server started, and the last one (for the game test). */
 	public static int built;
@@ -68,8 +70,12 @@ public final class Roadside {
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
 			if (!generated || level.dimension() != Level.OVERWORLD || !JollyMod.config.naturalCars) return;
 			RandomSource random = level.getRandom();
+			Roads roads = JollyMod.config.roads ? Roads.of(level) : null;
+			// with roads they stand beside one. shortcut: they all face south, so only on the north side of roads that run east-west; turn Builder to have them everywhere
+			int x = chunk.getPos().getMinBlockX(), z = chunk.getPos().getMinBlockZ();
+			if (roads != null && Math.floorDiv(Mth.floor(roads.centre(false, roads.nearest(false, x, z + 8), x)), 16) != z >> 4) return;
 			for (Kind kind : Kind.values()) {
-				if (random.nextInt(kind.chunks) != 0) continue;
+				if (random.nextInt(roads == null ? kind.chunks : kind.chunks / 40) != 0) continue;
 				pending.put(chunk.getPos().pack(), kind);
 				if (pending.size() > 64) pending.remove(pending.keySet().iterator().next());
 				break;
@@ -96,13 +102,44 @@ public final class Roadside {
 			var e = it.next();
 			ChunkPos chunk = ChunkPos.unpack(e.getKey());
 			Kind kind = e.getValue();
-			BlockPos corner = new BlockPos(chunk.getMinBlockX(), 0, chunk.getMinBlockZ());
+			Roads roads = JollyMod.config.roads ? Roads.of(level) : null;
+			BlockPos corner = new BlockPos(chunk.getMinBlockX(), 0, roads == null ? chunk.getMinBlockZ() : beside(roads, chunk.getMinBlockX(), chunk.getMinBlockZ() + 8, kind));
 			// all its land must be there, and the chunk's entities (for the worker)
 			if (!level.areEntitiesLoaded(e.getKey()) || !ready(level, corner, kind)) continue;
 			it.remove();
 			BlockPos at = site(level, corner, kind);
-			if (at != null && Sites.get(server).free(kind, at)) build(level, at, kind);
+			// a crest or a pond there: a little further along the road
+			for (int d = 1; roads != null && at == null && d <= 6; d++) {
+				int x = chunk.getMinBlockX() + (d % 2 == 0 ? d : -d - 1) * 6;
+				BlockPos next = new BlockPos(x, 0, beside(roads, x, chunk.getMinBlockZ() + 8, kind));
+				if (ready(level, next, kind)) at = site(level, next, kind);
+			}
+			if (at != null && Sites.get(server).free(kind, at)) {
+				build(level, at, kind);
+				if (roads != null) forecourt(level, roads, at, kind);
+			}
 			return; // one a second at most: it's a lot of blocks
+		}
+	}
+
+	/** The corner's z for one with its west side at x whose front is just north of the road near z. */
+	private static int beside(Roads roads, int x, int z, Kind kind) {
+		int road = roads.nearest(false, x, z);
+		double edge = 1e9;
+		for (int d = -1; d <= kind.width; d++) edge = Math.min(edge, roads.centre(false, road, x + d + 0.5));
+		return Mth.floor(edge - Roads.HALF) - 3 - kind.depth;
+	}
+
+	/** Paves the ground from its front to the asphalt. */
+	private static void forecourt(ServerLevel level, Roads roads, BlockPos corner, Kind kind) {
+		Builder b = new Builder(level, corner);
+		int road = roads.nearest(false, corner.getX(), corner.getZ() + kind.depth);
+		for (int x = -1; x <= kind.width; x++) {
+			int end = Mth.floor(roads.centre(false, road, corner.getX() + x + 0.5) - Roads.HALF) - corner.getZ();
+			while (level.getBlockState(b.at(x, -1, end)).is(JollyRegistry.ASPHALT) || level.getBlockState(b.at(x, 0, end)).is(JollyRegistry.ASPHALT)) end--; // the road leans
+			b.ground(x, kind.depth + 1, x, end, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.GRAY).defaultBlockState());
+			b.clear(x, kind.depth + 1, x, end, 10);
+			b.sweep(x, kind.depth + 1, x, end);
 		}
 	}
 
@@ -111,6 +148,12 @@ public final class Roadside {
 			for (int z = corner.getZ() - 2; z < corner.getZ() + kind.depth + 18; z += 16)
 				if (!dev.jolly.entity.JabbaTrips.ready(level, x, z)) return false;
 		return true;
+	}
+
+	/** The corner of the garage nearest to a place in the overworld, or null if there is none yet. */
+	static @Nullable BlockPos garage(MinecraftServer server, BlockPos from) {
+		BlockPos middle = Sites.get(server).nearest(Kind.GARAGE, from);
+		return middle == null ? null : middle.offset(-Kind.GARAGE.width / 2, 0, -Kind.GARAGE.depth / 2);
 	}
 
 	/** Tells every player where the nearest gas station and garage are, for the phone's Roadside app. */
@@ -127,10 +170,18 @@ public final class Roadside {
 
 	/** Where it can stand: flat dry land (a few blocks up or down at most), or null. */
 	private static @Nullable BlockPos site(ServerLevel level, BlockPos corner, Kind kind) {
-		dev.jolly.world.Roads roads = JollyMod.config.roads ? dev.jolly.world.Roads.of(level) : null;
-		if (roads != null) for (boolean alongZ : new boolean[] {true, false}) {
+		Roads roads = JollyMod.config.roads ? Roads.of(level) : null;
+		double low = 1e9, high = -1e9;
+		if (roads != null) {
 			double x = corner.getX() + kind.width / 2.0, z = corner.getZ() + kind.depth / 2.0;
-			if (Math.abs(roads.across(alongZ, roads.nearest(alongZ, x, z), x, z)) < kind.width / 2.0 + 10) return null; // not on a road
+			if (Math.abs(roads.across(true, roads.nearest(true, x, z), x, z)) < kind.width / 2.0 + 14) return null; // not on the other road
+			int road = roads.nearest(false, x, corner.getZ() + kind.depth);
+			for (int d = 0; d <= kind.width; d++) {
+				double y = roads.height(false, road, corner.getX() + d);
+				low = Math.min(low, y);
+				high = Math.max(high, y);
+			}
+			if (high - low > 1.6) return null; // too steep to drive in
 		}
 		int[] ys = new int[9];
 		int n = 0;
@@ -143,8 +194,9 @@ public final class Roadside {
 			ys[n++] = y;
 		}
 		java.util.Arrays.sort(ys);
-		if (ys[8] - ys[0] > 4) return null;
-		return new BlockPos(corner.getX(), ys[4], corner.getZ());
+		if (ys[8] - ys[0] > (roads == null ? 4 : 7)) return null;
+		int y = roads == null ? ys[4] : (int) Math.round((low + high) / 2);
+		return Math.abs(y - ys[4]) > 5 ? null : new BlockPos(corner.getX(), y, corner.getZ());
 	}
 
 	private static int spawn(net.minecraft.commands.CommandSourceStack src, Kind kind) {
@@ -165,9 +217,18 @@ public final class Roadside {
 		Builder b = new Builder(level, pos);
 		if (kind == Kind.GAS_STATION) gasStation(level, b);
 		else garage(level, b);
+		b.sweep(-1, -1, kind.width + 1, kind.depth + 1);
 		built++;
 		lastBuilt = pos;
 		JollyMod.LOG.info("Built a {} at {}", kind == Kind.GAS_STATION ? "gas station" : "garage", pos.toShortString());
+	}
+
+	/** A garage that doesn't count as one of the world's (see PopUp), with level ground all around it. */
+	static void popUp(ServerLevel level, BlockPos corner, BlockPos from, BlockPos to) {
+		Builder b = new Builder(level, corner);
+		b.ground(from.getX(), from.getZ(), to.getX(), to.getZ(), Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.GRAY).defaultBlockState());
+		garage(level, b);
+		b.sweep(from.getX(), from.getZ(), to.getX(), to.getZ());
 	}
 
 	private static void gasStation(ServerLevel level, Builder b) {
@@ -272,6 +333,12 @@ public final class Roadside {
 			level.setBlock(at(x, y, z), state, 2);
 		}
 
+		/** Throws away what plants dropped that lost their ground just now, or the place would be littered with seeds. */
+		void sweep(int x0, int z0, int x1, int z1) {
+			var area = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at(x0 - 3, -10, z0 - 3), at(x1 + 3, 20, z1 + 3));
+			level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area, e -> e.getAge() == 0).forEach(net.minecraft.world.entity.Entity::discard);
+		}
+
 		void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
 			for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, state);
 		}
@@ -326,6 +393,7 @@ public final class Roadside {
 				BlockPos o = BlockPos.of(p);
 				if (Math.abs(o.getX() - pos.getX()) < SPACING && Math.abs(o.getZ() - pos.getZ()) < SPACING) return false;
 			}
+			for (long p : kind == Kind.GAS_STATION ? garages : gas) if (BlockPos.of(p).distSqr(pos) < 60 * 60) return false;
 			return true;
 		}
 

@@ -51,6 +51,9 @@ Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0
 | `nutcracker/*` | [Door Handle Wood Clack.aif](https://freesound.org/people/RutgerMuller/sounds/104019/), [wood noises](https://freesound.org/people/pinfire/sounds/583436/), [Crate Break 4.wav](https://freesound.org/people/kevinkace/sounds/66780/) | RutgerMuller, pinfire, kevinkace |
 | `evergrim/*` | [Creaking Tree in Liwa Forest](https://freesound.org/people/GirlWithSoundRecorder/sounds/441041/), [Crack of branch 3.wav](https://freesound.org/people/deleted_user_2104797/sounds/164472/), [Sampler Tree Falling.wav](https://freesound.org/people/jamesrodavidson/sounds/192361/) | GirlWithSoundRecorder, deleted_user_2104797, jamesrodavidson |
 
+## Generated sounds
+Some creature sounds were generated with [ElevenLabs](https://elevenlabs.io), then trimmed and converted to mono Ogg Vorbis.
+
 ## Gun sounds
 Real gunshots from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0), created and recorded by **Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney**. Cut into single shots by `tools/make_gun_sounds.py`.
 
@@ -73,6 +76,12 @@ The people of Calora scream with real voices from opengameart.org. Cut, made equ
 ## Green Apple video
 - "iShowSpeed Funniest Green Apple", from [YouTube](https://www.youtube.com/watch?v=Ir3ifFIicPI). Unmodified (`assets/jollymod/videos/green_apple.webm`).
   It belongs to its creator and is not covered by this mod's licence.
+
+## Mechanic's music
+- The song in the mechanic's car (`assets/jollymod/sounds/car/mechanic_music.ogg`) is the sound of a video, made mono. It belongs to its creator and is not covered by this mod's licence.
+
+## Minecraft textures
+Some textures belong to Mojang. They are not part of this mod: each player's game downloads them from Mojang's own server (`launcher.mojang.com`) once. The colours of a few of them were made with GPT Image 2.6 Sunburst through [ElevenLabs](https://elevenlabs.io).
 
 ## Ad filter lists
 The browsers download these lists while the game runs; they are not part of the mod: [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) (GPL-3.0),

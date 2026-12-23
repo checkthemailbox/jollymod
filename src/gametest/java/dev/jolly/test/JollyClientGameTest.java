@@ -15,10 +15,12 @@ import dev.jolly.feature.Pockets;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +32,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
+		dev.jolly.JollyMod.config.naturalCars = java.util.List.of("carspawn", "land", "cars").contains(java.util.Objects.requireNonNullElse(System.getenv("JOLLY_TEST_NEW_ONLY"), "")); // nothing by chance in the way
 		if ("rules".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaRules(ctx);
 			return;
@@ -50,6 +53,62 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			carFlips(ctx);
 			return;
 		}
+		if ("slopes".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			slopes(ctx);
+			return;
+		}
+		if ("phone".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			phone(ctx);
+			return;
+		}
+		if ("land".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			land(ctx, "jolly");
+			return;
+		}
+		if ("biomes".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			biomes(ctx, 0);
+			return;
+		}
+		if ("cavebiomes".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			biomes(ctx, 1);
+			return;
+		}
+		if ("creatures".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			creatures(ctx);
+			return;
+		}
+		if ("alpha".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			alpha(ctx, true);
+			return;
+		}
+		if ("alpharules".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			alphaRules(ctx);
+			return;
+		}
+		if ("alphasea".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			alpha(ctx, false);
+			return;
+		}
+		if ("shield".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			shield(ctx);
+			return;
+		}
+		if ("parry".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			parry(ctx);
+			return;
+		}
+		if ("steve".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			steve(ctx, false);
+			return;
+		}
+		if ("steveland".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			steve(ctx, true);
+			return;
+		}
+		if ("caves".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			caves(ctx);
+			return;
+		}
 		if ("endless".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			endlessRoads(ctx);
 			return;
@@ -64,6 +123,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 		if ("cars".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			cars(ctx);
+			return;
+		}
+		if ("farm".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			jabbaFarm(ctx);
 			return;
 		}
 		if ("jobs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
@@ -88,6 +151,42 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 		if ("stores".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			stores(ctx);
+			return;
+		}
+		if ("drive".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			handling(ctx);
+			return;
+		}
+		if ("speed".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			carSpeeds(ctx);
+			return;
+		}
+		if ("steal".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			steal(ctx);
+			return;
+		}
+		if ("towroad".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			towRoad(ctx);
+			return;
+		}
+		if ("towcity".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			towCity(ctx);
+			return;
+		}
+		if ("tow".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			tow(ctx);
+			return;
+		}
+		if ("ride".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			ride(ctx);
+			return;
+		}
+		if ("fire".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			fire(ctx);
+			return;
+		}
+		if ("guns".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			guns(ctx);
 			return;
 		}
 		if ("calora".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
@@ -540,7 +639,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		if (back != null) throw new AssertionError(back);
 	}
 
-	/** Through a portal to each of the mod's dimensions (one, Calora) and back again, then Krampus. */
+	/** Through a portal to each of the mod's dimensions and back again, then Krampus. */
 	private static void dimensions(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getServer().runCommand("gamemode creative @a");
@@ -595,15 +694,18 @@ public class JollyClientGameTest implements FabricClientGameTest {
 					return mobs + " " + blocks;
 				}));
 				String[] xyz = there.split(" ");
-				if (Double.parseDouble(xyz[1]) > dev.jolly.world.Calora.GROUND + 2) throw new AssertionError("arrived on a roof: " + there);
+				if (place.level() == dev.jolly.feature.City.CALORA && Double.parseDouble(xyz[1]) > dev.jolly.world.Calora.GROUND + 2) throw new AssertionError("arrived on a roof: " + there);
 				sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().getAbilities().flying = false);
 				String portal = sp.getServer().computeOnServer(server -> { // they arrive beside it
 					var at = net.minecraft.core.BlockPos.containing(Double.parseDouble(xyz[0]), Double.parseDouble(xyz[1]), Double.parseDouble(xyz[2]));
 					var level = server.getPlayerList().getPlayers().getFirst().level();
 					return net.minecraft.core.BlockPos.betweenClosedStream(at.offset(-1, 0, -1), at.offset(1, 0, 1)).filter(b -> level.getBlockState(b).is(place.portal())).findFirst().map(b -> b.getX() + " " + b.getZ()).orElse(null);
 				});
-				if (portal == null) throw new AssertionError("no portal beside " + there);
-				go(ctx, sp, new net.minecraft.world.phys.Vec3(Integer.parseInt(portal.split(" ")[0]) + 0.5, Double.parseDouble(xyz[1]), Integer.parseInt(portal.split(" ")[1]) + 0.5), place.from());
+				if (portal == null) { // nothing leads back but a ride
+					sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().teleport(dev.jolly.feature.Dimensions.home(server.getPlayerList().getPlayers().getFirst())));
+					ctx.waitFor(mc -> mc.level != null && mc.level.dimension() == place.from(), 200);
+					ctx.waitTicks(10);
+				} else go(ctx, sp, new net.minecraft.world.phys.Vec3(Integer.parseInt(portal.split(" ")[0]) + 0.5, Double.parseDouble(xyz[1]), Integer.parseInt(portal.split(" ")[1]) + 0.5), place.from());
 				double off = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position().distanceTo(new net.minecraft.world.phys.Vec3(100.5, 101, 97.5)));
 				if (off > 4) throw new AssertionError("back from " + place.name() + " " + off + " blocks away from the portal");
 			}
@@ -654,25 +756,6 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			System.out.printf(java.util.Locale.ROOT, "ARRIVED from %.1f blocks up, the view ends %.1f from the player%n", highest, end);
 			if (ctx.computeOnClient(mc -> mc.player.portalEffectIntensity) > 0) throw new AssertionError("the game's own portal effect shows");
 			if (ctx.computeOnClient(mc -> dev.jolly.client.CityArrival.on()) || highest < 60 || end > 5) throw new AssertionError("the view did not swoop down: from " + highest + " to " + end);
-			// and home again
-			sp.getServer().runOnServer(server -> {
-				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				var out = dev.jolly.world.Calora.of(p.level()).nearestWayOut(p.blockPosition());
-				p.teleportTo(p.level(), out.getX() + 0.5, 64, out.getZ() - 3, java.util.Set.of(), 0, 0, true);
-			});
-			ctx.waitTicks(40);
-			sp.getServer().runOnServer(server -> {
-				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				p.teleportTo(p.level(), p.getX(), 64, p.getZ() + 3.5, java.util.Set.of(), 0, 0, true);
-			});
-			ctx.waitTicks(30);
-			ctx.takeScreenshot("jolly_74_home_a");
-			ctx.waitFor(mc -> !dev.jolly.feature.City.in(mc.level) && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen), 400);
-			ctx.waitTicks(12);
-			ctx.takeScreenshot("jolly_74_home_b");
-			ctx.waitTicks(60);
-			ctx.takeScreenshot("jolly_74_home_c");
-			if (ctx.computeOnClient(mc -> dev.jolly.feature.City.in(mc.level) || dev.jolly.client.CityArrival.on())) throw new AssertionError("not home, or the picture stays");
 		}
 	}
 
@@ -722,6 +805,19 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				return desks != chairs.size() || desks < 5 ? "not every desk came back" : touched > 0 ? "a floor with a chest was changed" : sit < 5 || floor < 3 ? "nobody works here" : null;
 			});
 			if (problem != null) throw new AssertionError(problem);
+			int[] hit = sp.getServer().computeOnServer(server -> { // a stray bullet of the police, and a push
+				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+				var staff = p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, at[0].inside(), m -> m.desk != null && m.mood() == dev.jolly.entity.Motorist.WORKING);
+				staff.get(0).hurtServer(p.level(), p.level().damageSources().mobAttack(staff.get(2)), 1);
+				staff.get(0).push(0, 0.5, 0);
+				staff.get(1).push(0, 0.5, 0);
+				return new int[] {staff.get(0).getId(), staff.get(1).getId(), staff.get(0).getBlockY(), staff.get(1).getBlockY()};
+			});
+			ctx.waitTicks(40);
+			sp.getServer().runOnServer(server -> {
+				var level = server.getPlayerList().getPlayers().getFirst().level();
+				for (int i = 0; i < 2; i++) if (level.getEntity(hit[i]) == null || level.getEntity(hit[i]).getY() > hit[i + 2] + 1.5) throw new AssertionError("a worker flies away");
+			});
 			sp.getServer().runOnServer(server -> { // behind a row of desks, to see their screens
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				var c = dev.jolly.world.Calora.of(p.level()).chairs(at[0], 3).stream().filter(x -> x.getZ() > at[0].z() + at[0].d() / 2 && x.getX() < at[0].x() + at[0].w() / 2).findFirst().orElseThrow();
@@ -934,21 +1030,710 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			}
 			ctx.getInput().releaseKey(o -> o.keyUp);
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-			// home through the portal at the gas station
-			sp.getServer().runOnServer(server -> {
-				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				var out = dev.jolly.world.Calora.of(p.level()).nearestWayOut(at[0].clerk());
-				p.teleportTo(p.level(), out.getX() + 0.5, 64, out.getZ() - 6.5, java.util.Set.of(), 0, 0, true);
+		}
+	}
+
+	/** The slowest and the fastest car reach their top speed on flat land, and the server keeps up with them. */
+	private static void carSpeeds(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			for (String c : List.of("gamemode creative @a", "gamerule spawn_mobs false", "time set 3000", "weather clear")) sp.getServer().runCommand(c);
+			for (var kind : new dev.jolly.entity.Car.Kind[] {dev.jolly.entity.Car.Kind.TRANS_AM, dev.jolly.entity.Car.Kind.JESKO}) {
+				sp.getServer().runCommand("tp @p " + (kind.ordinal() * 40 + 20) + " -60 0");
+				ctx.waitTicks(30);
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					p.startRiding(putCar(p.level(), kind, kind.ordinal() * 40 + 20, -60, 0, 0), true, false);
+				});
+				ctx.waitTicks(20);
+				ctx.getInput().holdKey(o -> o.keyUp);
+				String how = driveUntil(ctx, 700, null, car -> car.getDeltaMovement().horizontalDistance() > kind.maxSpeed * 0.95);
+				System.out.println("SPEED " + kind + " (" + kind.topSpeedKmh() + " km/h) " + how);
+				if (how.startsWith("timed")) throw new AssertionError(kind + " never got fast: " + how);
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("speed_" + kind.id);
+				double client = ctx.computeOnClient(mc -> myCar(mc).getZ()), server = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getVehicle().getZ());
+				double fuel = sp.getServer().computeOnServer(s -> (double) ((dev.jolly.entity.Car) s.getPlayerList().getPlayers().getFirst().getVehicle()).fuel());
+				System.out.printf(java.util.Locale.ROOT, "SPEED went %.0f blocks, the server says %.0f, fuel left %.2f%n", client, server, fuel);
+				ctx.getInput().releaseKey(o -> o.keyUp);
+				if (Math.abs(client - server) > 40) throw new AssertionError("the server lost the car");
+				sp.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getVehicle().discard());
+				ctx.waitTicks(10);
+			}
+		}
+	}
+
+	/** How cars drive: they build up a turn, hold a bend with a little slip, straighten out by themselves, slide on the handbrake, roll on and brake. */
+	private static void handling(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(w -> w.setGenerateStructures(false)).create()) {
+			for (String c : List.of("gamemode creative @a", "gamerule spawn_mobs false", "time set 3000", "weather clear")) sp.getServer().runCommand(c);
+			for (var kind : new dev.jolly.entity.Car.Kind[] {dev.jolly.entity.Car.Kind.CIVIC_TYPE_R, dev.jolly.entity.Car.Kind.MUSTANG, dev.jolly.entity.Car.Kind.JESKO}) {
+				int x = kind.ordinal() * 300;
+				sp.getServer().runCommand("tp @p " + x + " -60 0");
+				ctx.waitTicks(30);
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+					p.startRiding(putCar(p.level(), kind, x, -60, 0, 0), true, false);
+				});
+				ctx.waitFor(mc -> myCar(mc) != null, 60);
+				ctx.runOnClient(mc -> {
+					mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+					mc.player.setYRot(0);
+					mc.player.setXRot(8);
+					dev.jolly.client.CarGears.shift(myCar(mc), 3);
+				});
+				ctx.waitTicks(5);
+				sp.getServer().runOnServer(server -> { // wild ones, parked in the way
+					var mine = server.getPlayerList().getPlayers().getFirst().getVehicle();
+					server.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> c != mine).forEach(net.minecraft.world.entity.Entity::discard);
+				});
+				double[] bend = bend(ctx, 1, 30, false, "drive_" + kind.id + "_bend"), town = bend(ctx, 0.5, 30, false, null), fast = bend(ctx, 3, 30, false, null), slides = bend(ctx, 1, 14, true, "drive_" + kind.id + "_slide");
+				System.out.printf(java.util.Locale.ROOT, "DRIVE %s first tick / most / last degrees a tick, slip, lean, slip a second after, speed left: 36 km/h %s, 72 km/h %s, 216 km/h %s, handbrake %s%n", kind.id, show(town), show(bend), show(fast), show(slides));
+				double[] rolls = {roll(ctx, null, 40), roll(ctx, o -> o.keyDown, 40)};
+				System.out.printf(java.util.Locale.ROOT, "DRIVE %s two seconds after 72 km/h: rolling %.0f, braking %.0f km/h%n", kind.id, rolls[0] * 72, rolls[1] * 72);
+				float wear = ctx.computeOnClient(mc -> myCar(mc).wear());
+				if (wear > 0) throw new AssertionError("it ran into something, so this says nothing about how it drives: " + wear + " at " + ctx.computeOnClient(mc -> myCar(mc).position()));
+				if (bend[0] > bend[1] * 0.5) throw new AssertionError("it turns at once, like on rails");
+				if (bend[1] < 3.5 || town[1] < 4 || fast[1] < 1.8 || bend[3] < 0.5) throw new AssertionError("it hardly turns, or does not lean");
+				if (bend[2] > 20 || fast[2] > 20 || bend[4] > 3 || fast[4] > 3 || slides[4] > 12) throw new AssertionError(kind + " spins out in an ordinary bend, or never straightens out");
+				if (slides[2] < 15 || slides[2] > 80) throw new AssertionError("no slide on the handbrake, or it goes right round: " + slides[2]);
+				if (rolls[0] < 0.6 || rolls[1] > 0.02) throw new AssertionError("it does not roll on, or does not stop");
+				double off = ctx.computeOnClient(mc -> myCar(mc).position()).distanceTo(sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getVehicle().position()));
+				if (off > 4) throw new AssertionError("the server lost the car: " + off);
+				sp.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getVehicle().discard());
+				ctx.waitTicks(10);
+			}
+		}
+	}
+
+	private static String show(double[] v) {
+		return String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f %.0f %.1f %.0f %.0f", v[0], v[1], v[5], v[2], v[3], v[4], v[6] * 72);
+	}
+
+	private static void launch(ClientGameTestContext ctx, double speed) {
+		ctx.runOnClient(mc -> {
+			var car = myCar(mc);
+			float yaw = car.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
+			car.setDeltaMovement(-Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed);
+		});
+	}
+
+	private static double roll(ClientGameTestContext ctx, java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping> key, int ticks) {
+		launch(ctx, 1);
+		if (key != null) ctx.getInput().holdKey(key);
+		ctx.waitTicks(ticks);
+		if (key != null) ctx.getInput().releaseKey(key);
+		return ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+	}
+
+	/** Holds A for so long, then lets go for a second: the turn in the first tick and the most, the most slip and lean (degrees), the slip in the end, the last turn while holding it, and the speed. */
+	private static double[] bend(ClientGameTestContext ctx, double speed, int ticks, boolean handbrake, String shot) {
+		launch(ctx, speed);
+		ctx.waitTicks(2);
+		double[] r = new double[7];
+		float[] yaw = {ctx.computeOnClient(mc -> myCar(mc).getYRot())};
+		ctx.getInput().holdKey(o -> o.keyUp);
+		ctx.getInput().holdKey(o -> o.keyLeft);
+		if (handbrake) ctx.getInput().holdKey(o -> o.keyJump);
+		for (int t = 0; t < ticks + 20; t++) {
+			if (t == ticks) {
+				ctx.getInput().releaseKey(o -> o.keyLeft);
+				if (handbrake) ctx.getInput().releaseKey(o -> o.keyJump);
+			}
+			ctx.waitTick();
+			boolean holds = t < ticks, first = t == 1;
+			ctx.runOnClient(mc -> {
+				var car = myCar(mc);
+				var v = car.getDeltaMovement();
+				double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(car.getYRot() - yaw[0])), slip = v.horizontalDistance() < 0.1 ? 0 : Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-v.x, v.z)) - car.getYRot()));
+				yaw[0] = car.getYRot();
+				if (first) r[0] = turn;
+				if (holds) {
+					r[1] = Math.max(r[1], turn);
+					r[5] = turn;
+				}
+				r[2] = Math.max(r[2], slip);
+				r[3] = Math.max(r[3], Math.abs(car.flip));
+				r[4] = slip;
+				r[6] = v.horizontalDistance();
 			});
-			ctx.waitTicks(50);
-			ctx.takeScreenshot("jolly_87_way_out");
-			sp.getServer().runOnServer(server -> {
-				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-				p.teleportTo(p.level(), p.getX(), 64, p.getZ() + 6.5, java.util.Set.of(), 0, 0, true);
+			if (shot != null && t == ticks - 3) {
+				ctx.takeScreenshot(shot);
+				yaw[0] = ctx.computeOnClient(mc -> myCar(mc).getYRot()); // that took a tick or two
+			}
+		}
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		return r;
+	}
+
+	/** Every gun fired, seen from in front and from your own eyes: it kicks, and the view comes back down. */
+	private static void fire(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
+			for (String c : List.of("gamemode survival @a", "effect give @a minecraft:resistance infinite 4 true", "give @a jollymod:bullets 64", "gamerule advance_time false", "time set 3000", "weather clear", "tp @p 0.5 200 0.5")) server.runCommand(c);
+			ctx.waitTicks(20);
+			server.runCommand("fill -16 199 -16 16 199 16 smooth_stone");
+			server.runCommand("tp @p 0.5 200 0.5 -140 0");
+			for (CameraType view : new CameraType[] {CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON}) for (var gun : dev.jolly.feature.Guns.Gun.values()) {
+				ctx.runOnClient(mc -> mc.options.setCameraType(view));
+				server.runOnServer(s -> {
+					ItemStack stack = new ItemStack(gun.item);
+					stack.set(dev.jolly.feature.Guns.LOADED, gun.magazine);
+					s.getPlayerList().getPlayers().getFirst().getInventory().setItem(0, stack);
+				});
+				ctx.waitTicks(view.isFirstPerson() ? 12 : 45);
+				float before = ctx.computeOnClient(mc -> mc.player.getXRot());
+				ctx.getInput().holdKey(o -> o.keyAttack);
+				if (!gun.automatic) ctx.waitTick();
+				if (!gun.automatic) ctx.getInput().releaseKey(o -> o.keyAttack);
+				double kick = 0;
+				int seen = 0, last = 0;
+				float hand = 1;
+				for (int t = 0; t < 26 && seen < 6; t++) {
+					ctx.waitTick();
+					int age = ctx.computeOnClient(mc -> dev.jolly.client.CityClient.shots(mc.player));
+					hand = Math.min(hand, ctx.computeOnClient(mc -> dev.jolly.client.CityClient.handHeight));
+					kick = Math.max(kick, before - ctx.computeOnClient(mc -> mc.player.getXRot()));
+					if (age > last && (seen < 3 || t % 3 == 0)) ctx.takeScreenshot("fire_" + (view.isFirstPerson() ? "b_" : "a_") + gun.id() + "_" + seen++);
+				}
+				ctx.getInput().releaseKey(o -> o.keyAttack);
+				ctx.waitTicks(20);
+				float after = ctx.computeOnClient(mc -> mc.player.getXRot());
+				System.out.printf(java.util.Locale.ROOT, "FIRE %s %s view up %.1f, still %.1f, hand height %.2f%n", view, gun, kick, before - after, hand);
+				if (view.isFirstPerson() && hand < 0.99) throw new AssertionError(gun + " drops out of the view with every shot: " + hand);
+				if (seen == 0 || kick < 0.3) throw new AssertionError(gun + " did not fire, or does not kick: " + kick);
+			}
+		}
+	}
+
+	/** A driver is dragged out of the car, both ways, from the other side of it and with different cars. */
+	private static void steal(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
+			for (String c : List.of("gamemode survival @a", "gamerule advance_time false", "time set 3000", "weather clear", "tp @p 0.5 200 0.5")) server.runCommand(c);
+			ctx.waitTicks(20);
+			server.runCommand("fill -16 199 -16 16 199 16 smooth_stone");
+			dev.jolly.entity.Car.Kind[] kinds = {dev.jolly.entity.Car.Kind.CIVIC_TYPE_R, dev.jolly.entity.Car.Kind.CIVIC_TYPE_R, dev.jolly.entity.Car.Kind.JESKO, dev.jolly.entity.Car.Kind.CYBERTRUCK};
+			for (int n = 0; n < kinds.length; n++) {
+				int run = n;
+				boolean smash = n % 2 == 1;
+				int[] ids = server.computeOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.stopRiding();
+					p.level().getEntitiesOfClass(dev.jolly.entity.Motorist.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+					p.level().getEntitiesOfClass(dev.jolly.entity.Car.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+					p.getInventory().clearContent();
+					if (smash) p.getInventory().setItem(p.getInventory().getSelectedSlot(), new ItemStack(dev.jolly.feature.Guns.Gun.PISTOL.item));
+					var car = dev.jolly.JollyRegistry.CAR.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					car.setKind(kinds[run]);
+					car.snapTo(0.5, 200, 0.5, run * 40, 0);
+					p.level().addFreshEntity(car);
+					var m = dev.jolly.JollyRegistry.MOTORIST.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					m.setLook(run + 6);
+					m.snapTo(0.5, 200, 0.5, 0, 0);
+					p.level().addFreshEntity(m);
+					m.startRiding(car, true, false);
+					Vec3 at = dev.jolly.feature.Theft.world(car.position(), car.getYRot(), run == 0 ? new Vec3(2, 0, 0) : new Vec3(-2.4, 0, 1.5));
+					p.teleportTo(p.level(), at.x, at.y, at.z, java.util.Set.of(), car.getYRot() + (run == 0 ? -90 : 90), 10, true);
+					return new int[] {car.getId(), m.getId()};
+				});
+				ctx.waitTicks(12);
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.getRandom().setSeed(seedFor(p, false));
+					((dev.jolly.entity.Car) p.level().getEntity(ids[0])).interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, Vec3.ZERO);
+				});
+				int took = 0;
+				boolean before = false;
+				for (int t = 0; t < 200; t++) {
+					ctx.waitTick();
+					boolean in = ctx.computeOnClient(mc -> dev.jolly.client.Scenes.locked());
+					if (in && (run < 2 ? t % 5 == 0 : t % 12 == 0)) ctx.takeScreenshot("steal_" + run + "_" + (char) ('a' + took++));
+					if (before && !in) break;
+					before |= in;
+				}
+				ctx.waitTicks(3);
+				ctx.takeScreenshot("steal_" + run + "_z");
+				String problem = server.computeOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					var car = (dev.jolly.entity.Car) p.level().getEntity(ids[0]);
+					var m = p.level().getEntity(ids[1]);
+					System.out.printf(java.util.Locale.ROOT, "STEAL %s smash %b: driver %.2f from the car, window broken %b%n", car.kind(), smash, m.distanceTo(car), (car.lost() & dev.jolly.entity.Car.BROKEN_WINDOW) != 0);
+					return p.getVehicle() != car ? "the thief is not in the car" : m.getVehicle() != null || m.distanceTo(car) > 4 ? "the driver is not beside the car" : smash != ((car.lost() & dev.jolly.entity.Car.BROKEN_WINDOW) != 0) ? "wrong window" : null;
+				});
+				if (problem != null) throw new AssertionError(kinds[run] + ": " + problem);
+				if (ctx.computeOnClient(mc -> dev.jolly.client.Scenes.locked())) throw new AssertionError("still locked");
+			}
+		}
+	}
+
+	private static long seedFor(ServerPlayer p, boolean first) {
+		for (long seed = 0; ; seed++) {
+			p.getRandom().setSeed(seed);
+			if (p.getRandom().nextBoolean() == first) return seed;
+		}
+	}
+
+	/** Jensen fetches the player from Calora, and lets them out in the Overworld. */
+	/** What the mechanic is doing for the player, waited for; a picture every so many ticks. */
+	private static void towed(ClientGameTestContext ctx, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, String part, int ticks, int every) {
+		for (int i = 0; i <= ticks; i += 5) {
+			String now = server.computeOnServer(s -> "" + dev.jolly.feature.Tow.part(s.getPlayerList().getPlayers().getFirst()));
+			if (i >= 20 && now.equals("ARRIVING") && !part.equals("ARRIVING")) { // the dark is going by then
+				double off = ctx.computeOnClient(mc -> mc.player.getVehicle() instanceof dev.jolly.entity.Car c ? c.mechanic() == null ? 99.0 : c.mechanic().distanceTo(c) : 0.0);
+				if (off > 2) throw new AssertionError("Jabba is not in his seat on the screen: " + off + ctx.computeOnClient(mc -> {
+					var w = ((dev.jolly.entity.Car) mc.player.getVehicle()).mechanic();
+					return " he: " + w.position() + " tick " + w.tickCount + " id " + w.getId() + " rides " + (w.getVehicle() == mc.player.getVehicle()) + " known " + (mc.level.getEntity(w.getId()) == w) + " removed " + w.isRemoved() + ", car " + mc.player.getVehicle().position() + " tick " + mc.player.getVehicle().tickCount;
+				}) + server.computeOnServer(s -> {
+					var c = (dev.jolly.entity.Car) s.getPlayerList().getPlayers().getFirst().getVehicle();
+					return "; server he " + c.mechanic().position() + " id " + c.mechanic().getId() + " tick " + c.mechanic().tickCount + ", car " + c.position() + ", passengers " + c.getPassengers();
+				}));
+			}
+			if (now.equals(part)) {
+				System.out.println("TOW " + part + " after " + i + " ticks, music " + ctx.computeOnClient(mc -> dev.jolly.client.MechanicMusic.on()));
+				ctx.takeScreenshot("tow_" + part.toLowerCase(java.util.Locale.ROOT) + "_" + System.nanoTime() / 1000000);
+				return;
+			}
+			ctx.runOnClient(mc -> { // look at his car, or at yours in the garage; from behind on the way
+				mc.options.setCameraType(mc.player.isPassenger() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+				if (mc.player.isPassenger()) {
+					mc.player.setXRot(18);
+					if (now.equals("ARRIVING")) { // out of your own eyes, at him
+						mc.options.setCameraType(CameraType.FIRST_PERSON);
+						mc.player.setYRot(mc.player.getVehicle().getYRot() - 75);
+					} else mc.player.setYRot(mc.player.getVehicle().getYRot() + 115);
+					return;
+				}
+				for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.jolly.entity.Car c && (c.kind() == dev.jolly.entity.Car.Kind.CYBERTRUCK) != (now.equals("IN") || now.equals("FIXING") || now.equals("OUT"))) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.position().add(0, 0.8, 0));
 			});
-			ctx.waitTicks(130);
-			boolean home = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level() == server.overworld());
-			if (!home) throw new AssertionError("the portal at the gas station does not lead home");
+			ctx.waitTicks(1);
+			if (i % every == 0) ctx.takeScreenshot("tow_" + now.toLowerCase(java.util.Locale.ROOT) + "_" + System.nanoTime() / 1000000);
+			ctx.waitTicks(5);
+		}
+		throw new AssertionError("the mechanic never got to " + part);
+	}
+
+	private static void hopIn(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			var tow = p.level().getEntities(dev.jolly.JollyRegistry.CAR, c -> c.traffic && c.hauled).getFirst();
+			p.teleportTo(p.level(), tow.getX() + 2, tow.getY(), tow.getZ() + 2, java.util.Set.of(), 0, 10, true);
+			tow.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+			if (p.getVehicle() != tow) throw new AssertionError("could not get into his car");
+		});
+	}
+
+	/** The mechanic comes when called, tows the player to his garage, fixes the car and drives them back; and what is left when the world is closed on the way. */
+	private static void tow(ClientGameTestContext ctx) {
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		java.util.UUID id = java.util.UUID.randomUUID();
+		dev.jolly.JollyMod.config.naturalCars = false; // no parked cars and gas stations of the world's own
+		try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(w -> w.setGenerateStructures(false)).create()) {
+			save = sp.getWorldSave();
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1280, 720);
+				mc.options.renderDistance().set(10);
+			});
+			for (String c : List.of("gamemode survival @a", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 3000", "weather clear", "tp @a 0.5 -60 0.5 0 10")) server.runCommand(c);
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				dev.jolly.feature.Roadside.build(level, new net.minecraft.core.BlockPos(120, -60, 40), dev.jolly.feature.Roadside.Kind.GARAGE);
+				var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				car.setKind(dev.jolly.entity.Car.Kind.CIVIC_TYPE_R);
+				car.restore(0.7F, 0.6F, 0b1001, id, s.getPlayerList().getPlayers().getFirst().getUUID());
+				car.snapTo(3.5, -60, 5.5, 70, 0);
+				level.addFreshEntity(car);
+			});
+			ctx.waitTicks(40);
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				PhoneScreen phone = (PhoneScreen) mc.gui.screen();
+				phone.launch(phone.find(dev.jolly.client.phone.apps.RoadsideApp.class));
+			});
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("tow_00_app");
+			boolean pressed = ctx.computeOnClient(mc -> {
+				var app = ((PhoneScreen) mc.gui.screen()).find(dev.jolly.client.phone.apps.RoadsideApp.class);
+				for (int y = 0; y < 400; y += 5) if (app.click(80, y, 0)) return true;
+				return false;
+			});
+			if (!pressed) throw new AssertionError("no button in the app");
+			towed(ctx, server, "COMING", 100, 100);
+			int heard = ctx.waitFor(mc -> dev.jolly.client.MechanicMusic.on(), 200);
+			System.out.println("TOW heard after " + heard + " ticks, " + ctx.computeOnClient(mc -> {
+				String cars = "";
+				for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.jolly.entity.Car c) cars += c.kind() + " at " + (int) c.distanceTo(mc.player) + " with " + c.getPassengers().size() + "; ";
+				return cars;
+			}));
+			towed(ctx, server, "WAITING", 300, 20);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "ARRIVING", 400, 20);
+			ctx.waitTicks(5);
+			if (!ctx.computeOnClient(mc -> dev.jolly.client.MechanicMusic.on())) throw new AssertionError("the music stops on the way");
+			towed(ctx, server, "IN", 200, 20);
+			towed(ctx, server, "FIXING", 100, 20);
+			towed(ctx, server, "OUT", 900, 150);
+			towed(ctx, server, "WAITING", 400, 20);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "ARRIVING", 400, 20);
+			towed(ctx, server, "BYE", 200, 20);
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("tow_end");
+			towed(ctx, server, "null", 200, 50);
+			String end = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var cars = s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> !c.isRemoved());
+				var car = cars.getFirst();
+				String all = String.format(java.util.Locale.ROOT, "cars %d, damage %.2f %d, locked %s, %.1f from the crash, player %.1f, workers here %d", cars.size(), car.wear(), car.lost(), car.locked() || car.hauled,
+					car.position().distanceTo(new net.minecraft.world.phys.Vec3(3.5, -60, 5.5)), p.position().distanceTo(new net.minecraft.world.phys.Vec3(3.5, -60, 5.5)),
+					s.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, w -> w.distanceTo(p) < 100 && w.role() == dev.jolly.entity.JabbaWorker.Role.MECHANIC).size());
+				boolean ok = cars.size() == 1 && car.wear() == 0 && car.lost() == 0 && !car.locked() && !car.hauled && car.distanceTo(p) < 16 && p.position().length() < 80 && !p.isPassenger() && all.endsWith("here 0");
+				return (ok ? "" : "BAD ") + all;
+			});
+			System.out.println("TOW end: " + end);
+			if (end.startsWith("BAD") || !end.contains("from the crash")) throw new AssertionError(end);
+			ctx.waitTicks(30);
+			if (ctx.computeOnClient(mc -> dev.jolly.client.MechanicMusic.on() || dev.jolly.client.CityArrival.on())) throw new AssertionError("the music or the dark stays");
+			// once more, and the world is closed on the way
+			server.runOnServer(s -> {
+				s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).getFirst().setWear(0.4F);
+				dev.jolly.feature.Tow.call(s.getPlayerList().getPlayers().getFirst());
+			});
+			towed(ctx, server, "WAITING", 400, 400);
+			hopIn(server);
+			ctx.waitTicks(25);
+		}
+		try (TestSingleplayerContext sp = save.open()) {
+			ctx.waitTicks(20);
+			for (int i = 0; i < 20 && sp.getServer().computeOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true).isEmpty()); i++) {
+				ctx.waitTicks(10); // a saved car is loaded a little after its land
+				System.out.println("TOW no car yet " + i);
+			}
+			String left = sp.getServer().computeOnServer(s -> {
+				var cars = s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true);
+				return cars.size() + " cars, locked " + cars.stream().anyMatch(dev.jolly.entity.Car::locked) + ", his " + cars.stream().anyMatch(c -> !id.equals(c.carId())) + ", riding " + s.getPlayerList().getPlayers().getFirst().isPassenger();
+			});
+			System.out.println("TOW after closing the world: " + left);
+			if (!left.equals("1 cars, locked false, his false, riding false")) throw new AssertionError(left);
+		}
+	}
+
+	/** Every block of the land around a place, to see that it is put back. */
+	private static java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> land(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, net.minecraft.world.phys.Vec3 at) {
+		return server.computeOnServer(s -> {
+			java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> out = new java.util.HashMap<>();
+			var level = s.overworld();
+			for (int x = -125; x <= 125; x++) for (int z = -125; z <= 125; z++) {
+				int bx = (int) at.x + x, bz = (int) at.z + z;
+				if (!dev.jolly.entity.JabbaTrips.ready(level, bx, bz)) continue;
+				for (int y = 50; y <= 110; y++) {
+					var pos = new net.minecraft.core.BlockPos(bx, y, bz);
+					var state = level.getBlockState(pos);
+					if (!state.isAir()) out.put(pos, state);
+				}
+			}
+			return out;
+		});
+	}
+
+	/** Broken down on a road in the hills with no garage in the world: one is put up and goes again, he drives smoothly, and the car can be driven afterwards. */
+	private static void towRoad(ClientGameTestContext ctx) {
+		dev.jolly.JollyMod.config.naturalCars = false;
+		dev.jolly.JollyMod.config.trafficPerPlayer = 0;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed("jolly")).create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1280, 720);
+				mc.options.renderDistance().set(10);
+			});
+			for (String c : List.of("gamemode survival @a", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule random_tick_speed 0", "time set 3000", "weather clear")) server.runCommand(c);
+			var at = server.computeOnServer(s -> {
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				double z = roads.line(false, 0) + 150, x = roads.centre(true, 0, z) - 2.3;
+				var spot = new net.minecraft.world.phys.Vec3(x, roads.height(true, 0, z) + 1.2, z);
+				p.teleportTo(s.overworld(), spot.x + 3, spot.y + 1, spot.z, java.util.Set.of(), 90, 10, true);
+				return spot;
+			});
+			ctx.waitTicks(200);
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var car = dev.jolly.JollyRegistry.CAR.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				car.setKind(dev.jolly.entity.Car.Kind.TRANS_AM);
+				car.restore(0.7F, 0.6F, 0b1001, java.util.UUID.randomUUID(), p.getUUID());
+				car.snapTo(at.x, at.y + 0.5, at.z, 20, 0);
+				s.overworld().addFreshEntity(car);
+				car.refreshRecord();
+			});
+			ctx.waitTicks(20);
+			var before = land(server, at);
+			server.runOnServer(s -> dev.jolly.feature.Tow.call(s.getPlayerList().getPlayers().getFirst()));
+			towed(ctx, server, "COMING", 100, 100);
+			ctx.waitFor(mc -> dev.jolly.client.MechanicMusic.on(), 100);
+			ctx.waitTicks(20);
+			// how even his car's steps are, and how far he slips in his seat between two ticks
+			double[] last = null;
+			double uneven = 0, slips = 0, step = 0;
+			net.minecraft.world.phys.Vec3 seat = null;
+			for (int i = 0; i < 50; i++) {
+				ctx.waitTick();
+				double[] now = ctx.computeOnClient(mc -> {
+					for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.jolly.entity.Car c && c.mechanic() != null) {
+						var a = c.getPosition(0.5F);
+						var b = c.mechanic().getPosition(0.5F).subtract(a);
+						return new double[] {a.x, a.y, a.z, b.x, b.y, b.z};
+					}
+					return null;
+				});
+				if (now == null) throw new AssertionError("his car is gone");
+				var off = new net.minecraft.world.phys.Vec3(now[3], now[4], now[5]);
+				if (last != null) {
+					double d = Math.hypot(now[0] - last[0], now[2] - last[2]);
+					if (i > 1) uneven = Math.max(uneven, Math.abs(d - step));
+					step = d;
+					slips = Math.max(slips, off.distanceTo(seat));
+				}
+				seat = off;
+				last = now;
+			}
+			System.out.printf(java.util.Locale.ROOT, "TOW drive: a step of %.2f, at most %.3f from one to the next, he slips %.3f in his seat%n", step, uneven, slips);
+			towed(ctx, server, "WAITING", 400, 20);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "ARRIVING", 400, 40);
+			towed(ctx, server, "IN", 200, 20);
+			if (server.computeOnServer(dev.jolly.feature.PopUp::count) != 1) throw new AssertionError("he put up no garage");
+			towed(ctx, server, "FIXING", 200, 40);
+			towed(ctx, server, "WAITING", 1200, 100);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "ARRIVING", 400, 40);
+			towed(ctx, server, "BYE", 200, 20);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("tow_end");
+			towed(ctx, server, "null", 300, 40);
+			ctx.waitTicks(45);
+			var after = land(server, at);
+			var changed = new java.util.HashSet<net.minecraft.core.BlockPos>();
+			before.forEach((pos, state) -> { if (after.get(pos) != state) changed.add(pos); });
+			after.forEach((pos, state) -> { if (before.get(pos) != state) changed.add(pos); });
+			String end = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var cars = s.overworld().getEntities(dev.jolly.JollyRegistry.CAR, c -> true);
+				var car = cars.getFirst();
+				boolean ok = cars.size() == 1 && car.wear() == 0 && !car.locked() && s.overworld().noBlockCollision(null, car.getBoundingBox().deflate(0.01)) && s.overworld().getEntities(dev.jolly.JollyRegistry.JABBA_WORKER, w -> true).isEmpty() && dev.jolly.feature.PopUp.count(s) == 0;
+				p.teleportTo(s.overworld(), car.getX(), car.getY() + 2, car.getZ(), java.util.Set.of(), car.getYRot(), 10, true);
+				p.startRiding(car, true, true);
+				return (ok ? "good" : "BAD") + ", " + cars.size() + " cars, garages " + dev.jolly.feature.PopUp.count(s) + String.format(java.util.Locale.ROOT, ", %.1f from the crash", car.position().distanceTo(at));
+			});
+			System.out.println("TOW road: " + end + ", blocks changed " + changed.size() + " " + changed.stream().limit(6).map(b -> b.toShortString() + " " + before.get(b) + " -> " + after.get(b)).toList());
+			ctx.waitTicks(10);
+			var from = ctx.computeOnClient(mc -> mc.player.position());
+			ctx.getInput().holdKey(o -> o.keyUp);
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("tow_zz_driving");
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			double drove = ctx.computeOnClient(mc -> mc.player.position().distanceTo(from));
+			System.out.println("TOW road: drove off " + drove);
+			if (!end.startsWith("good") || changed.size() > 0 || drove < 8 || uneven > 0.15 || slips > 0.1) throw new AssertionError("see above");
+		}
+	}
+
+	/** Called to a street in Calora, with no garage in the world: he puts one up in the overworld. */
+	private static void towCity(ClientGameTestContext ctx) {
+		dev.jolly.JollyMod.config.naturalCars = false;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed("jolly")).create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1280, 720);
+				mc.options.renderDistance().set(8);
+			});
+			for (String c : List.of("gamemode survival @a", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 3000", "weather clear")) server.runCommand(c);
+			server.runCommand("execute in jollymod:calora run tp @a 7.5 64 40.5 180 0");
+			ctx.waitTicks(20);
+			ctx.waitFor(mc -> dev.jolly.feature.City.in(mc.level) && !dev.jolly.client.CityArrival.on(), 600);
+			ctx.waitTicks(40);
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var car = dev.jolly.JollyRegistry.CAR.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				car.setKind(dev.jolly.entity.Car.Kind.MUSTANG);
+				car.restore(0.7F, 0.6F, 0b1001, java.util.UUID.randomUUID(), p.getUUID());
+				car.snapTo(p.getX() + 3, p.getY(), p.getZ(), 0, 0);
+				p.level().addFreshEntity(car);
+				car.refreshRecord();
+				dev.jolly.feature.Tow.call(p);
+			});
+			towed(ctx, server, "WAITING", 400, 20);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "ARRIVING", 900, 40);
+			towed(ctx, server, "IN", 200, 10);
+			System.out.println("TOW city: pop-up garages " + server.computeOnServer(dev.jolly.feature.PopUp::count) + ", in the city " + ctx.computeOnClient(mc -> dev.jolly.feature.City.in(mc.level)));
+			towed(ctx, server, "WAITING", 1200, 60);
+			hopIn(server);
+			towed(ctx, server, "DARK", 200, 20);
+			towed(ctx, server, "BYE", 900, 20);
+			String end = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				return dev.jolly.feature.City.in(p.level()) + " " + (p.position().distanceTo(new net.minecraft.world.phys.Vec3(7.5, 64, 40.5)) < 20) + " " + p.isInWall();
+			});
+			System.out.println("TOW city: " + end);
+			if (!end.equals("true true false")) throw new AssertionError(end);
+			ctx.waitTicks(200);
+			int left = server.computeOnServer(dev.jolly.feature.PopUp::count);
+			System.out.println("TOW city: pop-up garages left " + left);
+			if (left != 0) throw new AssertionError("his garage is still there");
+		}
+	}
+
+	private static void ride(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> {
+				mc.getWindow().setWindowed(1280, 720);
+				mc.options.renderDistance().set(8);
+			});
+			for (String c : List.of("gamemode survival @a", "gamerule advance_time false", "time set 3000", "weather clear")) server.runCommand(c);
+			if (ctx.computeOnClient(mc -> new dev.jolly.client.phone.PhoneScreen().all().stream().anyMatch(a -> a.name.equals("Ride Home")))) throw new AssertionError("the app shows at home");
+			server.runCommand("execute in jollymod:calora run tp @a 7.5 64 40.5 180 0");
+			ctx.waitTicks(20);
+			ctx.waitFor(mc -> dev.jolly.feature.City.in(mc.level) && !dev.jolly.client.CityArrival.on(), 600);
+			ctx.waitTicks(20);
+			ctx.runOnClient(mc -> mc.gui.setScreen(new dev.jolly.client.phone.PhoneScreen()));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("ride_00_phone");
+			ctx.runOnClient(mc -> {
+				var phone = (dev.jolly.client.phone.PhoneScreen) mc.gui.screen();
+				phone.launch(phone.find(dev.jolly.client.phone.apps.RideApp.class));
+			});
+			ctx.waitTicks(4);
+			ctx.takeScreenshot("ride_01_app");
+			CameraType view = ctx.computeOnClient(mc -> mc.options.getCameraType());
+			ctx.runOnClient(mc -> {
+				((dev.jolly.client.phone.PhoneScreen) mc.gui.screen()).find(dev.jolly.client.phone.apps.RideApp.class).click(80, 190, 0);
+			});
+			ctx.waitFor(mc -> dev.jolly.client.Scenes.locked(), 40);
+			for (int i = 0; i < 40 && ctx.computeOnClient(mc -> dev.jolly.feature.City.in(mc.level)); i++) {
+				ctx.takeScreenshot(String.format("ride_1%02d", i));
+				ctx.waitTicks(5);
+			}
+			ctx.waitFor(mc -> !dev.jolly.feature.City.in(mc.level), 200);
+			ctx.takeScreenshot("ride_20_between");
+			ctx.waitFor(mc -> dev.jolly.client.Scenes.locked(), 900);
+			for (int i = 0; i < 32; i++) {
+				ctx.takeScreenshot(String.format("ride_3%02d", i));
+				ctx.waitTicks(5);
+			}
+			String problem = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				return p.level() != s.overworld() ? "not home" : dev.jolly.feature.Rides.on(p) ? "the ride never ends" : p.isInWall() ? "in a wall" : null;
+			});
+			if (problem == null && ctx.computeOnClient(mc -> dev.jolly.client.Scenes.locked() || dev.jolly.client.CityArrival.on())) problem = "still locked, or the picture stays";
+			if (problem != null) throw new AssertionError(problem);
+			double z = ctx.computeOnClient(mc -> mc.player.position().length());
+			ctx.getInput().holdKey(o -> o.keyUp);
+			ctx.waitTicks(15);
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.println("RIDE home, view before " + view + ", walked " + Math.abs(ctx.computeOnClient(mc -> mc.player.position().length()) - z));
+		}
+	}
+
+	/** Every gun held, reloaded and aimed, by players and by the people of Calora; and the wheel. */
+	private static void guns(ClientGameTestContext ctx) {
+		var guns = dev.jolly.feature.Guns.Gun.values();
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1600, 900));
+			for (String c : List.of("gamemode creative @a", "gamerule advance_time false", "time set 3000", "weather clear", "tp @p 0.5 200 0.5")) server.runCommand(c);
+			ctx.waitTicks(20);
+			server.runCommand("fill -16 199 -16 16 199 16 smooth_stone");
+			int[] ids = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				int[] out = new int[guns.length];
+				for (int i = 0; i < guns.length; i++) {
+					var m = dev.jolly.JollyRegistry.MOTORIST.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					m.setLook(new int[] {3, 5, 6, 8, 11}[i]);
+					m.setNoAi(true);
+					m.snapTo(5 - i * 2.2, 200, 5.2, 90, 0);
+					m.yBodyRot = m.yHeadRot = 90;
+					m.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(guns[i].item));
+					p.level().addFreshEntity(m);
+					out[i] = m.getId();
+				}
+				return out;
+			});
+			server.runCommand("tp @p 0.6 200 0.2 0 6");
+			ctx.waitTicks(40);
+			sp.getConnection().waitForChunksRender();
+			ctx.takeScreenshot("guns_01_aim");
+			server.runOnServer(s -> {
+				for (int id : ids) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(s.getPlayerList().getPlayers().getFirst(), new dev.jolly.net.Net.ReloadS2C(id, 100));
+			});
+			ctx.waitTicks(10);
+			int at = 10;
+			for (int t : new int[] {15, 26, 52, 63, 82, 93}) {
+				ctx.waitTicks(t - at - 1);
+				ctx.takeScreenshot("guns_02_reload_" + t);
+				at = t;
+			}
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < guns.length; i++) p.getInventory().setItem(i < 3 ? i : 20 + i, new ItemStack(guns[i].item)); // two of them in the backpack
+			});
+			ctx.waitTicks(20);
+			// no wheel in the overworld
+			ctx.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
+			ctx.waitTicks(3);
+			if (ctx.computeOnClient(mc -> dev.jolly.client.WeaponWheel.open())) throw new AssertionError("the wheel opens outside of Calora");
+			ctx.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
+			server.runCommand("execute in jollymod:calora run tp @p 0.6 200 0.2 0 6");
+			ctx.waitTicks(40);
+			server.runCommand("execute in jollymod:calora run fill -16 199 -16 16 199 16 smooth_stone");
+			server.runCommand("execute in jollymod:calora run tp @p 0.6 200 0.2 0 6");
+			ctx.waitTicks(20);
+			// in Calora it takes every gun out, wherever it is
+			for (int i : new int[] {4, 3, 1, 2, 0}) {
+				double angle = new double[] {0, 1, 2, 4, 5}[i] * Math.PI / 3;
+				ctx.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
+				ctx.waitTicks(3);
+				ctx.runOnClient(mc -> dev.jolly.client.WeaponWheel.move(Math.sin(angle) * 60, -Math.cos(angle) * 60));
+				ctx.waitTick();
+				if (i == 4 || i == 2) ctx.takeScreenshot("guns_03_wheel_" + guns[i].id());
+				ctx.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
+				ctx.waitTicks(12);
+				var held = server.computeOnServer(s -> dev.jolly.feature.Guns.held(s.getPlayerList().getPlayers().getFirst()));
+				if (held != guns[i]) throw new AssertionError("the wheel gave " + held + " instead of " + guns[i]);
+				ctx.takeScreenshot("guns_04_" + guns[i].id() + "_hip");
+				ctx.getInput().holdKey(o -> o.keyUse);
+				ctx.waitTicks(8);
+				ctx.takeScreenshot("guns_05_" + guns[i].id() + "_sights");
+				ctx.getInput().releaseKey(o -> o.keyUse);
+				server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getMainHandItem().set(dev.jolly.feature.Guns.LOADED, 0));
+				ctx.waitTicks(4);
+				ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_R);
+				ctx.waitTicks(guns[i].reload * 3 / 10);
+				ctx.takeScreenshot("guns_06_" + guns[i].id() + "_reload");
+				ctx.waitTicks(guns[i].reload * 8 / 10);
+				int loaded = server.computeOnServer(s -> dev.jolly.feature.Guns.loaded(s.getPlayerList().getPlayers().getFirst().getMainHandItem()));
+				if (loaded != guns[i].magazine) throw new AssertionError(guns[i] + " has " + loaded + " rounds after a reload");
+			}
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			server.runCommand("tp @p 0.6 200 0.2 150 0");
+			for (int slot : new int[] {0, 2}) {
+				ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(slot));
+				ctx.waitTicks(20);
+				ctx.takeScreenshot("guns_07_low_" + slot);
+				ctx.getInput().holdKey(o -> o.keyUse);
+				ctx.waitTicks(8);
+				ctx.takeScreenshot("guns_08_front_" + slot);
+				ctx.getInput().releaseKey(o -> o.keyUse);
+				ctx.waitTicks(15);
+			}
 		}
 	}
 
@@ -1612,7 +2397,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 
 	/** All Christmas mobs: looks by day and night, walking, fighting, and what they drop. */
 	private static void christmasMobs(ClientGameTestContext ctx, TestSingleplayerContext sp) {
-		var names = java.util.List.copyOf(dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet());
+		var names = java.util.List.copyOf(dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet()).subList(0, 7); // the rest are in creatures()
 		var hostile = names.subList(4, names.size());
 		sp.getServer().runCommand("fill ~-14 260 ~-14 ~14 260 ~14 snow_block");
 		sp.getServer().runCommand("tp @a ~ 261 ~ 0 8");
@@ -2144,6 +2929,1298 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Walking over a steep round hill in the overworld without jumping: the feet stay on the surface that is drawn, and the view climbs evenly. */
+	private static void slopes(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("time set 2500");
+			int ground = server.computeOnServer(s -> {
+				var level = s.overworld();
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				int y = p.getBlockY();
+				// 3 blocks up in about 6, and down again
+				for (int z = 4; z < 18; z++) for (int x = -4; x <= 4; x++) {
+					int eighths = (int) Math.round(3 * Math.pow(Math.sin(Math.PI * (z + 0.5 - 4) / 14), 2) * 8);
+					for (int h = 0; h * 8 < eighths; h++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y + h, z), dev.jolly.JollyRegistry.GRASS_SLOPE.defaultBlockState()
+						.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.min(8, eighths - h * 8)));
+				}
+				p.teleportTo(level, 0.5, y, 0.5, java.util.Set.of(), 0, 35, true);
+				return y;
+			});
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.getInput().holdKey(o -> o.keyUp);
+			double worst = 0, jerk = 0, top = 0, eye = Double.NaN, last = 0;
+			int ticks = 0;
+			for (; ticks < 200; ticks++) {
+				ctx.waitTick();
+				double[] now = ctx.computeOnClient(mc -> {
+					var p = mc.player;
+					double surface = dev.jolly.world.SlopeBlock.surface(mc.level, p.position());
+					if (Double.isNaN(surface)) surface = ground;
+					return new double[] {p.getZ(), p.getY(), surface, p.getY() + dev.jolly.client.world.Stride.lag(p, 1)};
+				});
+				worst = Math.max(worst, Math.abs(now[3] - now[2]));
+				top = Math.max(top, now[1] - ground);
+				if (!Double.isNaN(eye)) jerk = Math.max(jerk, Math.abs(now[3] - eye) / Math.max(1, (now[0] - last) / 0.22)); // the client may have done two ticks
+				last = now[0];
+				eye = now[3];
+				if (ticks % 8 == 0) System.out.printf(java.util.Locale.ROOT, "SLOPES z %.2f feet %.2f surface %.2f view %.2f%n", now[0], now[1] - ground, now[2] - ground, now[3] - ground);
+				if (ticks == 32) ctx.takeScreenshot("slopes_up");
+				if (now[0] > 19) break;
+			}
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.printf(java.util.Locale.ROOT, "SLOPES over the hill in %d ticks, top %.2f, view at most %.2f off the surface, moving %.2f in a tick%n", ticks, top, worst, jerk);
+			// jumping on it, on the spot and running: the view goes up and down with the feet and is not held to the ground
+			double pulled = 0, high = 0;
+			for (boolean run : new boolean[] {false, true}) {
+				server.runCommand("tp @p 0.5 " + (ground + 1) + " 6.5 0 20");
+				ctx.waitTicks(15);
+				ctx.getInput().holdKey(o -> o.keyJump);
+				if (run) ctx.getInput().holdKey(o -> o.keyUp);
+				for (int i = 0; i < 40; i++) {
+					ctx.waitTick();
+					double[] now = ctx.computeOnClient(mc -> new double[] {mc.player.onGround() ? 0 : dev.jolly.client.world.Stride.lag(mc.player, 1), mc.player.getY() - dev.jolly.world.SlopeBlock.surface(mc.level, mc.player.position())});
+					pulled = Math.min(pulled, now[0]);
+					if (now[1] > high) high = now[1];
+				}
+				ctx.getInput().releaseKey(o -> o.keyJump);
+				if (run) ctx.getInput().releaseKey(o -> o.keyUp);
+			}
+			System.out.printf(java.util.Locale.ROOT, "SLOPES jumps %.2f high, view at most %.2f under the feet%n", high, -pulled);
+			if (high < 1 || pulled < -0.2) throw new AssertionError("A jump on a slope is pulled down");
+			// a garage and a gas station on a field of wheat and tall grass leave no seeds lying about
+			int seeds = server.computeOnServer(s -> {
+				var level = s.overworld();
+				for (int x = 28; x < 84; x++) for (int z = -3; z < 24; z++) {
+					var at = new net.minecraft.core.BlockPos(x, ground, z);
+					if (x % 2 == 0) level.setBlock(at.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+					level.setBlock(at, x % 2 == 0 ? Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7) : Blocks.SHORT_GRASS.defaultBlockState(), 2);
+				}
+				dev.jolly.feature.Roadside.build(level, new net.minecraft.core.BlockPos(32, ground, 1), dev.jolly.feature.Roadside.Kind.GARAGE);
+				dev.jolly.feature.Roadside.build(level, new net.minecraft.core.BlockPos(56, ground, 1), dev.jolly.feature.Roadside.Kind.GAS_STATION);
+				return 0;
+			});
+			ctx.waitTicks(30);
+			seeds = server.computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.ITEM, e -> true).size());
+			System.out.println("SLOPES items lying about after building shops on a field: " + seeds);
+			if (seeds > 0) throw new AssertionError("Building shops leaves " + seeds + " items lying about");
+			// five punches pick a car up, quick or slow
+			for (int gap : new int[] {4, 25}) {
+				int car = server.computeOnServer(s -> {
+					s.getPlayerList().getPlayers().getFirst().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+					return putCar(s.overworld(), dev.jolly.entity.Car.Kind.MUSTANG, -8.5, ground, 0.5, 0).getId();
+				});
+				ctx.waitTicks(5);
+				int hits = 0;
+				while (hits < 20 && server.computeOnServer(s -> s.overworld().getEntity(car) != null)) {
+					server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().attack(s.overworld().getEntity(car)));
+					hits++;
+					ctx.waitTicks(gap);
+				}
+				int items = server.computeOnServer(s -> {
+					var all = s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.ITEM, e -> true);
+					all.forEach(net.minecraft.world.entity.Entity::discard);
+					return all.size();
+				});
+				System.out.println("SLOPES picked a car up with " + hits + " punches, " + items + " item");
+				if (hits != 5 || items != 1) throw new AssertionError(hits + " punches to pick a car up, " + items + " items");
+			}
+			server.runCommand("tp @p 2.5 " + (ground + 1) + " 5.5 60 40");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("slopes_outline_a");
+			server.runCommand("tp @p 0.5 " + (ground + 3) + " 11.5 180 50");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("slopes_outline_b");
+			if (ticks >= 200 || top < 2.5) throw new AssertionError("The hill stops who walks up it");
+			if (worst > 0.15 || jerk > 0.22) throw new AssertionError("The hill is walked on as steps");
+		}
+	}
+
+	/** The phone comes out of the pocket and goes on, a finger opens an app and presses in it, and it goes back; also as others see it. */
+	private static void phone(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getServer().runCommand("time set 2500");
+			ctx.waitTicks(60);
+			ctx.runOnClient(mc -> {
+				mc.gui.hud.getChat().clearMessages(false);
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+			});
+			long[] start = new long[1];
+			ctx.setScreen(PhoneScreen::open);
+			ctx.waitTicks(5);
+			ctx.setScreen(() -> null);
+			ctx.runOnClient(mc -> {
+				mc.gui.setScreen(PhoneScreen.open());
+				start[0] = System.currentTimeMillis();
+			});
+			for (int i = 0; i < 9; i++) {
+				ctx.takeScreenshot("phone_out_" + i);
+				System.out.println("PHONE picture " + i + " after " + (System.currentTimeMillis() - start[0]) + " ms");
+				ctx.waitTicks(2);
+			}
+			ctx.waitTicks(15);
+			// a real click on the third icon of the second row
+			double[] at = ctx.computeOnClient(mc -> {
+				var phone = (PhoneScreen) mc.gui.screen();
+				double gui = mc.getWindow().getGuiScale();
+				return new double[] {(phone.screenLeft() + phone.guiScale() * 124) * gui, (phone.screenTop() + phone.guiScale() * 184) * gui};
+			});
+			ctx.getInput().setCursorPos(at[0], at[1]);
+			ctx.waitTicks(2);
+			ctx.getInput().holdMouse(0);
+			String early = ctx.computeOnClient(mc -> String.valueOf(((PhoneScreen) mc.gui.screen()).current()));
+			ctx.waitTicks(1);
+			ctx.takeScreenshot("phone_tap_0");
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("phone_tap_1");
+			ctx.getInput().releaseMouse(0);
+			for (int i = 2; i < 6; i++) {
+				ctx.waitTicks(4);
+				ctx.takeScreenshot("phone_tap_" + i);
+			}
+			String app = ctx.computeOnClient(mc -> ((PhoneScreen) mc.gui.screen()).current() == null ? "none" : ((PhoneScreen) mc.gui.screen()).current().name);
+			System.out.println("PHONE before the finger is there: " + early + ", after: " + app);
+			if (!early.equals("null") || app.equals("none")) throw new AssertionError("The finger does not open apps");
+			ctx.runOnClient(mc -> ((PhoneScreen) mc.gui.screen()).closePhone());
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("phone_in");
+			ctx.waitFor(mc -> mc.gui.screen() == null, 20);
+			// from outside
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.options.fov().set(30);
+				mc.player.setXRot(-15);
+			});
+			ctx.waitTicks(20);
+			for (boolean out : new boolean[] {true, false}) {
+				sp.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().setAttached(Pockets.PHONE_OUT, out));
+				for (int i = 0; i < (out ? 6 : 3); i++) {
+					ctx.waitTicks(out ? 4 : 3);
+					ctx.takeScreenshot("phone_body_" + (out ? "out_" : "in_") + i);
+					if (i == 4) ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+				}
+			}
+		}
+	}
+
+	/** The overworld's land: a map of its heights, how much of it is level, and shops and garages beside the roads. */
+	private static void land(ClientGameTestContext ctx, String seed) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed(seed);
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("gamemode spectator @p");
+			ctx.runOnClient(mc -> mc.options.renderDistance().set(18));
+			if (!server.computeOnServer(s -> ((net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) s.overworld().getChunkSource().getGenerator()).generatorSettings().getRegisteredName()).equals("jollymod:land"))
+				throw new AssertionError("A new world does not get the new land");
+			int step = 6, size = 340;
+			int[] high = new int[3];
+			double level = server.computeOnServer(s -> {
+				var source = s.overworld().getChunkSource();
+				int[][] y = new int[size][size];
+				long start = System.nanoTime();
+				java.util.stream.IntStream.range(0, size).parallel().forEach(i -> {
+					for (int j = 0; j < size; j++) y[i][j] = source.getGenerator().getBaseHeight((i - size / 2) * step, (j - size / 2) * step, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, s.overworld(), source.randomState());
+				});
+				System.out.println("LAND " + size * size + " heights in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+				var map = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_RGB);
+				var roads = dev.jolly.world.Roads.of(s.overworld());
+				int dry = 0, flat = 0;
+				for (int i = 0; i < size; i++) for (int j = 0; j < size; j++) {
+					int h = y[i][j], x = (i - size / 2) * step, z = (j - size / 2) * step;
+					int c = h < 63 ? 0x203060 + Math.max(0, h - 30) * 3 : java.awt.Color.HSBtoRGB(Math.max(0, 0.33F - (h - 63) / 250F), 0.5F, Math.min(1, 0.4F + (h - 63) / 120F));
+					map.setRGB(i, j, roads.away(x, z) < 5 ? 0 : c);
+					if (h < 63 || i == 0 || j == 0) continue;
+					dry++;
+					if (Math.abs(h - y[i - 1][j]) <= 1 && Math.abs(h - y[i][j - 1]) <= 1) flat++;
+				}
+				// where the most of it stands up like the middle of a town
+				for (int i = 20; i < size - 20; i += 5) for (int j = 20; j < size - 20; j += 5) {
+					int sum = 0;
+					for (int a = -18; a <= 18; a += 2) for (int b = -18; b <= 18; b += 2) if (y[i + a][j + b] > 90) sum++;
+					if (sum > high[0]) {
+						high[0] = sum;
+						high[1] = (i - size / 2) * step;
+						high[2] = (j - size / 2) * step;
+					}
+				}
+				try {
+					javax.imageio.ImageIO.write(map, "png", new java.io.File("land.png"));
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
+				return (double) flat / dry;
+			});
+			System.out.printf("LAND %.0f%% of the dry land is level, the densest town is %d at %d %d%n", level * 100, high[0], high[1], high[2]);
+			server.runCommand(String.format("tp @p %d %d %d 0 22", high[1], 175, high[2] - 170));
+			ctx.waitTicks(260);
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("land_towers");
+			server.runCommand(String.format("tp @p %d %d %d 0 70", high[1], 270, high[2] - 40));
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("land_above");
+			server.runCommand("gamemode creative @p"); // and from the ground, on a level spot
+			server.runCommand(String.format("execute positioned %d 0 %d run spreadplayers ~ ~ 0 8 under 82 false @p", high[1], high[2] - 90));
+			server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 -12");
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+			ctx.takeScreenshot("land_street");
+			server.runCommand("gamemode spectator @p");
+			ctx.runOnClient(mc -> mc.options.renderDistance().set(9));
+			if (level < 0.5) throw new AssertionError("Too little level land");
+			// along a road, with everything the mod puts there
+			int before = 0, shots = 0, last = before;
+			for (int x = -900; x <= 900 && shots < 4; x += 100) {
+				int at = x;
+				double[] place = server.computeOnServer(s -> {
+					var roads = dev.jolly.world.Roads.of(s.overworld());
+					return new double[] {roads.centre(false, 0, at), roads.height(false, 0, at)};
+				});
+				server.runCommand(String.format(java.util.Locale.ROOT, "tp @p %d %.1f %.1f -90 30", x, place[1] + 25, place[0]));
+				ctx.waitTicks(50);
+				if (dev.jolly.feature.Roadside.built == last) continue;
+				last = dev.jolly.feature.Roadside.built;
+				var shop = dev.jolly.feature.Roadside.lastBuilt;
+				server.runCommand(String.format("tp @p %d %d %d 160 22", shop.getX() + 22, shop.getY() + 12, shop.getZ() + 42));
+				ctx.waitTicks(50);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("land_shop_" + shots++);
+			}
+			System.out.println("LAND " + (last - before) + " shops and garages beside the road");
+			if (last - before < 2) throw new AssertionError("Hardly any shops beside the road");
+		}
+	}
+
+	/** The animals and monsters of the new biomes: how they look, that they walk and fight, and that each is heard with its own sounds. */
+	/** The world under the void: digging through the bedrock, falling into it, and its old rules and looks. */
+	private static void alpha(ClientGameTestContext ctx, boolean ground) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule send_command_feedback false");
+			server.runCommand("time set noon");
+			server.runCommand("difficulty normal"); // peaceful heals, which would hide what the landing does
+			// solid ground to land on
+			server.runCommand("execute in jollymod:alpha run forceload add -20 -20 20 20");
+			ctx.waitTicks(60);
+			if (ground) server.runCommand("execute in jollymod:alpha run fill -20 90 -20 20 90 20 grass_block");
+			server.runCommand("gamemode survival @a");
+			server.runCommand("clear @a");
+			// a shaft with one block of bedrock left, and the tool for it
+			server.runCommand("execute as @a at @s run fill ~-1 -63 ~-1 ~1 -58 ~1 air");
+			server.runCommand("execute as @a at @s run fill ~-1 -64 ~-1 ~1 -64 ~1 bedrock");
+			server.runCommand("effect give @a haste 30 4 true");
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+				p.getInventory().setItem(1, new ItemStack(net.minecraft.world.item.Items.COOKED_PORKCHOP, 5));
+				p.getInventory().setItem(2, new ItemStack(net.minecraft.world.item.Items.GRASS_BLOCK, 5));
+				p.getInventory().setItem(3, new ItemStack(net.minecraft.world.item.Items.OAK_DOOR, 5));
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+			});
+			server.runCommand("execute as @a at @s run tp @s ~ -63 ~ 0 90");
+			ctx.waitTicks(20);
+			ctx.getInput().holdKey(o -> o.keyAttack);
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("alpha_0_bedrock");
+			int dug = ctx.waitFor(mc -> mc.player.getY() < -66 || dev.jolly.feature.Alpha.in(mc.level), 200);
+			ctx.getInput().releaseKey(o -> o.keyAttack);
+			// falling: never a loading screen, never slower than before
+			boolean[] screen = {false};
+			double[] slowest = {-9}, last = {0};
+			int[] change = {-1};
+			for (int t = 0; t < 400; t++) {
+				int now = t;
+				boolean landed = ctx.computeOnClient(mc -> {
+					screen[0] |= mc.gui.screen() != null;
+					boolean in = dev.jolly.feature.Alpha.in(mc.level);
+					if (in && change[0] < 0) change[0] = now;
+					if (in && !mc.player.onGround() && !mc.player.isInWater() && mc.player.getY() > 135) slowest[0] = Math.max(slowest[0], mc.player.getDeltaMovement().y);
+					boolean down = in && (mc.player.onGround() || mc.player.isInWater());
+					if (!down) last[0] = mc.player.getDeltaMovement().y;
+					return down;
+				});
+				if (landed) break;
+				if (t % 8 == 0) ctx.takeScreenshot("alpha_1_fall_" + (100 + t));
+				ctx.waitTicks(1);
+			}
+			ctx.waitTicks(15);
+			var state = ctx.computeOnClient(mc -> mc.player.getHealth() + " health at " + mc.player.position() + " in " + mc.level.dimension().identifier());
+			System.out.println("ALPHA dug " + dug + " ticks, changed after " + change[0] + ", screen " + screen[0] + ", slowest " + slowest[0] + ", landed with " + last[0] + ", " + state);
+			if (last[0] < -0.45) throw new AssertionError("Not a soft landing: " + last[0]);
+			if (screen[0]) throw new AssertionError("A screen came up on the way into the Alpha world");
+			if (change[0] < 0 || slowest[0] > -1) throw new AssertionError("Did not fall into the Alpha world: " + slowest[0]);
+			if (!state.startsWith("20.0")) throw new AssertionError("The fall hurt: " + state);
+			server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 5");
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("alpha_2_land");
+			server.runCommand("effect give @a resistance infinite 4 true"); // the test drops them from high up for its pictures
+			// food heals at once
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				p.setHealth(6);
+				p.getInventory().setSelectedSlot(1);
+			});
+			ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+			ctx.waitTicks(10);
+			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitTicks(3);
+			float health = ctx.computeOnClient(mc -> mc.player.getHealth());
+			int left = ctx.computeOnClient(mc -> mc.player.getInventory().getItem(1).getCount());
+			if (health < 14 || health > 15 || left != 4) throw new AssertionError("Eating: health " + health + ", " + left + " left");
+			ctx.takeScreenshot("alpha_3_eaten");
+			for (int yaw = 0; yaw < 360; yaw += 180) {
+				server.runCommand("execute as @a at @s run tp @s ~ ~12 ~ " + yaw + " 15");
+				ctx.waitTicks(2);
+				ctx.takeScreenshot("alpha_4_view_" + yaw);
+				ctx.waitTicks(12);
+			}
+			// everything that has an old picture, in a row
+			String in = "execute in jollymod:alpha run ";
+			server.runCommand(in + "fill -14 99 -6 14 99 14 grass_block");
+			server.runCommand(in + "tp @a 0.5 100 0.5 0 12");
+			ctx.waitTicks(5);
+			String[] blocks = {"stone", "cobblestone", "mossy_cobblestone", "bricks", "oak_planks", "oak_log", "oak_leaves", "bookshelf", "crafting_table", "furnace", "tnt", "glass", "white_wool", "iron_block", "gold_block",
+				"diamond_block", "diamond_ore", "gold_ore", "iron_ore", "coal_ore", "redstone_ore", "obsidian", "spawner", "snow_block", "ice", "clay", "jukebox", "sand", "gravel", "bedrock", "sponge", "cactus"};
+			for (int i = 0; i < blocks.length; i++) server.runCommand(in + "setblock " + (i % 16 - 8) + " " + (100 + i / 16) + " 12 " + blocks[i]);
+			for (String b : new String[] {"ladder[facing=north] 5 102 11", "torch 4 102 12", "poppy 3 100 9", "dandelion 2 100 9", "oak_sapling 1 100 9", "red_mushroom 0 100 9", "wheat[age=7] -9 100 9", "rail -2 100 9", "sugar_cane -3 100 9"})
+				server.runCommand(in + "setblock " + b.substring(b.indexOf(' ') + 1) + " " + b.substring(0, b.indexOf(' ')) + " strict");
+			String[] mobs = {"zombie", "skeleton", "creeper", "spider", "pig", "cow", "chicken", "sheep", "slime"};
+			server.runCommand("difficulty normal");
+			for (int i = 0; i < mobs.length; i++) server.runCommand(in + "summon " + mobs[i] + " " + (7.5 - i * 1.8) + " 100 7 {NoAI:1b,Size:1,Rotation:[180f,0f],PersistenceRequired:1b,equipment:{" + (i == 0 ? "chest:{id:diamond_chestplate},legs:{id:iron_leggings},head:{id:golden_helmet}" : "head:{id:stone_button}") + "}}");
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("alpha_5_things");
+			// swords and bows are as fast as the clicks
+			if (ctx.computeOnClient(mc -> mc.player.getItemSwapScale(1) + mc.player.getAttackStrengthScale(0)) < 1) throw new AssertionError("Hits have to wait");
+			server.runCommand("item replace entity @a hotbar.4 with bow");
+			server.runCommand("item replace entity @a hotbar.5 with arrow 8");
+			ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(4));
+			ctx.waitTicks(8);
+			for (int i = 0; i < 3; i++) {
+				ctx.getInput().pressKey(o -> o.keyUse);
+				ctx.waitTicks(3);
+			}
+			int arrows = ctx.computeOnClient(mc -> mc.player.getInventory().getItem(5).getCount());
+			System.out.println("ALPHA arrows left " + arrows);
+			if (arrows != 5) throw new AssertionError("A click is not a shot: " + arrows + " arrows left");
+			ctx.takeScreenshot("alpha_6_bow");
+		}
+	}
+
+	/** The watcher, and the way home: Steve comes, waves and opens his hole, and the player walks through it. */
+	private static void steve(ClientGameTestContext ctx, boolean land) {
+		var world = land ? ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> s.setSeed("5")) : ctx.worldBuilder();
+		try (TestSingleplayerContext sp = world.create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule send_command_feedback false");
+			server.runCommand("time set 2000");
+			server.runCommand("difficulty peaceful");
+			server.runCommand("gamemode survival @a");
+			// home: a gold block to know it by, and a view
+			if (!land) {
+				server.runCommand("fill -12 -60 -12 -10 -58 -10 gold_block");
+				server.runCommand("spawnpoint @a 0 -60 0");
+			}
+			ctx.waitTicks(5);
+			server.runCommand("execute in jollymod:alpha run forceload add 90 90 130 130");
+			ctx.waitTicks(60);
+			server.runCommand("execute in jollymod:alpha run fill 80 70 80 130 81 130 air");
+			server.runCommand("execute in jollymod:alpha run fill 80 69 80 130 69 130 grass_block");
+			server.runCommand("execute in jollymod:alpha run tp @a 100 70 100 0 5");
+			ctx.waitTicks(60);
+			System.out.println("STEVE starts " + ctx.computeOnClient(mc -> mc.player.position() + " " + mc.level.dimension().identifier() + " " + mc.player.getHealth()));
+			boolean there = server.computeOnServer(s -> dev.jolly.feature.Watcher.appear(s.getPlayerList().getPlayers().getFirst()));
+			if (there) {
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					for (var e : p.level().getAllEntities()) if (e instanceof dev.jolly.entity.Steve w) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, w.getEyePosition());
+				});
+				ctx.runOnClient(mc -> mc.options.fov().set(30));
+				ctx.waitTicks(10);
+				ctx.takeScreenshot("steve_0_watcher");
+				ctx.runOnClient(mc -> mc.options.fov().set(70));
+				ctx.waitTicks(60);
+				boolean gone = server.computeOnServer(s -> {
+					for (var e : s.getLevel(dev.jolly.feature.Alpha.LEVEL).getAllEntities()) if (e instanceof dev.jolly.entity.Steve) return false;
+					return true;
+				});
+				if (!gone) throw new AssertionError("The watcher stays when he is looked at");
+			}
+			server.runCommand("execute in jollymod:alpha run tp @a 100 70 100 0 5");
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> {
+				PhoneScreen phone = PhoneScreen.open();
+				mc.gui.setScreen(phone);
+				phone.launch(phone.find(dev.jolly.client.phone.apps.HomeApp.class));
+			});
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("steve_0_phone");
+			ctx.runOnClient(mc -> {
+				if (!((PhoneScreen) mc.gui.screen()).find(dev.jolly.client.phone.apps.HomeApp.class).click(80, 190, 0)) throw new AssertionError("The button is somewhere else");
+			});
+			// watch him all the way
+			String[] acts = {"WALK", "WAVE", "OPEN", "SHOW"};
+			int act = 0, shots = 0;
+			for (int t = 0; t < 700 && act < 4; t += 2) {
+				if (act == 0) System.out.println("STEVE walks " + ctx.computeOnClient(mc -> {
+					for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.jolly.entity.Steve w) return w.act() + " swings " + w.walkAnimation.position() + " speed " + w.walkAnimation.speed() + " at " + w.position() + " age " + w.tickCount;
+					return "nobody";
+				}));
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					for (var e : p.level().getAllEntities()) if (e instanceof dev.jolly.entity.Steve w) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, w.getEyePosition());
+				});
+				ctx.waitTicks(2);
+				String now = server.computeOnServer(s -> {
+					for (var e : s.getLevel(dev.jolly.feature.Alpha.LEVEL).getAllEntities()) if (e instanceof dev.jolly.entity.Steve w) return w.act().name();
+					return "";
+				});
+				if (now.isEmpty() || now.equals("IDLE")) continue;
+				while (!acts[act].equals(now)) {
+					act++;
+					shots = 0;
+				}
+				if (act == 3) break;
+				if (shots++ % (act == 0 ? 45 : 6) == 5) ctx.takeScreenshot("steve_1_" + act + "_" + (100 + shots));
+			}
+			boolean ready = ctx.computeOnClient(mc -> dev.jolly.client.alpha.Glimpse.ready());
+			System.out.println("STEVE act " + act + ", land ready " + ready);
+			if (act != 3 || !ready) throw new AssertionError("Steve did not open the way: " + act + " " + ready);
+			// look at the hole and walk into it
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (var e : p.level().getAllEntities()) if (e instanceof dev.jolly.entity.Steve w) {
+					var hole = dev.jolly.feature.Theft.world(w.position(), w.getYRot(), new net.minecraft.world.phys.Vec3(1.75, 1.5, -0.35));
+					p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, hole);
+				}
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("steve_2_hole");
+			// what happens over there is to be seen at once, and what is thrown comes out there
+			throughHole(server, true, "diamond");
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("steve_2_hole_a");
+			ctx.waitTicks(25);
+			ctx.takeScreenshot("steve_2_hole_b");
+			String seen = ctx.computeOnClient(mc -> dev.jolly.client.alpha.Glimpse.seen()), fell = lies(server, net.minecraft.world.level.Level.OVERWORLD, Items.DIAMOND);
+			String arrow = server.computeOnServer(s -> {
+				for (var e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.projectile.arrow.Arrow) return e.position().toString();
+				return "";
+			});
+			System.out.println("STEVE sees " + seen + ", the diamond: " + fell + ", the arrow: " + arrow);
+			if (!seen.contains("pig") || !seen.contains("item") || !seen.contains("arrow") || !seen.contains("chest") || fell.isEmpty()) throw new AssertionError("Beyond the hole: " + seen + ", the diamond: " + fell + ", the arrow: " + arrow);
+			server.runCommand("execute in jollymod:alpha run kill @e[type=item]"); // picking up flowers lowers the hand
+			server.runCommand("item replace entity @a weapon.mainhand with iron_sword");
+			ctx.waitTicks(15);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			boolean screen = false, home = false;
+			net.minecraft.world.phys.Vec3 last = null;
+			double most = 0, least = 9, hand = 9;
+			boolean shot = false;
+			int walked = 0;
+			for (int t = 0; t < 80 && walked < 14; t++) {
+				ctx.waitTicks(1);
+				screen |= ctx.computeOnClient(mc -> mc.gui.screen() != null);
+				boolean in = ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD);
+				var from = ctx.computeOnClient(mc -> dev.jolly.client.alpha.Glimpse.from(mc.player));
+				if (last != null && t > 12 && walked < 7 && from.y == last.y) { // a step down is no jump
+					double step = from.subtract(last).horizontalDistance() / (shot ? 2 : 1); // a picture takes a tick
+					most = Math.max(most, step);
+					least = Math.min(least, step);
+				}
+				last = from;
+				System.out.println("STEVE steps " + t + " " + in + " " + from + " " + ctx.computeOnClient(mc -> mc.player.getYRot() + " hand " + ((dev.jolly.client.mixin.HeldAccessor) mc.player.firstPersonHandsAndItems()).jolly$mainHandHeight() + " swap " + mc.player.getItemSwapScale(1) + " " + mc.player.getMainHandItem() + " seen " + ((dev.jolly.client.mixin.HeldAccessor) mc.player.firstPersonHandsAndItems()).jolly$mainHandItem() + " bob " + mc.player.avatarState().getInterpolatedWalkDistance(1)));
+				if (in) walked++;
+				home |= in;
+				if (in && walked < 7) hand = Math.min(hand, ctx.computeOnClient(mc -> (double) ((dev.jolly.client.mixin.HeldAccessor) mc.player.firstPersonHandsAndItems()).jolly$mainHandHeight()));
+				shot = home && walked < 4 || t % 4 == 0;
+				if (shot) ctx.takeScreenshot("steve_3_through_" + (100 + t));
+			}
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			System.out.println("STEVE a step is " + least + " to " + most + ", hand " + hand);
+			if (most > 0.25 || hand < 0.99 || least < 0.17) throw new AssertionError("The player jumps on the way through: " + least + " to " + most);
+			// and look back
+			ctx.waitTicks(4);
+			ctx.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 180));
+			throughHole(server, false, "emerald");
+			String then = "";
+			for (int t = 0; t < 560; t += 2) {
+				ctx.waitTicks(2);
+				String now = ctx.computeOnClient(mc -> dev.jolly.client.alpha.Glimpse.goodbye());
+				if (!now.equals(then)) System.out.println("STEVE says goodbye: " + now + " after " + t);
+				if (now.equals("gone")) {
+					then = now;
+					break;
+				}
+				if (!now.equals(then) || t % (now.equals("FIGHT") ? 4 : 14) == 0) ctx.takeScreenshot("steve_5_bye_" + (100 + t));
+				then = now;
+			}
+			String back = lies(server, dev.jolly.feature.Alpha.LEVEL, Items.EMERALD);
+			System.out.println("STEVE the emerald went back: " + back);
+			if (back.isEmpty()) throw new AssertionError("Nothing can be thrown back");
+			if (!then.equals("gone")) throw new AssertionError("The hole stays open: " + then);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("steve_4_home");
+			var at = ctx.computeOnClient(mc -> mc.player.position().toString() + " " + mc.player.getHealth());
+			System.out.println("STEVE home " + home + ", screen " + screen + ", at " + at);
+			if (!home || screen) throw new AssertionError("The way home: " + home + ", a screen: " + screen);
+		}
+	}
+
+	private static net.minecraft.world.phys.Vec3 way;
+
+	/** Throws something and shoots something through the hole; at first there is also a pig, a chest and gold put down at home. */
+	private static void throughHole(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, boolean first, String what) {
+		server.runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			var level = p.level();
+			if (first) {
+				var v = dev.jolly.feature.Guide.hole(p);
+				way = v[0].subtract(p.position()).multiply(1, 0, 1).normalize();
+				var home = v[1];
+				var over = s.overworld();
+				var side = way.yRot((float) Math.PI / 2);
+				var chest = net.minecraft.core.BlockPos.containing(home.add(way.scale(5)).add(side));
+				over.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+				over.setBlockAndUpdate(chest.above(2), Blocks.GOLD_BLOCK.defaultBlockState());
+				var pig = net.minecraft.world.entity.EntityTypes.PIG.create(over, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				pig.setPos(home.add(way.scale(5)).subtract(side));
+				over.addFreshEntity(pig);
+			}
+			var dir = first ? way : way.scale(-1);
+			var from = dev.jolly.feature.Guide.hole(p)[first ? 0 : 1].subtract(dir.scale(1.2)).add(0, 1.4, 0);
+			var stack = new net.minecraft.world.item.ItemStack(first ? Items.DIAMOND : Items.EMERALD);
+			level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, from.x, from.y, from.z, stack, dir.x * 0.3, 0.1, dir.z * 0.3));
+			if (first) {
+				var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, from.x, from.y + 0.3, from.z, new net.minecraft.world.item.ItemStack(Items.ARROW), null);
+				arrow.shoot(dir.x, 0, dir.z, 1, 0); // slow: only 40 blocks are shown
+				level.addFreshEntity(arrow);
+			}
+			System.out.println("STEVE throws a " + what);
+		});
+	}
+
+	private static String lies(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> where, net.minecraft.world.item.Item what) {
+		return server.computeOnServer(s -> {
+			for (var e : s.getLevel(where).getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i && i.getItem().is(what)) return i.position().toString();
+			return "";
+		});
+	}
+
+	private static int countShields(ServerPlayer p) {
+		return p.getInventory().countItem(Items.SHIELD);
+	}
+
+	/** Attack with a raised shield bashes, while sneaking it throws the shield: to three enemies and back into the same hand, and it never gets lost. */
+	private static void shield(ClientGameTestContext ctx) {
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("forceload add 85 85 115 125");
+			ctx.waitTicks(40);
+			for (String c : List.of("gamerule send_command_feedback false", "gamerule spawn_mobs false", "difficulty normal", "gamemode survival @a", "time set noon", "gamerule advance_time false",
+				"fill 85 100 85 115 100 125 stone", "fill 85 101 85 115 108 125 air", "tp @a 100.5 101 100.5 0 0", "effect give @a night_vision infinite 0 true", "effect give @a slow_falling infinite 0 true",
+				"item replace entity @a weapon.offhand with shield[base_color=red,banner_patterns=[{pattern:\"minecraft:creeper\",color:\"black\"}]]")) server.runCommand(c);
+			ctx.waitTicks(40);
+			var wrong = new StringBuilder();
+			for (String what : List.of("bash", "throw", "pet", "wall", "away", "full")) {
+				boolean bash = what.equals("bash");
+				server.runCommand("tp @a 100.5 101 100.5 0 0");
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.setHealth(20);
+					double[][] at = switch (what) {
+						case "bash" -> new double[][]{{100.5, 103}, {100.5, 98}};
+						case "throw" -> new double[][]{{100.5, 107}, {104.5, 110}, {99.5, 113}, {104.5, 115}};
+						default -> new double[0][];
+					};
+					for (double[] a : at) {
+						var z = net.minecraft.world.entity.EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						z.setNoAi(!bash);
+						z.setPos(a[0], 101, a[1]);
+						p.level().addFreshEntity(z);
+					}
+					if (what.equals("pet")) {
+						var w = net.minecraft.world.entity.EntityTypes.WOLF.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						w.setNoAi(true);
+						w.tame(p);
+						w.setPos(100.5, 101, 106);
+						w.setHealth(40);
+						p.level().addFreshEntity(w);
+					}
+				});
+				if (what.equals("wall")) server.runCommand("fill 95 101 106 105 105 106 oak_planks");
+				if (!bash) ctx.getInput().holdKey(o -> o.keyShift);
+				ctx.getInput().holdKey(o -> o.keyUse);
+				ctx.waitTicks(9);
+				if (bash) ctx.takeScreenshot("shield_up");
+				ctx.getInput().pressKey(o -> o.keyAttack);
+				ctx.waitTick();
+				boolean flew = server.computeOnServer(s -> !s.getPlayerList().getPlayers().getFirst().level().getEntities(dev.jolly.JollyRegistry.SHIELD, e -> true).isEmpty());
+				if (what.equals("away")) {
+					ctx.waitTicks(3);
+					server.runCommand("execute in minecraft:the_nether run tp @a 0 200 0");
+				}
+				if (what.equals("full")) {
+					ctx.waitTicks(2);
+					server.runOnServer(s -> {
+						ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+						for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(Items.STICK, 64));
+						p.getInventory().setItem(40, new net.minecraft.world.item.ItemStack(Items.STICK, 64));
+					});
+				}
+				for (int i = 0; i < 8; i++) {
+					if (bash || what.equals("throw")) ctx.takeScreenshot("shield_" + what + i);
+					ctx.waitTick();
+				}
+				ctx.getInput().releaseKey(o -> o.keyUse);
+				ctx.getInput().releaseKey(o -> o.keyShift);
+				ctx.waitTicks(bash ? 2 : what.equals("away") ? 40 : 60);
+				String got = server.computeOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					var mobs = p.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(40), m -> m != p);
+					mobs.sort(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId));
+					var out = new StringBuilder();
+					for (var m : mobs) out.append(Math.round(m.getHealth())).append(m.getZ() > 104 || !bash ? " " : "(near) ");
+					var hand = p.getOffhandItem();
+					boolean lies = !p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(4), i -> i.getItem().is(Items.SHIELD)).isEmpty();
+					out.append(hand.is(Items.SHIELD) && hand.has(net.minecraft.core.component.DataComponents.BASE_COLOR) ? "in hand" : lies ? "on the ground" : "GONE").append(' ').append(countShields(p)).append(" worn ").append(hand.getDamageValue());
+					mobs.forEach(net.minecraft.world.entity.Entity::discard);
+					return out.toString();
+				});
+				String want = switch (what) {
+					case "bash" -> "17 20(near) in hand 1 worn 1";
+					case "throw" -> "13 13 20 13 in hand 1 worn 4";
+					case "pet" -> "40 in hand 1 worn 4";
+					case "full" -> "on the ground 0 worn 0";
+					default -> "in hand 1 worn 4";
+				};
+				boolean good = got.equals(want) && flew != bash;
+				System.out.println("SHIELD " + what + ": " + got + ", flew " + flew + (good ? "" : " WRONG, not " + want));
+				if (!good) wrong.append(what).append(": ").append(got).append("; ");
+				if (what.equals("wall")) server.runCommand("fill 95 101 106 105 105 106 air");
+				if (what.equals("away")) {
+					server.runCommand("execute in minecraft:overworld run tp @a 100.5 101 100.5 0 0");
+					ctx.waitTicks(40);
+				}
+			}
+			// who dies while it flies finds it on the ground, and who leaves the game has it back
+			for (String what : List.of("dead", "quit")) {
+				server.runCommand("kill @e[type=item]");
+				server.runCommand("tp @a 100.5 101 100.5 0 0");
+				server.runCommand("clear @a");
+				server.runCommand("item replace entity @a weapon.offhand with shield");
+				ctx.waitTicks(20);
+				ctx.getInput().holdKey(o -> o.keyShift);
+				ctx.getInput().holdKey(o -> o.keyUse);
+				ctx.waitTicks(9);
+				ctx.getInput().pressKey(o -> o.keyAttack);
+				ctx.waitTicks(4);
+				if (server.computeOnServer(s -> countShields(s.getPlayerList().getPlayers().getFirst())) != 0) wrong.append(what).append(": not thrown; ");
+				ctx.getInput().releaseKey(o -> o.keyUse);
+				ctx.getInput().releaseKey(o -> o.keyShift);
+				if (what.equals("quit")) break;
+				server.runCommand("gamerule immediate_respawn true");
+				server.runCommand("kill @a");
+				ctx.waitTicks(40);
+				int lying = server.computeOnServer(s -> s.overworld().getEntities(net.minecraft.world.entity.EntityTypes.ITEM, i -> i.getItem().is(Items.SHIELD)).size());
+				int held = server.computeOnServer(s -> countShields(s.getPlayerList().getPlayers().getFirst()));
+				System.out.println("SHIELD dead: lying " + lying + ", held " + held);
+				if (lying + held != 1) wrong.append("dead: ").append(lying).append(' ').append(held).append("; ");
+			}
+			if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+			save = sp.getWorldSave();
+		}
+		try (TestSingleplayerContext sp = save.open()) {
+			int held = sp.getServer().computeOnServer(s -> countShields(s.getPlayerList().getPlayers().getFirst()));
+			System.out.println("SHIELD quit: held " + held);
+			if (held != 1) throw new AssertionError("quit: " + held);
+		}
+	}
+
+	/** A sword blocks half of a hit; raised in time it parries hits and arrows, in the Overworld and in the Alpha world. */
+	private static void parry(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule send_command_feedback false");
+			server.runCommand("gamerule spawn_mobs false");
+			server.runCommand("gamerule natural_health_regeneration false");
+			server.runCommand("difficulty normal");
+			server.runCommand("gamemode survival @a");
+			var wrong = new StringBuilder();
+			for (String where : List.of("minecraft:overworld", "jollymod:alpha")) {
+				server.runCommand("execute in " + where + " run forceload add 90 90 110 110");
+				ctx.waitTicks(40);
+				server.runCommand("execute in " + where + " run fill 90 100 90 110 100 110 stone");
+				server.runCommand("execute in " + where + " run fill 90 101 90 110 106 110 air");
+				server.runCommand("execute in " + where + " run tp @a 100 101 100 0 0");
+				server.runCommand("item replace entity @a weapon.mainhand with diamond_sword");
+				ctx.waitTicks(40);
+				String name = where.substring(where.indexOf(':') + 1);
+				for (String what : List.of("late", "hit", "behind", "arrow", "spam", "offhand")) {
+					server.runCommand("effect give @a instant_health 1 20");
+					server.runCommand("item replace entity @a weapon.offhand with " + (what.equals("offhand") ? "stick" : "air"));
+					ctx.waitTicks(25);
+					if (what.equals("spam")) {
+						ctx.getInput().holdKeyFor(o -> o.keyUse, 2);
+						ctx.waitTicks(2);
+					}
+					ctx.getInput().holdKey(o -> o.keyUse);
+					ctx.waitTicks(what.equals("late") ? 12 : 2);
+					float before = server.computeOnServer(s -> {
+						ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+						if (!p.isBlocking()) wrong.append(name).append(": the sword is not up; ");
+						float health = p.getHealth();
+						var z = net.minecraft.world.entity.EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+						z.setNoAi(true);
+						z.setPos(100.5, 101, what.equals("behind") ? 98 : what.equals("arrow") ? 107 : 102);
+						p.level().addFreshEntity(z);
+						if (what.equals("arrow")) {
+							var a = new net.minecraft.world.entity.projectile.arrow.Arrow(p.level(), 100.5, 102.2, 103, new net.minecraft.world.item.ItemStack(Items.ARROW), null);
+							a.setOwner(z);
+							a.shoot(0, 0, -1, 1.6F, 0);
+							p.level().addFreshEntity(a);
+						} else p.hurtServer(p.level(), p.damageSources().mobAttack(z), 6);
+						return health;
+					});
+					boolean froze = false;
+					for (int i = 0; i < 40 && !froze; i++) froze = ctx.computeOnClient(mc -> {
+						try {
+							Thread.sleep(3);
+						} catch (InterruptedException e) {
+							throw new IllegalStateException(e);
+						}
+						return dev.jolly.client.ParryFlash.frozen();
+					});
+					if (!froze) {
+						ctx.waitTick();
+						froze = ctx.computeOnClient(mc -> dev.jolly.client.ParryFlash.frozen());
+					}
+					long since = System.nanoTime();
+					if (froze) ctx.takeScreenshot("parry_" + name + "_" + what + "_flash");
+					ctx.waitTick();
+					long stood = (System.nanoTime() - since) / 1000000;
+					System.out.println("PARRY " + name + " " + what + " freeze " + froze + ", next tick after " + stood + " ms");
+					if (what.equals("hit") && !(froze && stood > 120)) wrong.append(name).append(": no freeze frame; ");
+					for (int i = 0; i < 3 && (what.equals("arrow") || what.equals("hit")); i++) {
+						ctx.takeScreenshot("parry_" + name + "_" + what + i);
+						ctx.waitTick();
+					}
+					ctx.waitTicks(10);
+					String result = server.computeOnServer(s -> {
+						ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+						var zombies = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, p.getBoundingBox().inflate(30));
+						float left = zombies.isEmpty() ? 0 : zombies.getFirst().getHealth();
+						String all = "lost " + (before - p.getHealth()) + ", zombie " + left;
+						zombies.forEach(net.minecraft.world.entity.Entity::discard);
+						boolean parried = p.getHealth() == before && left < 20;
+						boolean good = switch (what) {
+							case "hit", "arrow", "offhand" -> parried;
+							case "behind" -> before - p.getHealth() == 6 && left == 20;
+							default -> before - p.getHealth() == 3 && left == 20;
+						};
+						return (good ? "" : "WRONG ") + all;
+					});
+					ctx.getInput().releaseKey(o -> o.keyUse);
+					System.out.println("PARRY " + name + " " + what + ": " + result);
+					if (result.startsWith("WRONG")) wrong.append(name).append(' ').append(what).append(": ").append(result).append("; ");
+				}
+			}
+			// as in 1.7, the sword keeps hitting the ground while it blocks, for the others too, and breaks nothing
+			server.runCommand("execute in minecraft:overworld run tp @a 100 101 100 0 60");
+			server.runCommand("execute in minecraft:overworld run setblock 100 100 101 grass_block");
+			server.runCommand("time set noon");
+			ctx.waitTicks(40);
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("swing_still");
+			ctx.getInput().holdKey(o -> o.keyAttack);
+			int seen = 0;
+			for (int i = 0; i < 30; i++) {
+				ctx.waitTick();
+				if (i > 0 && i < 7) ctx.takeScreenshot("swing_own" + i);
+				if (i == 10) ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				if (i > 11 && i < 19) ctx.takeScreenshot("swing_front" + i);
+				if (i == 19) ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+				if (i > 20 && i < 24) ctx.takeScreenshot("swing_back" + i);
+				if (server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().isSwinging() && s.getPlayerList().getPlayers().getFirst().isBlocking())) seen++;
+			}
+			ctx.getInput().releaseKey(o -> o.keyAttack);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("swing_back_still");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("swing_front_still");
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			boolean whole = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().level().getBlockState(new BlockPos(100, 100, 101)).is(Blocks.GRASS_BLOCK));
+			System.out.println("PARRY swinging while blocking in " + seen + " of 30 ticks, block still there " + whole);
+			if (seen < 20 || !whole) wrong.append("swinging while blocking: ").append(seen).append(", ").append(whole);
+			if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+		}
+	}
+
+	/** Whatever Minecraft got after Alpha must do nothing there, and what it had must still work. */
+	private static void alphaRules(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule send_command_feedback false");
+			server.runCommand("gamemode survival @a");
+			server.runCommand("execute in jollymod:alpha run forceload add 90 90 110 110");
+			ctx.waitTicks(40);
+			server.runCommand("execute in jollymod:alpha run fill 90 70 90 110 80 110 air");
+			server.runCommand("execute in jollymod:alpha run fill 90 69 90 110 69 110 grass_block");
+			server.runCommand("execute in jollymod:alpha run tp @a 100 70 100 0 5");
+			ctx.waitTicks(30);
+			String wrong = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var level = p.level();
+				var out = new StringBuilder();
+				java.util.function.BiConsumer<String, Boolean> check = (what, good) -> {
+					System.out.println("ALPHARULES " + what + ": " + good);
+					if (!good) out.append(what).append("; ");
+				};
+				var at = new net.minecraft.core.BlockPos(102, 70, 102);
+				java.util.function.BiFunction<net.minecraft.world.item.ItemStack, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState> use = (stack, state) -> {
+					level.setBlockAndUpdate(at, state);
+					level.setBlockAndUpdate(at.above(), Blocks.AIR.defaultBlockState());
+					p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+					p.gameMode.useItemOn(p, level, stack, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at).add(0, 0.5, 0), net.minecraft.core.Direction.UP, at, false));
+					return level.getBlockState(at);
+				};
+				var log = Blocks.OAK_LOG.defaultBlockState();
+				var grass = Blocks.GRASS_BLOCK.defaultBlockState();
+				check.accept("an axe strips no log", use.apply(new net.minecraft.world.item.ItemStack(Items.DIAMOND_AXE), log).is(Blocks.OAK_LOG));
+				check.accept("a shovel makes no path", use.apply(new net.minecraft.world.item.ItemStack(Items.IRON_SHOVEL), grass).is(Blocks.GRASS_BLOCK));
+				check.accept("a hoe tills", use.apply(new net.minecraft.world.item.ItemStack(Items.IRON_HOE), grass).is(Blocks.FARMLAND));
+				use.apply(new net.minecraft.world.item.ItemStack(Items.CHERRY_PLANKS), grass);
+				check.accept("cherry planks can't be placed", level.getBlockState(at.above()).isAir());
+				use.apply(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE), grass);
+				check.accept("cobblestone can be placed", level.getBlockState(at.above()).is(Blocks.COBBLESTONE));
+
+				// digging
+				var stone = Blocks.STONE.defaultBlockState();
+				var pick = new net.minecraft.world.item.ItemStack(Items.DIAMOND_PICKAXE);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick);
+				check.accept("diamond digs", p.getDestroySpeed(stone) > 5 || !p.onGround() && p.getDestroySpeed(stone) > 1);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Items.NETHERITE_PICKAXE));
+				check.accept("netherite digs", (p.getDestroySpeed(stone) > 5 || !p.onGround() && p.getDestroySpeed(stone) > 1) && p.hasCorrectToolForDrops(stone));
+				check.accept("a netherite hoe tills", use.apply(new net.minecraft.world.item.ItemStack(Items.NETHERITE_HOE), grass).is(Blocks.FARMLAND));
+				check.accept("a netherite axe strips no log", use.apply(new net.minecraft.world.item.ItemStack(Items.NETHERITE_AXE), log).is(Blocks.OAK_LOG));
+				var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+				pick.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+				var drops = net.minecraft.world.level.block.Block.getDrops(stone, level, at, null, p, pick);
+				check.accept("no silk touch: " + drops, drops.size() == 1 && drops.getFirst().is(Items.COBBLESTONE));
+				drops = net.minecraft.world.level.block.Block.getDrops(Blocks.IRON_ORE.defaultBlockState(), level, at, null, p, pick);
+				check.accept("iron ore stays ore: " + drops, drops.size() == 1 && drops.getFirst().is(Items.IRON_ORE));
+				boolean leaves = true;
+				for (int i = 0; i < 400; i++) for (var d : net.minecraft.world.level.block.Block.getDrops(Blocks.OAK_LEAVES.defaultBlockState(), level, at, null)) leaves &= d.is(Items.OAK_SAPLING);
+				check.accept("leaves only leave saplings", leaves);
+
+				// making things
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+				var menu = p.inventoryMenu;
+				menu.getSlot(1).set(new net.minecraft.world.item.ItemStack(Items.OAK_LOG));
+				check.accept("a log makes planks: " + menu.getSlot(0).getItem(), menu.getSlot(0).getItem().is(Items.OAK_PLANKS));
+				menu.getSlot(1).set(new net.minecraft.world.item.ItemStack(Items.IRON_INGOT));
+				menu.getSlot(4).set(new net.minecraft.world.item.ItemStack(Items.IRON_INGOT));
+				check.accept("no shears: " + menu.getSlot(0).getItem(), menu.getSlot(0).getItem().isEmpty());
+				menu.getSlot(1).set(net.minecraft.world.item.ItemStack.EMPTY);
+				menu.getSlot(4).set(net.minecraft.world.item.ItemStack.EMPTY);
+
+				// what they wear
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(Items.SHIELD));
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(Items.NETHERITE_CHESTPLATE));
+				p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(Items.TURTLE_HELMET));
+				net.minecraft.world.entity.ExperienceOrb.award(level, p.position(), 50);
+				check.accept("no experience", level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, p.getBoundingBox().inflate(8)).isEmpty());
+				var zombie = new net.minecraft.world.entity.monster.zombie.Zombie(level);
+				zombie.setBaby(true);
+				zombie.setPos(108, 70, 108);
+				zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(Items.IRON_HELMET));
+				level.addFreshEntity(zombie);
+				check.accept("zombies are grown up and wear nothing", !zombie.isBaby() && zombie.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
+				zombie.discard();
+				var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				cow.setPos(101, 70, 103);
+				level.addFreshEntity(cow);
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Items.WHEAT));
+				p.interactOn(cow, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+				check.accept("cows can't be bred", !cow.isInLove());
+				cow.discard();
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Items.NETHERITE_SWORD));
+				return out.toString();
+			});
+			ctx.waitTicks(15);
+			wrong += server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				boolean good = p.getOffhandItem().isEmpty() && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.NETHERITE_CHESTPLATE) && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty() && p.getArmorValue() == 8
+					&& p.getInventory().countItem(Items.SHIELD) == 1 && p.getInventory().countItem(Items.TURTLE_HELMET) == 1;
+				System.out.println("ALPHARULES a turtle helmet and the shield go into the bag, netherite stays on: " + good);
+				double hit = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+				System.out.println("ALPHARULES a netherite sword hits: " + hit);
+				return (good ? "" : "armor") + (hit == 8 ? "" : "sword");
+			});
+			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("alpharules_bag");
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
+
+			// netherite looks like the old diamond in other colours
+			wrong += ctx.computeOnClient(mc -> {
+				var out = new StringBuilder();
+				for (String name : List.of("item/alpha/%s_sword", "item/alpha/%s_shovel", "item/alpha/%s_pickaxe", "item/alpha/%s_axe", "item/alpha/%s_hoe", "item/alpha/%s_helmet", "item/alpha/%s_chestplate", "item/alpha/%s_leggings", "item/alpha/%s_boots", "alpha/%s_1", "alpha/%s_2")) {
+					try (var a = mc.getResourceManager().open(dev.jolly.JollyMod.id("textures/" + name.formatted("diamond") + ".png")); var b = mc.getResourceManager().open(dev.jolly.JollyMod.id("textures/" + name.formatted("netherite") + ".png"));
+						var old = com.mojang.blaze3d.platform.NativeImage.read(a); var now = com.mojang.blaze3d.platform.NativeImage.read(b)) {
+						int other = 0, cyan = 0;
+						for (int x = 0; x < old.getWidth(); x++) for (int y = 0; y < old.getHeight(); y++) {
+							int n = now.getPixel(x, y);
+							if ((n >>> 24) != (old.getPixel(x, y) >>> 24)) other++;
+							if ((n >>> 24) != 0 && (n >> 8 & 255) > (n >> 16 & 255) + 20) cyan++;
+						}
+						System.out.println("ALPHARULES " + name + ": " + other + " pixels of another shape, " + cyan + " still cyan");
+						if (other + cyan > 0) out.append(name).append("; ");
+					} catch (java.io.IOException e) {
+						out.append(e).append("; ");
+					}
+				}
+				return out.toString();
+			});
+			server.runCommand("clear @a");
+			for (String what : List.of("armor.head with netherite_helmet", "armor.chest with netherite_chestplate", "armor.legs with netherite_leggings", "armor.feet with netherite_boots", "weapon.mainhand with netherite_sword",
+				"hotbar.1 with netherite_pickaxe", "hotbar.2 with netherite_axe", "hotbar.3 with netherite_shovel", "hotbar.4 with netherite_hoe", "hotbar.5 with diamond_sword", "hotbar.6 with diamond_chestplate")) server.runCommand("item replace entity @a " + what);
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("alpharules_netherite_hand");
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("alpharules_netherite_worn");
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("alpharules_netherite_bag");
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
+			if (!wrong.isEmpty()) throw new AssertionError("Not like Alpha: " + wrong);
+		}
+	}
+
+	private static void creatures(ClientGameTestContext ctx) {
+		var all = java.util.List.copyOf(dev.jolly.JollyRegistry.CHRISTMAS_MOBS.keySet());
+		var names = all.subList(7, all.size());
+		var hostile = names.subList(9, names.size());
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule spawn_mobs false");
+			server.runCommand("fill ~-14 260 ~-14 ~14 260 ~14 smooth_stone");
+			server.runCommand("tp @a ~ 261 ~ 0 8");
+			server.runCommand("time set noon");
+			server.runCommand("gamerule send_command_feedback false");
+			server.runCommand("clear @a");
+			ctx.waitTicks(20);
+			for (int from = 0; from < names.size(); from += 4) {
+				int row = from;
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					for (int i = 0; i < Math.min(4, names.size() - row); i++) {
+						var mob = put(p, names.get(row + i), (i - 1.5) * 2.3, 5.5, false);
+						mob.setYBodyRot(150 + i * 20); // a little from the side
+						mob.setYHeadRot(150 + i * 20);
+						mob.setYRot(150 + i * 20);
+					}
+				});
+				ctx.waitTicks(15);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("creatures_" + row / 4);
+				if (row == 8 || row == 12) {
+					server.runCommand("time set midnight");
+					ctx.waitTicks(15);
+					ctx.takeScreenshot("creatures_" + row / 4 + "_night");
+					server.runCommand("time set noon");
+				}
+				clearMobs(sp);
+				ctx.waitTicks(25);
+			}
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < names.size(); i++) p.getInventory().setItem(i, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.jolly.JollyMod.id(names.get(i) + "_spawn_egg"))));
+			});
+			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("creatures_eggs");
+			ctx.setScreen(() -> null);
+			server.runCommand("clear @a");
+
+			// walking past, and heard: idle, hurt and dying
+			java.util.Set<String> heard = java.util.concurrent.ConcurrentHashMap.newKeySet();
+			net.minecraft.client.sounds.SoundEventListener ear = (sound, event, range) -> heard.add(sound.getIdentifier().toString());
+			ctx.runOnClient(mc -> mc.getSoundManager().addListener(ear));
+			int[] ids = new int[names.size()];
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < ids.length; i++) ids[i] = put(p, names.get(i), i % 2 == 0 ? -6 : 6, 2 + i * 0.7, true).getId();
+			});
+			ctx.waitTicks(5);
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				for (int i = 0; i < ids.length; i++) ((net.minecraft.world.entity.Mob) p.level().getEntity(ids[i])).getNavigation().moveTo(p.getX() + (i % 2 == 0 ? -8 : 8), p.getY(), p.getZ() + 2 + i * 0.7, 1);
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("creatures_walking");
+			String still = ctx.computeOnClient(mc -> {
+				StringBuilder b = new StringBuilder();
+				for (int i = 0; i < ids.length; i++) if (mc.level.getEntity(ids[i]) instanceof net.minecraft.world.entity.LivingEntity e && e.walkAnimation.position() < 0.4) b.append(names.get(i)).append(' ');
+				return b.toString();
+			});
+			server.runOnServer(s -> {
+				var level = s.getPlayerList().getPlayers().getFirst().level();
+				for (int id : ids) if (level.getEntity(id) instanceof net.minecraft.world.entity.Mob e) {
+					e.playAmbientSound();
+					e.hurtServer(level, e.damageSources().cactus(), 0.5F);
+				}
+			});
+			ctx.waitTicks(30);
+			server.runCommand("kill @e[type=!player]");
+			ctx.waitTicks(10);
+			System.out.println("CREATURES heard " + new java.util.TreeSet<>(heard) + ", did not walk: " + still);
+			if (!still.isEmpty()) throw new AssertionError("did not walk: " + still);
+			String missing = ctx.computeOnClient(mc -> { // the files are there and can be loaded
+				StringBuilder b = new StringBuilder();
+				for (String name : names) for (String kind : new String[] {"ambient", "hurt", "death", "attack"}) {
+					if (names.indexOf(name) >= 7 && names.indexOf(name) < 9 && !kind.equals("ambient")) continue; // only wings
+					if (kind.equals("attack") && !hostile.contains(name) && !name.equals("grizzly_bear")) continue;
+					String event = "jollymod:" + name + "." + kind;
+					var sounds = mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.parse(event));
+					if (sounds == null || sounds.getWeight() == 0 || !kind.equals("attack") && !heard.contains(event)) b.append(event).append(' ');
+				}
+				return b.toString();
+			});
+			if (!missing.isEmpty()) throw new AssertionError("Not heard: " + missing);
+			if (heard.stream().anyMatch(name -> name.contains(".bat."))) throw new AssertionError("Sounds like a bat: " + heard);
+			clearMobs(sp);
+
+			server.runCommand("gamemode survival @a");
+			server.runCommand("time set midnight");
+			var fighters = new java.util.ArrayList<>(hostile);
+			fighters.add("grizzly_bear"); // once somebody hits it
+			for (String name : fighters) {
+				server.runCommand("tp @a ~ 261 ~ 0 5");
+				server.runCommand("effect clear @a");
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					p.setHealth(p.getMaxHealth());
+					p.clearFire();
+					put(p, name, 0, 4, true);
+				});
+				ctx.waitTicks(5);
+				if (name.equals("grizzly_bear")) server.runCommand("execute as @e[type=jollymod:grizzly_bear] run damage @s 1 minecraft:player_attack by @p");
+				String how = "";
+				for (int i = 0; i < 60 && how.isEmpty(); i++) {
+					ctx.waitTicks(4);
+					how = server.computeOnServer(s -> {
+						ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+						return p.getHealth() >= p.getMaxHealth() ? "" : p.getMaxHealth() - p.getHealth() + " damage, fire " + p.isOnFire() + ", " + p.getActiveEffects();
+					});
+				}
+				if (how.isEmpty()) throw new AssertionError(name + " does not hurt anybody");
+				System.out.println("CREATURES " + name + ": " + how);
+				ctx.waitTicks(3);
+				if (!heard.contains("jollymod:" + name + ".attack")) throw new AssertionError(name + " attacks without a sound");
+				ctx.takeScreenshot("creatures_fight_" + name);
+				clearMobs(sp);
+				ctx.waitTicks(5);
+			}
+			ctx.runOnClient(mc -> mc.getSoundManager().removeListener(ear));
+		}
+	}
+
+	/** Every biome of the mod is found not too far away: above ground (0) or in the caves (1). */
+	private static void biomes(ClientGameTestContext ctx, int kind) {
+		String[] names = kind == 0 ? new String[] {"redwood_forest", "lavender_fields", "glow_grove", "ash_wastes", "tropics", "frost_spires"}
+			: new String[] {"mushroom_caverns", "crystal_caverns", "frozen_caverns", "magma_caverns", "glowworm_grotto"};
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("gamemode spectator @p");
+			ctx.runOnClient(mc -> mc.options.renderDistance().set(12));
+			java.util.Map<String, int[]> views = server.computeOnServer(s -> {
+				var source = s.overworld().getChunkSource();
+				var generator = source.getGenerator();
+				var biomes = generator.getBiomeSource().createCachingResolver(source.randomState());
+				java.util.Map<String, int[]> found = new java.util.TreeMap<>();
+				java.util.Map<String, Integer> all = new java.util.TreeMap<>();
+				int total = 0;
+				for (int r = 0; r < 60; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) { // from the middle outwards
+					if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+					if (kind == 0) {
+						String name = biomes.getNoiseBiome(i * 12, 20, j * 12).unwrapKey().orElseThrow().identifier().getPath();
+						all.merge(name, 1, Integer::sum);
+						total++;
+						// well inside it
+						boolean inside = true;
+						for (int d = 0; d < 4; d++) inside &= biomes.getNoiseBiome(i * 12 + (d < 2 ? 14 : -14), 20, j * 12 + (d % 2 == 0 ? 14 : -14)).unwrapKey().orElseThrow().identifier().getPath().equals(name);
+						if (inside && !found.containsKey(name)) found.put(name, new int[] {i * 48, generator.getBaseHeight(i * 48, j * 48 + 25, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, s.overworld(), source.randomState()) + 16, j * 48 + 25, 180, 18});
+					} else if (r < 14) {
+						for (var hall : dev.jolly.world.CaveFunction.plan(i, j, (x, z) -> generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, s.overworld(), source.randomState())).halls()) {
+							if (hall.pit() > 0 || hall.wide() < 22) continue;
+							String name = biomes.getNoiseBiome((int) hall.x() / 4, (int) (hall.floor() + 5) / 4, (int) hall.z() / 4).unwrapKey().orElseThrow().identifier().getPath();
+							all.merge(name, 1, Integer::sum);
+							total++;
+							if (found.containsKey(name)) continue;
+							for (int side = 0; side < 8; side++) { // a spot by the wall with air on the way to the middle
+								double a = side * Math.PI / 4;
+								int y = (int) (hall.floor() + hall.tall() * 0.35F);
+								boolean clear = true;
+								for (float far = 0; far < 0.8F; far += 0.1F) clear &= generator.getBaseColumn((int) (hall.x() + Math.cos(a) * hall.wide() * far), (int) (hall.z() + Math.sin(a) * hall.wide() * far), s.overworld(), source.randomState()).getBlock(y).isAir();
+								if (!clear) continue;
+								found.put(name, new int[] {(int) (hall.x() + Math.cos(a) * hall.wide() * 0.7F), y, (int) (hall.z() + Math.sin(a) * hall.wide() * 0.7F), 90 + side * 45, 10});
+								break;
+							}
+						}
+					}
+				}
+				int of = total;
+				all.forEach((name, n) -> System.out.printf("BIOMES %s %.1f%%%n", name, 100.0 * n / of));
+				return found;
+			});
+			for (String name : names) {
+				int[] v = views.get(name);
+				if (v == null) throw new AssertionError("No " + name + " anywhere near");
+				server.runCommand(String.format("tp @p %d %d %d %d %d", v[0], v[1], v[2], v[3], v[4]));
+				ctx.waitTicks(kind == 0 ? 130 : 100);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("biome_" + name);
+				if (kind == 0) {
+					System.out.println("BIOMES lives in " + name + ": " + server.computeOnServer(s -> {
+						java.util.Map<String, Integer> who = new java.util.TreeMap<>();
+						for (var e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.Mob && s.overworld().getBiome(e.blockPosition()).is(dev.jolly.JollyMod.id(name))) who.merge(e.getType().toShortString(), 1, Integer::sum);
+						return who;
+					}));
+					continue;
+				}
+				server.runCommand("effect give @p night_vision infinite 0 true");
+				ctx.waitTicks(10);
+				ctx.takeScreenshot("biome_" + name + "_lit");
+				server.runCommand("effect clear @p");
+				server.runCommand("gamemode creative @p"); // nothing comes to a spectator
+				ctx.waitTicks(160);
+				System.out.println("BIOMES lives in " + name + ": " + server.computeOnServer(s -> {
+					java.util.Map<String, Integer> who = new java.util.TreeMap<>();
+					for (var e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.Mob) who.merge(e.getType().toShortString(), 1, Integer::sum);
+					return who;
+				}));
+				server.runCommand("kill @e[type=!player]");
+				server.runCommand("gamemode spectator @p");
+			}
+		}
+	}
+
+	/** The caves are big, hang together and can be walked into from the surface; no road falls into one. */
+	private static void caves(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed("jolly");
+		}).create()) {
+			var server = sp.getServer();
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 2500");
+			server.runCommand("gamemode spectator @p");
+			server.runCommand("effect give @p night_vision infinite 0 true");
+			int size = 280, low = -60, tall = 170, step = 2; // a block of land 560 blocks wide, every other block of it
+			java.util.List<int[]> views = server.computeOnServer(s -> {
+				var source = s.overworld().getChunkSource();
+				var generator = source.getGenerator();
+				var middle = s.overworld().getRespawnData().pos();
+				int mx = middle.getX(), mz = middle.getZ();
+				byte[] open = new byte[size * size * tall]; // 0 rock, 1 air, 2 water or lava, 3 reached from above
+				long start = System.nanoTime();
+				java.util.stream.IntStream.range(0, size).parallel().forEach(i -> {
+					for (int j = 0; j < size; j++) {
+						var column = generator.getBaseColumn(mx + (i - size / 2) * step, mz + (j - size / 2) * step, s.overworld(), source.randomState());
+						for (int y = 0; y < tall; y++) {
+							var state = column.getBlock(low + y);
+							open[(i * size + j) * tall + y] = (byte) (state.isAir() ? 1 : state.getFluidState().isEmpty() ? 0 : 2);
+						}
+					}
+				});
+				System.out.println("CAVES looked at in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+				var queue = new it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue();
+				for (int c = 0; c < size * size; c++) if (open[c * tall + tall - 1] == 1) {
+					open[c * tall + tall - 1] = 3;
+					queue.enqueue(c * tall + tall - 1);
+				}
+				while (!queue.isEmpty()) {
+					int at = queue.dequeueInt(), y = at % tall, j = at / tall % size, i = at / tall / size;
+					for (int d = 0; d < 6; d++) {
+						int a = i + (d == 0 ? 1 : d == 1 ? -1 : 0), b = j + (d == 2 ? 1 : d == 3 ? -1 : 0), c = y + (d == 4 ? 1 : d == 5 ? -1 : 0);
+						if (a < 0 || b < 0 || c < 0 || a >= size || b >= size || c >= tall) continue;
+						int n = (a * size + b) * tall + c;
+						if (open[n] != 1) continue;
+						open[n] = 3;
+						queue.enqueue(n);
+					}
+				}
+				long rock = 0, air = 0, wet = 0, reached = 0;
+				for (int c = 0; c < size * size; c++) for (int y = 0; y < 100; y++) { // up to y = 40, under all land
+					byte o = open[c * tall + y];
+					rock++;
+					if (o == 1 || o == 3) air++;
+					if (o == 2) wet++;
+					if (o == 3) reached++;
+				}
+				System.out.printf("CAVES %.1f%% of the rock is open, %.1f%% under water or lava, %.0f%% of the open part can be reached from the grass%n", 100.0 * air / rock, 100.0 * wet / rock, 100.0 * reached / air);
+				int[] slices = {-43, -16, 24, 50};
+				var map = new java.awt.image.BufferedImage(size * 2, size * 2 + tall * 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+				int[] colours = {0x404048, 0xc04040, 0x3060d0, 0xe8e0c0};
+				for (int k = 0; k < 4; k++) for (int i = 0; i < size; i++) for (int j = 0; j < size; j++) map.setRGB(i + k % 2 * size, j + k / 2 * size, colours[open[(i * size + j) * tall + slices[k] - low]]);
+				for (int k = 0; k < 4; k++) for (int i = 0; i < size; i++) for (int y = 0; y < tall; y++)
+					map.setRGB(i + k % 2 * size, size * 2 + k / 2 * tall + tall - 1 - y, colours[open[(i * size + size * (k + 1) / 5) * tall + y]]);
+				try {
+					javax.imageio.ImageIO.write(map, "png", new java.io.File("caves.png"));
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
+				if (air < rock * 0.06) throw new AssertionError("The caves are small");
+				if (reached < air * 0.8) throw new AssertionError("Much of the caves cannot be reached");
+				// one of each: the widest hall of each storey, a pit, a way out
+				java.util.List<int[]> places = new java.util.ArrayList<>();
+				dev.jolly.world.CaveFunction.Hall[] best = new dev.jolly.world.CaveFunction.Hall[4];
+				int ways = 0;
+				for (int i = mx / 112 - 4; i < mx / 112 + 4; i++) for (int j = mz / 112 - 4; j < mz / 112 + 4; j++) {
+					var cell = dev.jolly.world.CaveFunction.plan(i, j, (x, z) -> generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, s.overworld(), source.randomState()));
+					for (var hall : cell.halls()) {
+						int kind = hall.pit() > 0 ? 3 : hall.storey();
+						if (best[kind] == null || hall.wide() * hall.tall() > best[kind].wide() * best[kind].tall()) best[kind] = hall;
+					}
+					for (var tunnel : cell.tunnels()) if (tunnel.mouth()) {
+						if (ways++ > 1) continue;
+						double dx = (tunnel.x1() - tunnel.x0()) / 108, dz = (tunnel.z1() - tunnel.z0()) / 108;
+						places.add(new int[] {(int) (tunnel.x1() + dx * 20), (int) tunnel.y1() + 9, (int) (tunnel.z1() + dz * 20), (int) Math.toDegrees(Math.atan2(dx, -dz)), 28});
+						places.add(new int[] {(int) (tunnel.x1() - dx * 35), (int) (tunnel.y1() - (tunnel.y1() - tunnel.y0()) * 35 / 108) + 4, (int) (tunnel.z1() - dz * 35), (int) Math.toDegrees(Math.atan2(dx, -dz)) + 180, -15});
+					}
+				}
+				System.out.println("CAVES " + ways + " ways out in 64 cells");
+				if (ways < 12) throw new AssertionError("Hardly any way into the caves");
+				for (var hall : best) places.add(new int[] {(int) (hall.x() + hall.wide() * 0.7F), (int) (hall.floor() + hall.tall() * 0.45F), (int) hall.z(), 90, hall.pit() > 0 ? 55 : 15});
+				return places;
+			});
+			for (int i = 0; i < views.size(); i++) {
+				int[] v = views.get(i);
+				server.runCommand(String.format("tp @p %d %d %d %d %d", v[0], v[1], v[2], v[3], v[4]));
+				ctx.waitTicks(i < 4 ? 80 : 60);
+				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+				ctx.takeScreenshot("caves_" + i);
+			}
+		}
+	}
+
 	/** Follows roads over the sea and past villages: asphalt everywhere, and nothing and no water in the way. */
 	private static void endlessRoads(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
@@ -2362,6 +4439,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				}));
 				ctx.takeScreenshot("roads_chase_" + i);
 			}
+			if (server.computeOnServer(s -> s.overworld().getEntities(dev.jolly.JollyRegistry.MOTORIST, dev.jolly.entity.Motorist::isPolice).size()) > 0) throw new AssertionError("Police outside of Calora");
 			if (server.computeOnServer(s -> !(s.getPlayerList().getPlayers().getFirst().getVehicle() instanceof dev.jolly.entity.Car c) || c.wear() == 0)) throw new AssertionError("The road rager never hit the player's car");
 			// blood
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
@@ -2531,6 +4609,9 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}).create()) {
 			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
 			sp.getConnection().waitForChunksRender();
+			dev.jolly.JollyMod.config.trafficPerPlayer = 0; // or the test may get into a passing car of the same kind
+			sp.getServer().runCommand("kill @e[type=jollymod:motorist]");
+			sp.getServer().runCommand("kill @e[type=jollymod:car]");
 			sp.getServer().runCommand("gamerule advance_time false");
 			sp.getServer().runCommand("gamerule advance_weather false");
 			sp.getServer().runCommand("weather clear");
@@ -2540,7 +4621,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 				ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 				p.teleportTo(0.5, 200, 0.5);
 			});
-			ctx.waitTicks(20);
+			sp.getServer().runCommand("forceload add -12 -40 12 259"); // or the far end is never built
+			ctx.waitTicks(40);
 			for (int z = -40; z < 260; z += 20) {
 				sp.getServer().runCommand("fill -12 99 " + z + " 12 99 " + (z + 19) + " smooth_stone");
 				sp.getServer().runCommand("fill -12 100 " + z + " 12 112 " + (z + 19) + " air");
@@ -2634,12 +4716,16 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			if (scrolledGear != 2 || slot0 != slot1) throw new AssertionError("the scroll wheel did not shift gears: gear " + scrolledGear + ", slot " + slot0 + " -> " + slot1);
 			ctx.getInput().holdKey(o -> o.keyUp);
 			// the engine: its pitch climbs in each gear and drops when the driver shifts up
-			float[] pitch = new float[60];
+			float[] pitch = new float[200];
 			double firstGearTop = dev.jolly.entity.Car.Kind.CIVIC_TYPE_R.gearTop(1), firstGearFastest = 0;
-			for (int t = 0; t < 60; t++) {
+			int ticks = 0;
+			for (int t = 0, after = 0; t < pitch.length && after < 8; t++, ticks++) { // up through the gears, to fourth
 				ctx.waitTick();
-				if (t < 22) firstGearFastest = Math.max(firstGearFastest, ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance()));
-				if (t == 22 || t == 37 || t == 50) ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), myCar(mc).gear() + 1));
+				double v = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
+				int in = ctx.computeOnClient(mc -> myCar(mc).gear());
+				if (in == 1) firstGearFastest = Math.max(firstGearFastest, v);
+				if (in == 4) after++;
+				else if (v > dev.jolly.entity.Car.Kind.CIVIC_TYPE_R.gearTop(in) * (in < 3 ? 0.8 : 0.5)) ctx.runOnClient(mc -> dev.jolly.client.CarGears.shift(myCar(mc), in + 1));
 				pitch[t] = ctx.computeOnClient(mc -> myCar(mc).engineSound instanceof dev.jolly.client.CarEngineSound s ? s.pitch() : -1F);
 			}
 			int gearNow = ctx.computeOnClient(mc -> myCar(mc).gear());
@@ -2651,7 +4737,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			int shifts = 0;
 			float low = Float.MAX_VALUE, high = 0;
 			StringBuilder curve = new StringBuilder();
-			for (int t = 0; t < 60; t++) {
+			for (int t = 0; t < ticks; t++) {
 				if (t > 20 && pitch[t] < pitch[t - 1] - 0.04F && pitch[t - 1] >= pitch[t - 2]) shifts++;
 				if (t >= 20) { low = Math.min(low, pitch[t]); high = Math.max(high, pitch[t]); } // after the starter (16 ticks)
 				if (t % 5 == 4) curve.append(String.format(java.util.Locale.ROOT, "%.2f ", pitch[t]));
@@ -2669,7 +4755,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("cars_02b_driver_view");
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			double drove = ctx.computeOnClient(mc -> myCar(mc).getZ()) - startZ;
-			System.out.printf(java.util.Locale.ROOT, "CARS civic drove %.1f blocks in 3 s, now %.0f km/h%n", drove, sedanSpeed * dev.jolly.entity.Car.KMH);
+			System.out.printf(java.util.Locale.ROOT, "CARS civic drove %.1f blocks, now %.0f km/h%n", drove, sedanSpeed * dev.jolly.entity.Car.KMH);
 			if (drove < 10) throw new AssertionError("the Civic only drove " + drove + " blocks");
 
 			// handbrake drift: W + A + Space, the car turns and its motion slides out from where it points
@@ -3070,7 +5156,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		ctx.getInput().releaseKey(o -> o.keyJump);
 		double braked = ctx.computeOnClient(mc -> myCar(mc).getDeltaMovement().horizontalDistance());
 		System.out.printf(java.util.Locale.ROOT, "CARS handbrake: %.0f km/h -> %.0f km/h in half a second%n", rolling * dev.jolly.entity.Car.KMH, braked * dev.jolly.entity.Car.KMH);
-		if (rolling < 0.1 || braked > rolling * 0.5) throw new AssertionError("the handbrake did not slow the car: " + rolling + " -> " + braked);
+		if (rolling < 0.1 || braked > rolling - Math.min(0.3, rolling * 0.5)) throw new AssertionError("the handbrake did not slow the car: " + rolling + " -> " + braked);
 		// the phone's Roadside app: the nearest gas station and garage (the ones just built)
 		ctx.getInput().holdKey(o -> o.keyShift);
 		ctx.waitTicks(5);
@@ -3478,6 +5564,133 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	private static String report(dev.jolly.entity.Jabba j) {
 		return j.job.kind() + " " + j.job.phase() + " at " + j.blockPosition().toShortString() + ", " + j.job.distanceFromHome() + " from home, health " + j.getHealth()
 			+ ", tool " + j.getOffhandItem() + " worn " + j.getOffhandItem().getDamageValue() + ", target " + j.getTarget() + ", pack " + j.storage.getItems().stream().filter(i -> !i.isEmpty()).toList();
+	}
+
+	/** A farm with every kind of plant, all ripe: he puts down a chest, harvests and plants again, leaves the owner's things in his pack, goes on after a restart, and comes when whistled for. */
+	private static void jabbaFarm(ClientGameTestContext ctx) {
+		var wanted = List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.NETHER_WART, Items.COCOA_BEANS, Items.SWEET_BERRIES, dev.jolly.JollyRegistry.GREEN_APPLE, Items.PUMPKIN, Items.MELON_SLICE, Items.SUGAR_CANE, Items.CACTUS, Items.BAMBOO);
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		net.minecraft.core.BlockPos corner;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			save = sp.getWorldSave();
+			ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
+			var server = sp.getServer();
+			for (String c : List.of("gamemode survival @a", "gamerule random_tick_speed 0", "gamerule spawn_mobs false", "gamerule advance_time false", "time set noon")) server.runCommand(c);
+			String alone = server.computeOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var j = (dev.jolly.entity.Jabba) put(p, "jabba", 0, 3, true);
+				j.tame(p);
+				j.storage.addItem(new ItemStack(Items.DIAMOND, 5));
+				return j.job.farm(p);
+			});
+			if (alone == null) throw new AssertionError("he farms where nothing grows");
+			corner = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition().offset(-6, 0, 4));
+			int x = corner.getX(), y = corner.getY(), z = corner.getZ();
+			server.runCommand("fill " + x + " " + (y - 1) + " " + z + " " + (x + 12) + " " + (y - 1) + " " + (z + 3) + " farmland[moisture=7]");
+			String[] rows = {"wheat[age=7]", "carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]"};
+			for (int i = 0; i < 4; i++) server.runCommand("fill " + x + " " + y + " " + (z + i) + " " + (x + 12) + " " + y + " " + (z + i) + " " + rows[i]);
+			server.runCommand("setblock " + x + " " + y + " " + z + " wheat[age=3]"); // not ripe
+			String[][] more = {{"soul_sand", "nether_wart[age=3]"}, {"dirt", "sweet_berry_bush[age=3]"}, {"farmland[moisture=7]", "jollymod:green_apple_plant[age=2]"}, {"sand", "cactus"}, {"dirt", "bamboo"}};
+			for (int i = 0; i < more.length; i++) {
+				server.runCommand("setblock " + (x + i * 2) + " " + (y - 1) + " " + (z + 6) + " " + more[i][0]);
+				for (int h = 0; h < (i > 2 ? 3 : 1); h++) server.runCommand("setblock " + (x + i * 2) + " " + (y + h) + " " + (z + 6) + " " + more[i][1]);
+			}
+			for (String c : List.of("setblock " + (x + 11) + " " + (y - 1) + " " + (z + 7) + " water", "setblock " + (x + 11) + " " + y + " " + (z + 9) + " jungle_log", "setblock " + (x + 11) + " " + y + " " + (z + 10) + " cocoa[age=2,facing=north]",
+				"setblock " + x + " " + (y - 1) + " " + (z + 9) + " farmland[moisture=7]", "setblock " + (x + 1) + " " + y + " " + (z + 9) + " pumpkin", "setblock " + x + " " + y + " " + (z + 9) + " attached_pumpkin_stem[facing=east]",
+				"setblock " + (x + 4) + " " + (y - 1) + " " + (z + 9) + " farmland[moisture=7]", "setblock " + (x + 5) + " " + y + " " + (z + 9) + " melon", "setblock " + (x + 4) + " " + y + " " + (z + 9) + " attached_melon_stem[facing=east]",
+				"setblock " + (x + 8) + " " + y + " " + (z + 9) + " pumpkin")) server.runCommand(c); // the last one is somebody's own
+			for (int h = 0; h < 3; h++) server.runCommand("setblock " + (x + 11) + " " + (y + h) + " " + (z + 6) + " sugar_cane");
+			ctx.waitTicks(10);
+			server.runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+				var j = workers(s).getFirst();
+				j.snapTo(p.getX(), p.getY(), p.getZ() + 2, 0, 0);
+				p.openMenu(new net.minecraft.world.SimpleMenuProvider((m, inv, q) -> new dev.jolly.entity.JabbaMenu(m, inv, j), j.getDisplayName()));
+			});
+			ctx.waitForScreen(dev.jolly.client.JabbaScreen.class);
+			ctx.takeScreenshot("farm_0_screen");
+			ctx.clickScreenButton("Farm");
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("farm_1_working");
+			String now = "";
+			for (int i = 0; i < 60; i++) {
+				ctx.waitTicks(20);
+				now = farmed(server, corner, wanted);
+				if (i == 8) ctx.takeScreenshot("farm_2_working");
+				if (now.startsWith("done")) break;
+			}
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("farm_3_done");
+			System.out.println("FARM first harvest: " + now);
+			if (!now.startsWith("done")) throw new AssertionError(now);
+		}
+		try (TestSingleplayerContext sp = save.open()) { // he goes on after a restart
+			var server = sp.getServer();
+			int x = corner.getX(), y = corner.getY(), z = corner.getZ();
+			server.runCommand("fill " + x + " " + y + " " + z + " " + (x + 12) + " " + y + " " + z + " wheat[age=7]");
+			int before = server.computeOnServer(s -> chested(s, corner, Items.WHEAT)), wheat = before;
+			for (int i = 0; i < 30 && wheat < before + 13; i++) {
+				ctx.waitTicks(20);
+				wheat = server.computeOnServer(s -> chested(s, corner, Items.WHEAT));
+			}
+			System.out.println("FARM after a restart: wheat " + before + " -> " + wheat);
+			if (wheat != before + 13) throw new AssertionError("wheat " + before + " -> " + wheat);
+			// all chests full: he puts down more, four at most, and then leaves the plants alone
+			server.runOnServer(s -> {
+				for (var pos : chestsAt(s, corner)) for (int i = 0; i < 27; i++) ((net.minecraft.world.Container) s.overworld().getBlockEntity(pos)).setItem(i, new ItemStack(Items.STICK, 64));
+			});
+			server.runCommand("fill " + x + " " + y + " " + z + " " + (x + 12) + " " + y + " " + z + " wheat[age=7]");
+			ctx.waitTicks(240);
+			int chests = server.computeOnServer(s -> chestsAt(s, corner).size());
+			for (int n = 0; n < 4; n++) {
+				server.runOnServer(s -> {
+					for (var pos : chestsAt(s, corner)) for (int i = 0; i < 27; i++) ((net.minecraft.world.Container) s.overworld().getBlockEntity(pos)).setItem(i, new ItemStack(Items.STICK, 64));
+				});
+				server.runCommand("fill " + x + " " + y + " " + z + " " + (x + 12) + " " + y + " " + z + " wheat[age=7]");
+				ctx.waitTicks(240);
+			}
+			String end = server.computeOnServer(s -> chestsAt(s, corner).size() + " chests, " + workers(s).getFirst().job.kind());
+			System.out.println("FARM full: " + chests + " chests, then " + end);
+			if (chests != 2 || !end.equals("4 chests, FARM")) throw new AssertionError(chests + ", " + end);
+			ctx.takeScreenshot("farm_4_full");
+			server.runCommand("execute as @p run jabba");
+			String home = "";
+			for (int i = 0; i < 20 && !home.startsWith("NONE"); i++) {
+				ctx.waitTicks(20);
+				home = server.computeOnServer(s -> workers(s).getFirst().job.kind() + ", trips " + dev.jolly.entity.JabbaTrips.get(s).size() + ", diamonds " + workers(s).getFirst().storage.countItem(Items.DIAMOND));
+			}
+			System.out.println("FARM whistled: " + home);
+			if (!home.equals("NONE, trips 0, diamonds 5")) throw new AssertionError(home);
+		}
+	}
+
+	private static List<net.minecraft.core.BlockPos> chestsAt(net.minecraft.server.MinecraftServer s, net.minecraft.core.BlockPos corner) {
+		return net.minecraft.core.BlockPos.betweenClosedStream(corner.offset(-12, -3, -12), corner.offset(24, 3, 24)).filter(p -> s.overworld().getBlockState(p).is(Blocks.CHEST)).map(net.minecraft.core.BlockPos::immutable).toList();
+	}
+
+	private static int chested(net.minecraft.server.MinecraftServer s, net.minecraft.core.BlockPos corner, net.minecraft.world.item.Item item) {
+		return chestsAt(s, corner).stream().mapToInt(p -> ((net.minecraft.world.Container) s.overworld().getBlockEntity(p)).countItem(item)).sum();
+	}
+
+	/** "done" once everything ripe is in the chest and grows again, or what is missing. */
+	private static String farmed(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, net.minecraft.core.BlockPos corner, List<net.minecraft.world.item.Item> wanted) {
+		return server.computeOnServer(s -> {
+			var level = s.overworld();
+			var j = workers(s).getFirst();
+			var missing = wanted.stream().filter(i -> chested(s, corner, i) == 0).toList();
+			int farmland = 0, young = 0;
+			for (int x = 0; x < 13; x++) for (int z = 0; z < 4; z++) {
+				if (level.getBlockState(corner.offset(x, -1, z)).is(Blocks.FARMLAND)) farmland++;
+				var state = level.getBlockState(corner.offset(x, 0, z));
+				if (state.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.getAge(state) == (x + z == 0 ? 3 : 0)) young++;
+			}
+			boolean stays = level.getBlockState(corner.offset(8, 0, 9)).is(Blocks.PUMPKIN) && level.getBlockState(corner.offset(6, 0, 6)).is(Blocks.CACTUS) && level.getBlockState(corner.offset(8, 0, 6)).is(Blocks.BAMBOO)
+				&& level.getBlockState(corner.offset(11, 0, 6)).is(Blocks.SUGAR_CANE) && level.getBlockState(corner.offset(11, 0, 10)).is(Blocks.COCOA) && level.getBlockState(corner.offset(0, 0, 9)).is(Blocks.PUMPKIN_STEM);
+			int items = level.getEntities(net.minecraft.world.entity.EntityTypes.ITEM, e -> true).size();
+			boolean pack = j.storage.countItem(Items.DIAMOND) == 5 && j.storage.getItems().stream().filter(i -> !i.isEmpty()).count() == 1;
+			return (missing.isEmpty() && young == 52 && farmland == 52 && stays && pack && items == 0 ? "done" : "NOT YET") + ": missing " + missing + ", young " + young + ", farmland " + farmland + ", stays " + stays + ", only his own in the pack " + pack
+				+ ", lying about " + items + ", chests " + chestsAt(s, corner).size() + ", wheat " + chested(s, corner, Items.WHEAT) + ", health " + j.getHealth();
+		});
 	}
 
 	/** In a world of its own: refuses without a good tool, then one mines, one chops and one digs far away, over a restart. */

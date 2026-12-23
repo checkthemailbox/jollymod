@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cactus", "textures": {"particle": "jollymod:block/alpha/cactus_side", "bottom": "jollymod:block/alpha/cactus_bottom", "top": "jollymod:block/alpha/cactus_top", "side": "jollymod:block/alpha/cactus_side"}}

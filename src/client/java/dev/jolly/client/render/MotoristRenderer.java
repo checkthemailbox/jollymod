@@ -30,7 +30,7 @@ public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRend
 	public static class State extends HumanoidRenderState {
 		int look, mood, who;
 		float time;
-		GunPose gun;
+		public GunPose gun;
 		Vector3f left, right;
 	}
 
@@ -58,7 +58,13 @@ public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRend
 			super.setupAnim(state);
 			hat.visible = state.look == Motorist.COP || state.look == Motorist.SWAT;
 			head.yScale = !state.isPassenger || state.mood == Motorist.WORKING ? 1 : hat.visible ? 0.72F : 0.8F; // a villager's tall head has to fit under the roof
-			if (state.gun != null && state.left == null) state.gun.apply(this);
+			Figure figure = state.getData(Figure.KEY);
+			if (figure != null) {
+				head.yScale = Mth.lerp(figure.sits(), 1, 0.8F);
+				figure.apply(this);
+				return;
+			}
+			if (state.gun != null && state.left == null) state.gun.apply(this, false, state.isPassenger);
 			if (state.mood == Motorist.WORKING) { // most type, some are on the phone; every now and then they stop to read
 				boolean types = Mth.sin(state.time * 0.021F + state.who) > -0.5F;
 				rightArm.xRot = -1.22F + (types ? Mth.sin(state.time * 1.3F + state.who) * 0.07F : 0);
@@ -111,7 +117,8 @@ public class MotoristRenderer extends HumanoidMobRenderer<Motorist, MotoristRend
 		state.isCrouching |= state.mood == Motorist.DOWN;
 		boolean drives = m.getVehicle() instanceof Car car && car.getFirstPassenger() == m;
 		state.left = state.right = null;
-		if (drives) {
+		if (state.getData(Figure.KEY) != null) state.gun = null;
+		else if (drives) {
 			Car car = (Car) m.getVehicle();
 			float steer = Mth.lerp(partialTicks, car.steerO, car.steer);
 			state.left = DriverArms.hand(car.kind(), steer, -1);

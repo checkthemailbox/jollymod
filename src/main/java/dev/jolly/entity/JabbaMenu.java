@@ -133,29 +133,32 @@ public class JabbaMenu extends AbstractContainerMenu {
 				.map(b -> new Net.BuiltEntry(b.id(), b.name(), b.at().pos(), b.at().dimension() == jabba.level().dimension(), b.blocks())).toList()));
 			return true;
 		}
+		if (button == JabbaJob.Kind.FARM.ordinal()) {
+			answer(owner, jabba.job.farm(owner));
+			return true;
+		}
 		if (button >= JabbaJob.Kind.FETCH.ordinal()) return false;
 		if (button == COME_HOME) {
 			jabba.job.recall("stops working.");
 			return true;
 		}
-		String problem = jabba.job.begin(JabbaJob.Kind.values()[button]);
+		answer(owner, jabba.job.begin(JabbaJob.Kind.values()[button]));
+		return true;
+	}
+
+	private static void answer(ServerPlayer owner, @Nullable String problem) {
 		if (problem == null) owner.closeContainer();
 		else owner.sendSystemMessage(Component.literal(problem));
-		return true;
 	}
 
 	public void fetch(ServerPlayer owner, Item item, int count) {
 		if (jabba == null || !stillValid(owner)) return;
-		String problem = jabba.job.fetch(item, count);
-		if (problem == null) owner.closeContainer();
-		else owner.sendSystemMessage(Component.literal(problem));
+		answer(owner, jabba.job.fetch(item, count));
 	}
 
 	public void destroy(ServerPlayer owner, UUID build) {
 		if (jabba == null || !stillValid(owner)) return;
-		String problem = jabba.job.destroy(owner, build);
-		if (problem == null) owner.closeContainer();
-		else owner.sendSystemMessage(Component.literal(problem));
+		answer(owner, jabba.job.destroy(owner, build));
 	}
 
 	/** Reads the schematic away from the game's own thread, then sends him off. */

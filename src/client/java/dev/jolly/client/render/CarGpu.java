@@ -57,7 +57,15 @@ public final class CarGpu {
 	/** Makes sure the pipelines are known before the game compiles them all. */
 	public static void init() {}
 
+	private static boolean open;
+
+	/** Whether the level is being prepared: what is submitted then can go to the graphics card, what the inventory shows can't. */
+	static boolean open() {
+		return open;
+	}
+
 	public static void begin() {
+		open = true;
 		SOLIDS.clear();
 		GLASSES.clear();
 	}
@@ -109,10 +117,11 @@ public final class CarGpu {
 	}
 
 	private static GpuBufferSlice place(Matrix4f view, Matrix4f at, Vector3f dent, int light) {
-		return RenderSystem.getDynamicUniforms().writeTransform(view, dent == null ? new Vector4f(0) : new Vector4f(dent, 0), new Vector3f(light & 0xFFFF, light >>> 16, dent == null ? 0 : 1), at);
+		return RenderSystem.getDynamicUniforms().writeTransform(view, dent == null ? new Vector4f(0) : new Vector4f(dent, 0), new Vector3f(light & 0xFFFF, light >>> 16, dent == null ? 0 : 1), new Matrix4f(at)); // a copy: the game compares it with the last one, and pose stacks use theirs again
 	}
 
 	public static void drawSolid(RenderPass pass) {
+		open = false;
 		draw(pass, SOLID, SOLIDS);
 	}
 

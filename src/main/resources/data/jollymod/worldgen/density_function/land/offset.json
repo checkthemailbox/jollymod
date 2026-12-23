@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:cache",
+	"input": {
+		"type": "minecraft:lerp",
+		"alpha": {
+			"type": "minecraft:blend_alpha"
+		},
+		"first": {
+			"type": "minecraft:blend_offset"
+		},
+		"second": {
+			"type": "jollymod:land",
+			"continents": "jollymod:land/continents",
+			"erosion": "minecraft:overworld/erosion",
+			"ridges": "minecraft:overworld/ridges"
+		}
+	}
+}

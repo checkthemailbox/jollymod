@@ -248,22 +248,70 @@ public class JabbaWorker extends Jabba implements Merchant {
 			say(player, "There's still a car in my garage. Drive it out first!");
 			return;
 		}
-		int copy = records.fetch(level.getServer(), carId);
-		Car car = JollyRegistry.CAR.create(level, EntitySpawnReason.TRIGGERED);
+		Car car = deliver(level, carId, Vec3.atBottomCenterOf(bay), bayYaw);
 		if (car == null) return;
-		car.setKind(rec.carKind());
-		car.restore(rec.fuel(), rec.wear(), rec.lost(), carId, rec.owner());
-		car.setIdentity(carId, copy);
-		car.setGear(Car.NEUTRAL);
 		car.setLocked(true);
-		car.snapTo(bay.getX() + 0.5, bay.getY(), bay.getZ() + 0.5, bayYaw, 0);
-		level.addFreshEntity(car);
-		car.record();
 		level.playSound(null, bay, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8F, 0.6F);
 		taskCar = car.getUUID();
 		taskFor = player.getUUID();
 		taskTicks = 0;
 		say(player, "Got it, your " + carName(rec.carKind()) + " is in my garage now. Give me about 20 seconds!");
+	}
+
+	/** Brings a car from wherever it is to a place, or null if there is no such car. */
+	public static @Nullable Car deliver(ServerLevel level, UUID carId, Vec3 at, float yaw) {
+		CarRecords records = CarRecords.get(level.getServer());
+		CarRecords.Rec rec = records.get(carId);
+		Car car = rec == null ? null : JollyRegistry.CAR.create(level, EntitySpawnReason.TRIGGERED);
+		if (car == null) return null;
+		int copy = records.fetch(level.getServer(), carId);
+		car.setKind(rec.carKind());
+		car.restore(rec.fuel(), rec.wear(), rec.lost(), carId, rec.owner());
+		car.setIdentity(carId, copy);
+		car.setGear(Car.NEUTRAL);
+		car.snapTo(at.x, at.y, at.z, yaw, 0);
+		level.addFreshEntity(car);
+		car.record();
+		return car;
+	}
+
+	// ---------------------------------------------------------------- called out (see Tow)
+
+	/** The car he is about to get into. */
+	public @Nullable Car ride;
+	private boolean quiet;
+
+	/** The mechanic of the garage with this corner; a new one if he is gone. */
+	public static @Nullable JabbaWorker mechanic(ServerLevel level, BlockPos corner) {
+		BlockPos post = corner.offset(2, 0, 3);
+		for (JabbaWorker w : level.getEntitiesOfClass(JabbaWorker.class, new AABB(corner).inflate(24, 8, 24), w -> w.role() == Role.MECHANIC && w.post.equals(post))) return w;
+		return hire(level, Role.MECHANIC, post, corner.offset(7, 0, 6), 0, 0);
+	}
+
+	/** One without a garage, for a car that is put at a place: made right there, or players would never see him move. */
+	public static @Nullable JabbaWorker driver(ServerLevel level, BlockPos at, float yaw) {
+		JabbaWorker w = hire(level, Role.MECHANIC, at, BlockPos.ZERO, 0, yaw);
+		if (w != null) w.post = BlockPos.ZERO;
+		return w;
+	}
+
+	/** Whether he belongs to a garage, or is only out on the road. */
+	public boolean atWork() {
+		return !post.equals(BlockPos.ZERO);
+	}
+
+	public void toPost() {
+		snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 0, 0);
+	}
+
+	/** Works on a car where it stands, unless he is busy with another. */
+	public void fix(ServerPlayer player, Car car) {
+		if (busy()) return;
+		car.setLocked(true);
+		taskCar = car.getUUID();
+		taskFor = player.getUUID();
+		taskTicks = 0;
+		quiet = true;
 	}
 
 	private @Nullable Car car() {
@@ -279,7 +327,7 @@ public class JabbaWorker extends Jabba implements Merchant {
 				car.setLost(0);
 				car.setLocked(false);
 				playSound(SoundEvents.ANVIL_USE, 0.8F, 1.2F);
-				if (who != null) say(who, "Your " + carName(car.kind()) + " is fixed, good as new! It's waiting in my garage, come and drive it out.");
+				if (who != null && !quiet) say(who, "Your " + carName(car.kind()) + " is fixed, good as new! It's waiting in my garage, come and drive it out.");
 			} else {
 				car.setFuel(1);
 				playSound(SoundEvents.BUCKET_FILL_LAVA, 0.8F, 1.3F);
@@ -288,6 +336,7 @@ public class JabbaWorker extends Jabba implements Merchant {
 			car.record();
 		} else if (car != null) car.setLocked(false);
 		taskCar = taskFor = null;
+		quiet = false;
 		taskTicks = 0;
 		setInSittingPose(false);
 	}
@@ -303,7 +352,7 @@ public class JabbaWorker extends Jabba implements Merchant {
 
 		@Override
 		public boolean canUse() {
-			return taskCar != null || !post.equals(BlockPos.ZERO) && distanceToSqr(Vec3.atBottomCenterOf(post)) > 1.5 * 1.5;
+			return !isPassenger() && (taskCar != null || ride != null || !post.equals(BlockPos.ZERO) && distanceToSqr(Vec3.atBottomCenterOf(post)) > 1.5 * 1.5);
 		}
 
 		@Override
@@ -333,6 +382,8 @@ public class JabbaWorker extends Jabba implements Merchant {
 					getLookControl().setLookAt(car.getX(), car.getY() + 0.6, car.getZ());
 					work(car);
 				}
+			} else if (ride != null) {
+				if (distanceToSqr(ride) < 3 * 3 || go(ride.position())) startRiding(ride, true, true);
 			} else if (go(Vec3.atBottomCenterOf(post))) getNavigation().stop();
 		}
 

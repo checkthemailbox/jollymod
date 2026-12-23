@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The view from behind in Calora trails what it looks at a little instead of being nailed to it: it catches up smoothly, swings
+ * The view from behind, in Calora and behind any car, trails what it looks at a little instead of being nailed to it: it catches up smoothly, swings
  * out behind a car in a bend, and comes back slowly after a wall pushed it in. While aiming it is almost stiff.
  */
 public final class CityCamera {
@@ -21,7 +21,8 @@ public final class CityCamera {
 	private static float step;
 
 	public static boolean on() {
-		return CityClient.inside() && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK;
+		var mc = Minecraft.getInstance();
+		return (CityClient.inside() || mc.player != null && mc.player.getVehicle() instanceof Car) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK;
 	}
 
 	/** How much of the way is made in this frame at so much a second. */
@@ -51,7 +52,7 @@ public final class CityCamera {
 		Vec3 behind = at.subtract(eye);
 		double most = car ? 1.6 : 0.8;
 		if (behind.length() > most) at = eye.add(behind.normalize().scale(most));
-		float turn = ease(car ? 9 : Mth.lerp(aim, 26, 60));
+		float turn = ease(car ? 5.5F : Mth.lerp(aim, 26, 60));
 		yaw += Mth.wrapDegrees(who.getViewYRot(partialTicks) - yaw) * turn;
 		pitch += (who.getViewXRot(partialTicks) - pitch) * turn;
 		across = Mth.lerp(ease(6), across, car ? 0 : Mth.lerp(aim, 0.7F, 0.95F));

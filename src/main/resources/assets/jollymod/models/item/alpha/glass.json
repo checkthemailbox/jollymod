@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/glass", "textures": {"all": {"force_translucent": true, "sprite": "jollymod:block/alpha/glass"}}}

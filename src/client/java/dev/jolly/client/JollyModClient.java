@@ -56,6 +56,7 @@ public class JollyModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		dev.jolly.client.alpha.AlphaPack.init();
 		KeyMappingHelper.registerKeyMapping(PHONE_KEY);
 		KeyMappingHelper.registerKeyMapping(WHISTLE_KEY);
 		KeyMappingHelper.registerKeyMapping(LEFT_POCKET_KEY);
@@ -69,6 +70,7 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
 		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
 		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
+		EntityRendererRegistry.register(JollyRegistry.SHIELD, dev.jolly.client.render.ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
 		dev.jolly.client.world.WorldsClient.init();
 		EntityRendererRegistry.register(JollyRegistry.JABBA, dev.jolly.client.render.JabbaRenderer::new);
@@ -85,10 +87,21 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.CarShoveS2C.TYPE, (p, c) -> {
 			if (c.player().getVehicle() instanceof dev.jolly.entity.Car car && car.getId() == p.car()) car.shove(new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()), p.spin(), p.roll());
 		});
+		ModelLayerRegistry.registerModelLayer(dev.jolly.client.alpha.SteveRenderer.LAYER, dev.jolly.client.alpha.SteveRenderer.Model::create);
+		EntityRendererRegistry.register(JollyRegistry.STEVE, dev.jolly.client.alpha.SteveRenderer::new);
+		dev.jolly.client.alpha.Glimpse.init();
+		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.begin(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseChunkS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.chunk(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseThingsS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.things(p));
+		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseOpenS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.open(p));
+		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.alpha.Glimpse::tick);
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.MotoristRenderer.LAYER, dev.jolly.client.render.MotoristRenderer.Model::create);
 		EntityRendererRegistry.register(JollyRegistry.MOTORIST, dev.jolly.client.render.MotoristRenderer::new);
 		net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry.getInstance().register(JollyRegistry.BLOOD, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
 			new dev.jolly.client.render.BloodParticle(level, x, y, z, xd, yd, zd, sprites, random));
+		HudElementRegistry.addFirst(JollyMod.id("void"), dev.jolly.client.alpha.AlphaFall::draw);
+		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.alpha.AlphaFall::tick);
+		HudElementRegistry.addLast(JollyMod.id("parry"), (g, delta) -> ParryFlash.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));
 		EntityRendererRegistry.register(JollyRegistry.CAR, dev.jolly.client.render.CarRenderer::new);
@@ -99,11 +112,19 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.client.render.CarGpu.init();
 		dev.jolly.client.render.CaloraLook.init();
 		CityClient.init();
+		PhoneScreen.register();
+		dev.jolly.client.world.SlopeOutline.init();
+		Scenes.init();
+		WeaponWheel.init();
 		dev.jolly.client.render.CarItemRenderer.register();
+		dev.jolly.client.render.GunItemRenderer.register();
 		// the driver's own game moves the car, from the keys it reads here
 		dev.jolly.entity.Car.clientInput = p -> p instanceof net.minecraft.client.player.LocalPlayer lp ? lp.input.keyPresses : net.minecraft.world.entity.player.Input.EMPTY;
 		net.minecraft.client.gui.screens.MenuScreens.register(JollyRegistry.JABBA_MENU, JabbaScreen::new);
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
+		ClientTickEvents.END_CLIENT_TICK.register(MechanicMusic::clientTick);
+		ClientPlayNetworking.registerGlobalReceiver(Net.ParryS2C.TYPE, (p, c) -> ParryFlash.start());
+		ClientPlayNetworking.registerGlobalReceiver(Net.DarkS2C.TYPE, (p, c) -> CityArrival.ride(p.on()));
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.phone.JabbaCam::tick);
 		JabbaPlacing.init();
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");

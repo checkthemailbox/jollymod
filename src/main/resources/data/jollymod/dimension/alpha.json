@@ -1,0 +1,11 @@
+{
+	"type": "jollymod:alpha",
+	"generator": {
+		"type": "minecraft:noise",
+		"settings": "jollymod:alpha",
+		"biome_source": {
+			"type": "minecraft:fixed",
+			"biome": "jollymod:alpha"
+		}
+	}
+}

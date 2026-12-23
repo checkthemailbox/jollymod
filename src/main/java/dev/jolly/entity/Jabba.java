@@ -243,6 +243,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		if (job.farming() && (source.is(net.minecraft.world.damagesource.DamageTypes.CACTUS) || source.is(net.minecraft.world.damagesource.DamageTypes.SWEET_BERRY_BUSH))) return false;
 		return super.hurtServer(level, source, damage * 0.75F);
 	}
 
@@ -321,7 +322,8 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	public void aiStep() {
 		super.aiStep();
 		if (level() instanceof ServerLevel level) {
-			if (job.busy() && !isRemoved() && JabbaTrips.WORK.contains(level.dimension())) JabbaTrips.get(level.getServer()).at(this);
+			if (job.farming()) {} // no trip: he waits with his farm while nobody is near
+			else if (job.busy() && !isRemoved() && JabbaTrips.WORK.contains(level.dimension())) JabbaTrips.get(level.getServer()).at(this);
 			else if (job.busy() && !isRemoved() && tickCount % 20 == 0) level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunkPosition(), JabbaTrips.RADIUS); // builds in another dimension
 			if (isTame() && isAlive() && tickCount % 20 == 0) JabbaTrips.get(level.getServer()).seen(this);
 			if (isTame() && isAlive() && getHealth() < getMaxHealth() && tickCount % 40 == 0 && !eatFromPack(level) && tickCount % 80 == 0) heal(1);

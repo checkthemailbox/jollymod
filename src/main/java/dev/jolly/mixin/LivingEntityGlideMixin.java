@@ -18,7 +18,8 @@ public class LivingEntityGlideMixin {
 	@Inject(method = "canGlide", at = @At("HEAD"), cancellable = true)
 	private void jolly$canGlide(CallbackInfoReturnable<Boolean> cir) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (BackElytra.canGlide(self) && !self.onGround() && !self.isPassenger() && !self.hasEffect(MobEffects.LEVITATION)) cir.setReturnValue(true);
+		if (dev.jolly.feature.Alpha.in(self.level())) cir.setReturnValue(false);
+		else if (BackElytra.canGlide(self) && !self.onGround() && !self.isPassenger() && !self.hasEffect(MobEffects.LEVITATION)) cir.setReturnValue(true);
 	}
 
 	/** The game picks one of the worn gliders here, and fails when there is none among the normal slots. */

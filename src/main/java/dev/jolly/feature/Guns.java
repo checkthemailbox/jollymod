@@ -61,8 +61,8 @@ public final class Guns {
 	private Guns() {}
 
 	public enum Gun {
-		PISTOL(5, 1, 1.2, 80, 5, 12, 24, false, 8), SMG(3, 1, 2.6, 70, 2, 30, 36, true, 20), RIFLE(5, 1, 1.4, 130, 2, 30, 44, true, 40),
-		SHOTGUN(3.5F, 8, 5, 40, 16, 6, 50, false, 25), SNIPER(24, 1, 0.15, 220, 28, 5, 56, false, 60);
+		PISTOL(5, 1, 1.2, 80, 5, 12, 34, false, 8), SMG(3, 1, 2.6, 70, 2, 30, 44, true, 20), RIFLE(5, 1, 1.4, 130, 2, 30, 50, true, 40),
+		SHOTGUN(3.5F, 8, 5, 40, 16, 6, 60, false, 25), SNIPER(24, 1, 0.15, 220, 28, 5, 60, false, 60);
 
 		public final float damage;
 		public final int pellets, every, magazine, reload, price;
@@ -95,6 +95,12 @@ public final class Guns {
 		GunItem(Gun gun, Properties properties) {
 			super(properties);
 			this.gun = gun;
+		}
+
+		/** One round less is still the same gun: without this it would drop out of the hand with every shot in survival. */
+		@Override
+		public boolean allowComponentsUpdateAnimation(Player player, net.minecraft.world.InteractionHand hand, ItemStack before, ItemStack after) {
+			return false;
 		}
 
 		@Override
