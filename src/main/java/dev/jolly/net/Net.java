@@ -216,11 +216,12 @@ public final class Net {
 	 * Once a second: the middle of the nearest Jolly Gas station and garage to the player (x, z), for the phone's Roadside
 	 * app. gas / garage = false: none known in this dimension (they're only in the overworld).
 	 */
-	public record RoadsideS2C(boolean gas, int gasX, int gasZ, boolean garage, int garageX, int garageZ) implements CustomPacketPayload {
+	public record RoadsideS2C(boolean gas, int gasX, int gasZ, boolean garage, int garageX, int garageZ, boolean tuning, int tuningX, int tuningZ) implements CustomPacketPayload {
 		public static final Type<RoadsideS2C> TYPE = t("roadside");
 		public static final StreamCodec<ByteBuf, RoadsideS2C> CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, RoadsideS2C::gas, ByteBufCodecs.VAR_INT, RoadsideS2C::gasX, ByteBufCodecs.VAR_INT, RoadsideS2C::gasZ,
-			ByteBufCodecs.BOOL, RoadsideS2C::garage, ByteBufCodecs.VAR_INT, RoadsideS2C::garageX, ByteBufCodecs.VAR_INT, RoadsideS2C::garageZ, RoadsideS2C::new);
+			ByteBufCodecs.BOOL, RoadsideS2C::garage, ByteBufCodecs.VAR_INT, RoadsideS2C::garageX, ByteBufCodecs.VAR_INT, RoadsideS2C::garageZ,
+			ByteBufCodecs.BOOL, RoadsideS2C::tuning, ByteBufCodecs.VAR_INT, RoadsideS2C::tuningX, ByteBufCodecs.VAR_INT, RoadsideS2C::tuningZ, RoadsideS2C::new);
 		@Override public Type<RoadsideS2C> type() { return TYPE; }
 	}
 
@@ -308,15 +309,15 @@ public final class Net {
 	}
 
 	/** One of a player's cars, for the mechanic's list. */
-	public record CarEntry(String id, String kind, float wear, int lost, float fuel, String where) {
+	public record CarEntry(String id, String kind, float wear, int lost, float fuel, String where, int tune) {
 		public static final StreamCodec<ByteBuf, CarEntry> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(40), CarEntry::id, ByteBufCodecs.stringUtf8(32), CarEntry::kind, ByteBufCodecs.FLOAT, CarEntry::wear,
-			ByteBufCodecs.VAR_INT, CarEntry::lost, ByteBufCodecs.FLOAT, CarEntry::fuel, ByteBufCodecs.stringUtf8(64), CarEntry::where, CarEntry::new);
+			ByteBufCodecs.VAR_INT, CarEntry::lost, ByteBufCodecs.FLOAT, CarEntry::fuel, ByteBufCodecs.stringUtf8(64), CarEntry::where, ByteBufCodecs.VAR_INT, CarEntry::tune, CarEntry::new);
 	}
 
 	public static final int MAX_CAR_ENTRIES = 64;
 
-	/** Opens a gas station attendant's (role 0) or a mechanic's (role 1) screen. busy: what he is doing now, or "". */
+	/** Opens a gas station attendant's (role 0), a mechanic's (role 1) or a tuner's (role 2) screen. busy: what he is doing now, or "". */
 	public record WorkerS2C(int worker, int role, String busy, List<CarEntry> cars) implements CustomPacketPayload {
 		public static final Type<WorkerS2C> TYPE = t("worker");
 		public static final StreamCodec<ByteBuf, WorkerS2C> CODEC = StreamCodec.composite(
@@ -325,9 +326,9 @@ public final class Net {
 		@Override public Type<WorkerS2C> type() { return TYPE; }
 	}
 
-	public static final int FILL_UP = 0, SHOP = 1, REPAIR = 2;
+	public static final int FILL_UP = 0, SHOP = 1, REPAIR = 2, TUNE = 3;
 
-	/** A button in a worker's screen: fill up my car, open the shop, or repair this car (car: its id). */
+	/** A button in a worker's screen: fill up my car, open the shop, or repair or tune this car (car: its id). A tuning is TUNE with Tune.bits above its lowest four bits. */
 	public record WorkerC2S(int worker, int action, String car) implements CustomPacketPayload {
 		public static final Type<WorkerC2S> TYPE = t("worker_action");
 		public static final StreamCodec<ByteBuf, WorkerC2S> CODEC = StreamCodec.composite(
@@ -470,7 +471,67 @@ public final class Net {
 		@Override public Type<ShotS2C> type() { return TYPE; }
 	}
 
-	/** A place on the radar. zone: a Calora.Zone's number. */
+	/** Orders a meal (its place on JollyEats.MENU) and pays with an ore (its item id). */
+	public record EatsC2S(int meal, String ore) implements CustomPacketPayload {
+		public static final Type<EatsC2S> TYPE = t("eats_order");
+		public static final StreamCodec<ByteBuf, EatsC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, EatsC2S::meal, ByteBufCodecs.stringUtf8(64), EatsC2S::ore, EatsC2S::new);
+		@Override public Type<EatsC2S> type() { return TYPE; }
+	}
+
+	/** A button of the Jabba Races app: see Races. */
+	public record RaceC2S(int action, int runner, String ore, int amount) implements CustomPacketPayload {
+		public static final Type<RaceC2S> TYPE = t("race_action");
+		public static final StreamCodec<ByteBuf, RaceC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RaceC2S::action, ByteBufCodecs.VAR_INT, RaceC2S::runner,
+			ByteBufCodecs.stringUtf8(64), RaceC2S::ore, ByteBufCodecs.VAR_INT, RaceC2S::amount, RaceC2S::new);
+		@Override public Type<RaceC2S> type() { return TYPE; }
+	}
+
+	/** Somebody comes to the Christmas tree while the player sleeps: the animation, and the side of the tree (Direction's 2D number) on which it plays. */
+	public record VisitS2C(String clip, net.minecraft.core.BlockPos tree, int side) implements CustomPacketPayload {
+		public static final Type<VisitS2C> TYPE = t("visit");
+		public static final StreamCodec<ByteBuf, VisitS2C> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(32), VisitS2C::clip, net.minecraft.core.BlockPos.STREAM_CODEC, VisitS2C::tree, ByteBufCodecs.VAR_INT, VisitS2C::side, VisitS2C::new);
+		@Override public Type<VisitS2C> type() { return TYPE; }
+	}
+
+	/** One of the five: tenths of what a bet pays, and how much of the way it has behind it in percent. */
+	public record Racer(String name, int odds, int way) {
+		static final StreamCodec<ByteBuf, Racer> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(32), Racer::name, ByteBufCodecs.VAR_INT, Racer::odds, ByteBufCodecs.VAR_INT, Racer::way, Racer::new);
+	}
+
+	/** The race near a player: where the track is, who runs, the player's bet (runner -1: none) and what came of the last one. */
+	public record RaceS2C(int phase, int x, int z, List<Racer> racers, int bet, String ore, int amount, String news, boolean open) implements CustomPacketPayload {
+		public static final Type<RaceS2C> TYPE = t("race");
+		public static final StreamCodec<ByteBuf, RaceS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RaceS2C::phase, ByteBufCodecs.VAR_INT, RaceS2C::x, ByteBufCodecs.VAR_INT, RaceS2C::z,
+			Racer.CODEC.apply(ByteBufCodecs.list(5)), RaceS2C::racers, ByteBufCodecs.VAR_INT, RaceS2C::bet, ByteBufCodecs.stringUtf8(64), RaceS2C::ore, ByteBufCodecs.VAR_INT, RaceS2C::amount,
+			ByteBufCodecs.stringUtf8(128), RaceS2C::news, ByteBufCodecs.BOOL, RaceS2C::open, RaceS2C::new);
+		@Override public Type<RaceS2C> type() { return TYPE; }
+	}
+
+	/** The radar's sign for where a job, a heist or a route leads. */
+	public static final int GOAL = 100;
+
+	/** A button of the City Life app: see CityLife. what: a job, home or heist. */
+	public record CityLifeC2S(int action, String what) implements CustomPacketPayload {
+		public static final Type<CityLifeC2S> TYPE = t("city_life_action");
+		public static final StreamCodec<ByteBuf, CityLifeC2S> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CityLifeC2S::action, ByteBufCodecs.stringUtf8(64), CityLifeC2S::what, CityLifeC2S::new);
+		@Override public Type<CityLifeC2S> type() { return TYPE; }
+	}
+
+	/** One line of the City Life app. list: 0 a job, 1 a home, 2 a heist. button: what it says, or "" for none. action: what it sends. */
+	public record CityLine(int list, String id, String title, String text, String button, int action) {
+		static final StreamCodec<ByteBuf, CityLine> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CityLine::list, ByteBufCodecs.stringUtf8(64), CityLine::id, ByteBufCodecs.stringUtf8(64), CityLine::title,
+			ByteBufCodecs.stringUtf8(128), CityLine::text, ByteBufCodecs.stringUtf8(24), CityLine::button, ByteBufCodecs.VAR_INT, CityLine::action, CityLine::new);
+	}
+
+	/** What the City Life app shows. task: what the player is doing now, or "". open: bring the app up. */
+	public record CityLifeS2C(String task, int emeralds, List<CityLine> lines, boolean open) implements CustomPacketPayload {
+		public static final Type<CityLifeS2C> TYPE = t("city_life");
+		public static final StreamCodec<ByteBuf, CityLifeS2C> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(128), CityLifeS2C::task, ByteBufCodecs.VAR_INT, CityLifeS2C::emeralds,
+			CityLine.CODEC.apply(ByteBufCodecs.list(32)), CityLifeS2C::lines, ByteBufCodecs.BOOL, CityLifeS2C::open, CityLifeS2C::new);
+		@Override public Type<CityLifeS2C> type() { return TYPE; }
+	}
+
+	/** A place on the radar. zone: a Calora.Zone's number, or GOAL. */
 	public record Spot(int zone, int x, int z) {
 		public static final StreamCodec<ByteBuf, Spot> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Spot::zone, ByteBufCodecs.INT, Spot::x, ByteBufCodecs.INT, Spot::z, Spot::new);
 	}
@@ -525,6 +586,12 @@ public final class Net {
 		s2c.register(ReloadS2C.TYPE, ReloadS2C.CODEC);
 		s2c.register(ShotS2C.TYPE, ShotS2C.CODEC);
 		s2c.register(CityS2C.TYPE, CityS2C.CODEC);
+		s2c.register(CityLifeS2C.TYPE, CityLifeS2C.CODEC);
+		c2s.register(CityLifeC2S.TYPE, CityLifeC2S.CODEC);
+		c2s.register(EatsC2S.TYPE, EatsC2S.CODEC);
+		c2s.register(RaceC2S.TYPE, RaceC2S.CODEC);
+		s2c.register(RaceS2C.TYPE, RaceS2C.CODEC);
+		s2c.register(VisitS2C.TYPE, VisitS2C.CODEC);
 		c2s.register(WorkerC2S.TYPE, WorkerC2S.CODEC);
 		s2c.register(WorkerS2C.TYPE, WorkerS2C.CODEC);
 		s2c.register(PhoneMsgS2C.TYPE, PhoneMsgS2C.CODEC);

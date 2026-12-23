@@ -72,6 +72,7 @@ import org.jetbrains.annotations.Nullable;
 public class Jabba extends TamableAnimal implements RangedAttackMob {
 	public static final float SPIT_DAMAGE = 8;
 	public static final int STORAGE = 27;
+	private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> OUTFIT = net.minecraft.network.syncher.SynchedEntityData.defineId(Jabba.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
 	private static final SwingAnimation SPIT = new SwingAnimation(SwingAnimationType.WHACK, 12);
 	/** Ticks until the next egg, like a chicken. */
 	public int eggTime;
@@ -200,6 +201,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	@Override
 	protected void dropEquipment(ServerLevel level) {
 		super.dropEquipment(level);
+		undress(level, 7);
 		storage.removeAllItems().forEach(stack -> spawnAtLocation(level, stack));
 	}
 
@@ -257,6 +259,22 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		return job != null && job.hardy() || super.canBreatheUnderwater();
 	}
 
+	/** What he wears for fun: the lowest two bits are his hat (0 none, 1 Santa's, 2 a top hat), the third is for sunglasses. */
+	public int outfit() {
+		return entityData.get(OUTFIT);
+	}
+
+	public void setOutfit(int outfit) {
+		entityData.set(OUTFIT, outfit);
+	}
+
+	private void undress(ServerLevel level, int what) {
+		int off = outfit() & what;
+		if ((off & 3) > 0) spawnAtLocation(level, (off & 3) == 1 ? JollyRegistry.JABBA_SANTA_HAT : JollyRegistry.JABBA_TOP_HAT);
+		if ((off & 4) > 0) spawnAtLocation(level, JollyRegistry.JABBA_SUNGLASSES);
+		setOutfit(outfit() & ~what);
+	}
+
 	public boolean hasGoggles() {
 		return getItemBySlot(EquipmentSlot.HEAD).is(JollyRegistry.JABBA_GOGGLES);
 	}
@@ -270,6 +288,19 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 		}
 		if (stack.is(JollyRegistry.JABBA_GOGGLES) && isTame() && isOwnedBy(player) && getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 			if (!level().isClientSide()) setItemSlot(EquipmentSlot.HEAD, stack.consumeAndReturn(1, player));
+			return InteractionResult.SUCCESS;
+		}
+		int wear = stack.is(JollyRegistry.JABBA_SANTA_HAT) ? 1 : stack.is(JollyRegistry.JABBA_TOP_HAT) ? 2 : stack.is(JollyRegistry.JABBA_SUNGLASSES) ? 4 : 0;
+		boolean shears = stack.is(net.minecraft.world.item.Items.SHEARS) && outfit() != 0;
+		if ((wear > 0 || shears) && isTame() && isOwnedBy(player)) {
+			if (level() instanceof ServerLevel level) {
+				undress(level, shears ? 7 : wear == 4 ? 4 : 3);
+				if (!shears) {
+					setOutfit(outfit() | wear);
+					stack.consume(1, player);
+				}
+				playSound(shears ? net.minecraft.sounds.SoundEvents.SHEARS_SNIP : net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1, 1);
+			}
 			return InteractionResult.SUCCESS;
 		}
 		if (isFood(stack) && !isTame()) {
@@ -371,8 +402,15 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	}
 
 	@Override
+	protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(OUTFIT, 0);
+	}
+
+	@Override
 	protected void addAdditionalSaveData(ValueOutput out) {
 		super.addAdditionalSaveData(out);
+		out.putInt("outfit", outfit());
 		out.putInt("egg_lay_time", eggTime);
 		ContainerHelper.saveAllItems(out, storage.getItems());
 		if (job != null) job.save(out);
@@ -381,6 +419,7 @@ public class Jabba extends TamableAnimal implements RangedAttackMob {
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
 		super.readAdditionalSaveData(in);
+		setOutfit(in.getIntOr("outfit", 0));
 		in.getInt("egg_lay_time").ifPresent(t -> eggTime = t);
 		ContainerHelper.loadAllItems(in, storage.getItems());
 		if (job != null) job.load(in);

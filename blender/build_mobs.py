@@ -565,7 +565,7 @@ def tree():
 PALETTE = []  # every colour used by a block or item model gets an 8 x 8 cell of textures/block/jolly_palette.png
 
 
-def block_model(b, folder, parent=None):
+def block_model(b, folder, parent=None, palette="jolly_palette"):
     """Exports a box model as a Minecraft block/item model. The model stands on y = 0, centred on x = z = 0."""
     b.scene.frame_end = 1
     elements = []
@@ -587,23 +587,25 @@ def block_model(b, folder, parent=None):
              "faces": {f: {"texture": "#all", "uv": uv(*s)} for f, s in {
                  "north": (sx, sy), "south": (sx, sy), "east": (sz, sy), "west": (sz, sy), "up": (sx, sz), "down": (sx, sz)}.items()}}
         assert all(-16 <= c <= 32 for c in e["from"] + e["to"]), b.name
-        turn = round(math.degrees(from_blender(ob.rotation_euler)[2]), 1)
-        if turn:
-            e["rotation"] = {"origin": [round(c, 3) for c in (8 + cx, cy, 8 + cz)], "axis": "z", "angle": turn}
+        turn = [round(math.degrees(r), 1) for r in from_blender(ob.rotation_euler)]
+        if turn[0] or turn[1]:
+            e["rotation"] = {"origin": [round(c, 3) for c in (8 + cx, cy, 8 + cz)]} | dict(zip("xyz", turn))
+        elif turn[2]:
+            e["rotation"] = {"origin": [round(c, 3) for c in (8 + cx, cy, 8 + cz)], "axis": "z", "angle": turn[2]}
         if p["glow"]:
             e["light_emission"] = 15
         elements.append(e)
-    tex = "jollymod:block/jolly_palette"
+    tex = "jollymod:block/" + palette
     model = {"parent": parent} if parent else {}
     with open(os.path.join(ASSETS, "models", folder, b.name + ".json"), "w") as fh:
         json.dump(model | {"textures": {"all": tex, "particle": tex}, "elements": elements}, fh, separators=(",", ":"))
     print(folder, b.name, len(elements), "elements")
 
 
-def save_palette():
+def save_palette(name="jolly_palette"):
     assert len(PALETTE) <= 64, "the palette texture is full"
     rnd = random.Random(1225)
-    img = bpy.data.images.new("jolly_palette", 64, 64)
+    img = bpy.data.images.new(name, 64, 64)
     px = [0.0, 0.0, 0.0, 1.0] * (64 * 64)
     for cell, color in enumerate(PALETTE):
         rgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -613,7 +615,7 @@ def save_palette():
                 shade = 0.9 + rnd.random() * 0.14
                 px[at:at + 3] = [min(1, c * shade) for c in rgb]
     img.pixels = px
-    img.filepath_raw = os.path.join(ASSETS, "textures/block/jolly_palette.png")
+    img.filepath_raw = os.path.join(ASSETS, f"textures/block/{name}.png")
     img.file_format = 'PNG'
     img.save()
     bpy.data.images.remove(img)

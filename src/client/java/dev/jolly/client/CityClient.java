@@ -360,6 +360,11 @@ public final class CityClient {
 		g.disableScissor();
 		for (Net.Spot s : spots) { // too far away: at the edge
 			float dx = Mth.clamp((float) (s.x() - p.getX()) * px, -size / 2F + 4, size / 2F - 4), dz = Mth.clamp((float) (s.z() - p.getZ()) * px, -size / 2F + 4, size / 2F - 4);
+			if (s.zone() == Net.GOAL) {
+				dot(g, cx + dx, cy + dz, 4 + p.tickCount / 10 % 2, 0xFFFF5FB8);
+				g.text(Minecraft.getInstance().font, "!", Math.round(cx + dx), Math.round(cy + dz) - 3, 0xFFFFFFFF, false);
+				continue;
+			}
 			String letter = switch (Calora.Zone.values()[Mth.clamp(s.zone(), 0, Calora.Zone.values().length - 1)]) {
 				case POLICE -> "P";
 				case HOSPITAL -> "H";

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jolly.JollyMod;
 import dev.jolly.JollyRegistry;
+import dev.jolly.world.Calora;
 import dev.jolly.world.Roads;
 import dev.jolly.entity.JabbaWorker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
@@ -38,6 +39,7 @@ import java.util.List;
  * store with a counter where Jabba the attendant sells candy, drinks and coal, and a big Jolly Gas sign.</li>
  * <li>A garage: a stone-brick workshop with a wide door, a marked bay where cars are worked on, a workbench and Jabba the
  * Mechanic, who fixes cars there.</li>
+ * <li>A tuning shop: the same workshop in black with neon lights, and Jabba the Tuner in it. In Calora one stands beside every gas station.</li>
  * </ul>
  * They are built from blocks when their land is loaded, facing south (+z), the way out.
  */
@@ -45,14 +47,16 @@ public final class Roadside {
 	private Roadside() {}
 
 	public enum Kind {
-		GAS_STATION(260, 21, 17), GARAGE(320, 15, 15);
+		GAS_STATION("a Jolly Gas station", 260, 21, 17), GARAGE("a garage with a mechanic", 320, 15, 15), TUNING("a tuning shop", 320, 15, 15);
 
+		final String what;
 		/** About one new chunk in this many gets one (if its land is flat enough and none is near), or one in 40 times fewer along a road. */
 		final int chunks;
 		/** Its size in blocks, x by z. */
 		public final int width, depth;
 
-		Kind(int chunks, int width, int depth) {
+		Kind(String what, int chunks, int width, int depth) {
+			this.what = what;
 			this.chunks = chunks;
 			this.width = width;
 			this.depth = depth;
@@ -88,6 +92,7 @@ public final class Roadside {
 			.then(net.minecraft.commands.Commands.literal("spawn")
 				.then(net.minecraft.commands.Commands.literal("gas_station").executes(c -> spawn(c.getSource(), Kind.GAS_STATION)))
 				.then(net.minecraft.commands.Commands.literal("garage").executes(c -> spawn(c.getSource(), Kind.GARAGE)))
+				.then(net.minecraft.commands.Commands.literal("tuning_shop").executes(c -> spawn(c.getSource(), Kind.TUNING)))
 				.then(net.minecraft.commands.Commands.literal("mechanic").executes(c -> spawn(c.getSource(), Kind.GARAGE))))));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 == 3) radar(server);
@@ -162,9 +167,10 @@ public final class Roadside {
 		for (var p : server.getPlayerList().getPlayers()) {
 			if (!net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, dev.jolly.net.Net.RoadsideS2C.TYPE)) continue;
 			boolean here = p.level().dimension() == Level.OVERWORLD;
-			BlockPos gas = here ? sites.nearest(Kind.GAS_STATION, p.blockPosition()) : null, garage = here ? sites.nearest(Kind.GARAGE, p.blockPosition()) : null;
+			BlockPos gas = here ? sites.nearest(Kind.GAS_STATION, p.blockPosition()) : null, garage = here ? sites.nearest(Kind.GARAGE, p.blockPosition()) : null, tuning = here ? sites.nearest(Kind.TUNING, p.blockPosition()) : null;
 			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new dev.jolly.net.Net.RoadsideS2C(
-				gas != null, gas == null ? 0 : gas.getX(), gas == null ? 0 : gas.getZ(), garage != null, garage == null ? 0 : garage.getX(), garage == null ? 0 : garage.getZ()));
+				gas != null, gas == null ? 0 : gas.getX(), gas == null ? 0 : gas.getZ(), garage != null, garage == null ? 0 : garage.getX(), garage == null ? 0 : garage.getZ(),
+				tuning != null, tuning == null ? 0 : tuning.getX(), tuning == null ? 0 : tuning.getZ()));
 		}
 	}
 
@@ -204,7 +210,7 @@ public final class Roadside {
 		// the front (south side) ends 2 blocks north of you, centred on you
 		BlockPos corner = at.offset(-kind.width / 2, 0, -kind.depth - 2);
 		build(src.getLevel(), corner, kind);
-		String what = kind == Kind.GAS_STATION ? "a Jolly Gas station" : "a garage with a mechanic";
+		String what = kind.what;
 		src.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Built " + what + " just north of you, at " + corner.toShortString()), true);
 		return 1;
 	}
@@ -216,19 +222,35 @@ public final class Roadside {
 		for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, area, e -> e instanceof net.minecraft.world.entity.decoration.ItemFrame || e instanceof JabbaWorker)) e.discard();
 		Builder b = new Builder(level, pos);
 		if (kind == Kind.GAS_STATION) gasStation(level, b);
-		else garage(level, b);
+		else garage(level, b, kind == Kind.TUNING);
 		b.sweep(-1, -1, kind.width + 1, kind.depth + 1);
 		built++;
 		lastBuilt = pos;
-		JollyMod.LOG.info("Built a {} at {}", kind == Kind.GAS_STATION ? "gas station" : "garage", pos.toShortString());
+		JollyMod.LOG.info("Built {} at {}", kind.what, pos.toShortString());
 	}
 
 	/** A garage that doesn't count as one of the world's (see PopUp), with level ground all around it. */
 	static void popUp(ServerLevel level, BlockPos corner, BlockPos from, BlockPos to) {
 		Builder b = new Builder(level, corner);
 		b.ground(from.getX(), from.getZ(), to.getX(), to.getZ(), Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.GRAY).defaultBlockState());
-		garage(level, b);
+		garage(level, b, false);
 		b.sweep(from.getX(), from.getZ(), to.getX(), to.getZ());
+	}
+
+	/** Where the tuning shop beside a gas station of Calora is: its corner. */
+	public static BlockPos tuningIn(int i, int j) {
+		return new BlockPos(i * Calora.CELL + Calora.PAVEMENT + 3, Calora.GROUND + 1, j * Calora.CELL + Calora.PAVEMENT + 45);
+	}
+
+	/** Puts one up beside every gas station of Calora that a player comes near, also in cells made before there were any. */
+	static void calora(ServerLevel level, net.minecraft.server.level.ServerPlayer p) {
+		Calora land = Calora.of(level);
+		int i = Math.floorDiv(p.getBlockX(), Calora.CELL), j = Math.floorDiv(p.getBlockZ(), Calora.CELL);
+		if (land != null) for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) {
+			BlockPos at = tuningIn(i + a, j + c);
+			if (land.zone(i + a, j + c) != Calora.Zone.GAS || !Stores.ready(level, net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at, at.offset(14, 5, 14))) || level.getBlockState(at.offset(7, 4, 13)).is(JollyRegistry.TUNING_SIGN)) continue;
+			garage(level, new Builder(level, at), true);
+		}
 	}
 
 	private static void gasStation(ServerLevel level, Builder b) {
@@ -287,15 +309,15 @@ public final class Roadside {
 		JabbaWorker.hire(level, JabbaWorker.Role.ATTENDANT, post, BlockPos.ZERO, 0, 0);
 	}
 
-	private static void garage(ServerLevel level, Builder b) {
-		BlockState wall = Blocks.STONE_BRICKS.defaultBlockState(), floor = Blocks.POLISHED_ANDESITE.defaultBlockState();
-		BlockState stripe = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.YELLOW).defaultBlockState(), light = Blocks.SEA_LANTERN.defaultBlockState();
+	private static void garage(ServerLevel level, Builder b, boolean tuning) {
+		BlockState wall = (tuning ? Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.BLACK) : Blocks.STONE_BRICKS).defaultBlockState(), floor = (tuning ? Blocks.POLISHED_BLACKSTONE : Blocks.POLISHED_ANDESITE).defaultBlockState();
+		BlockState stripe = (tuning ? Blocks.PEARLESCENT_FROGLIGHT : Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.YELLOW)).defaultBlockState(), light = Blocks.SEA_LANTERN.defaultBlockState();
 		b.ground(-1, -1, 15, 15, Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.GRAY).defaultBlockState());
 		b.clear(-1, -1, 15, 15, 10);
 		// the workshop: x 0..14, z 0..12, 5 high, the big door in front (z 12) at x 4..10
 		b.box(0, 0, 0, 14, 4, 12, wall);
 		b.fill(1, 0, 1, 13, 4, 11, Blocks.AIR.defaultBlockState());
-		b.fill(0, 5, 0, 14, 5, 12, Blocks.STONE_BRICK_SLAB.defaultBlockState());
+		b.fill(0, 5, 0, 14, 5, 12, (tuning ? Blocks.POLISHED_BLACKSTONE_SLAB : Blocks.STONE_BRICK_SLAB).defaultBlockState());
 		b.fill(1, -1, 1, 13, -1, 11, floor);
 		b.fill(4, 0, 12, 10, 3, 12, Blocks.AIR.defaultBlockState());
 		b.fill(4, -1, 12, 10, -1, 12, floor);
@@ -308,6 +330,28 @@ public final class Roadside {
 		for (int x = 4; x <= 10; x++) b.set(x, -1, 2, stripe);
 		for (int x = 5; x <= 9; x += 2) for (int z = 3; z <= 9; z += 3) b.set(x, 5, z, light);
 		b.set(7, 5, 6, light);
+		if (tuning) {
+			// neon tubes round the walls, inside and out, and around the door
+			BlockState pink = Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.MAGENTA).defaultBlockState(), glow = Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
+			for (int x = 0; x <= 14; x++) if (x < 4 || x > 10) b.set(x, 3, 12, x % 2 == 0 ? glow : pink);
+			for (int y = 0; y <= 2; y++) for (int x : new int[] {3, 11}) b.set(x, y, 12, glow);
+			for (int z = 1; z <= 11; z++) for (int x : new int[] {0, 14}) b.set(x, 3, z, z % 2 == 0 ? glow : pink);
+			for (int x = 1; x <= 13; x++) b.set(x, 3, 0, x % 2 == 0 ? glow : pink);
+			// paint in every colour along the back, tools, and a stack of tyres
+			net.minecraft.world.item.DyeColor[] dyes = net.minecraft.world.item.DyeColor.values();
+			for (int x = 4; x <= 10; x++) {
+				b.set(x, 0, 1, Blocks.BARREL.defaultBlockState());
+				b.set(x, 1, 1, Blocks.DYED_CANDLE.pick(dyes[(x * 5 + 1) % dyes.length]).defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 4));
+			}
+			b.set(1, 0, 5, Blocks.ANVIL.defaultBlockState());
+			b.set(1, 0, 7, Blocks.SMITHING_TABLE.defaultBlockState());
+			b.set(1, 0, 8, Blocks.GRINDSTONE.defaultBlockState());
+			for (int z = 8; z <= 10; z++) b.fill(13, 0, z, 13, z == 9 ? 2 : 1, z, Blocks.COAL_BLOCK.defaultBlockState());
+			b.set(7, 4, 13, JollyRegistry.TUNING_SIGN.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+			for (JabbaWorker w : level.getEntitiesOfClass(JabbaWorker.class, net.minecraft.world.phys.AABB.encapsulatingFullBlocks(b.at(-1, 0, -1), b.at(15, 5, 15)))) w.discard();
+			JabbaWorker.hire(level, JabbaWorker.Role.TUNER, b.at(2, 0, 3), b.at(7, 0, 6), 0, 0);
+			return;
+		}
 		// the workbench along the west wall
 		b.set(1, 0, 2, Blocks.ANVIL.defaultBlockState());
 		b.set(1, 0, 4, Blocks.SMITHING_TABLE.defaultBlockState());
@@ -373,15 +417,25 @@ public final class Roadside {
 
 	/** Where they are, so no two of a kind are built near each other. */
 	private static final class Sites extends SavedData {
-		private static final SavedDataType<Sites> TYPE = new SavedDataType<>(JollyMod.id("roadside"), () -> new Sites(List.of(), List.of()),
-			RecordCodecBuilder.create(i -> i.group(Codec.LONG.listOf().fieldOf("gas").forGetter(s -> s.gas), Codec.LONG.listOf().fieldOf("garages").forGetter(s -> s.garages))
+		private static final SavedDataType<Sites> TYPE = new SavedDataType<>(JollyMod.id("roadside"), () -> new Sites(List.of(), List.of(), List.of()),
+			RecordCodecBuilder.create(i -> i.group(Codec.LONG.listOf().fieldOf("gas").forGetter(s -> s.gas), Codec.LONG.listOf().fieldOf("garages").forGetter(s -> s.garages),
+				Codec.LONG.listOf().optionalFieldOf("tuning", List.of()).forGetter(s -> s.tuning))
 				.apply(i, Sites::new)), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
-		private final List<Long> gas, garages;
+		private final List<Long> gas, garages, tuning;
 
-		private Sites(List<Long> gas, List<Long> garages) {
+		private Sites(List<Long> gas, List<Long> garages, List<Long> tuning) {
 			this.gas = new ArrayList<>(gas);
 			this.garages = new ArrayList<>(garages);
+			this.tuning = new ArrayList<>(tuning);
+		}
+
+		private List<Long> of(Kind kind) {
+			return switch (kind) {
+				case GAS_STATION -> gas;
+				case GARAGE -> garages;
+				case TUNING -> tuning;
+			};
 		}
 
 		static Sites get(MinecraftServer server) {
@@ -389,11 +443,11 @@ public final class Roadside {
 		}
 
 		boolean free(Kind kind, BlockPos pos) {
-			for (long p : kind == Kind.GAS_STATION ? gas : garages) {
+			for (long p : of(kind)) {
 				BlockPos o = BlockPos.of(p);
 				if (Math.abs(o.getX() - pos.getX()) < SPACING && Math.abs(o.getZ() - pos.getZ()) < SPACING) return false;
 			}
-			for (long p : kind == Kind.GAS_STATION ? garages : gas) if (BlockPos.of(p).distSqr(pos) < 60 * 60) return false;
+			for (Kind other : Kind.values()) if (other != kind) for (long p : of(other)) if (BlockPos.of(p).distSqr(pos) < 60 * 60) return false;
 			return true;
 		}
 
@@ -401,7 +455,7 @@ public final class Roadside {
 		@Nullable BlockPos nearest(Kind kind, BlockPos from) {
 			BlockPos best = null;
 			long bestD = Long.MAX_VALUE;
-			for (long l : kind == Kind.GAS_STATION ? gas : garages) {
+			for (long l : of(kind)) {
 				BlockPos o = BlockPos.of(l).offset(kind.width / 2, 0, kind.depth / 2);
 				long dx = o.getX() - from.getX(), dz = o.getZ() - from.getZ(), d = dx * dx + dz * dz;
 				if (d < bestD) {
@@ -413,7 +467,7 @@ public final class Roadside {
 		}
 
 		void add(Kind kind, BlockPos pos) {
-			(kind == Kind.GAS_STATION ? gas : garages).add(pos.asLong());
+			of(kind).add(pos.asLong());
 			setDirty();
 		}
 	}

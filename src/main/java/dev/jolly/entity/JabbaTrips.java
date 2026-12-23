@@ -56,7 +56,8 @@ public class JabbaTrips extends SavedData {
 	/** Full chunks around him, in chunks: he works within this distance. */
 	static final int RADIUS = 3;
 
-	private static final List<ResourceKey<Recipe<?>>> GOGGLES = List.of(ResourceKey.create(Registries.RECIPE, JollyMod.id("jabba_goggles")));
+	private static final List<ResourceKey<Recipe<?>>> GOGGLES = java.util.stream.Stream.of("jabba_goggles", "jabba_santa_hat", "jabba_sunglasses", "jabba_top_hat")
+		.<ResourceKey<Recipe<?>>>map(name -> ResourceKey.create(Registries.RECIPE, JollyMod.id(name))).toList();
 
 	private record Seen(UUID owner, String name, GlobalPos at, String doing, boolean goggles) {
 		static final Codec<Seen> CODEC = RecordCodecBuilder.create(i -> i.group(

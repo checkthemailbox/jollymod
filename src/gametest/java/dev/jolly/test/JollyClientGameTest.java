@@ -37,6 +37,11 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			ReadmeClips.record(ctx);
 			return;
 		}
+		if (WinterTest.run(ctx, System.getenv("JOLLY_TEST_NEW_ONLY"))) return;
+		if ("disc".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			festiveDisc(ctx);
+			return;
+		}
 		if ("rules".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaRules(ctx);
 			return;
@@ -1871,7 +1876,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			if (shot != null) throw new AssertionError(shot);
 			sp.getServer().runOnServer(server -> dev.jolly.feature.City.setStars(server.getPlayerList().getPlayers().getFirst(), 6));
 			boolean came = false;
-			for (int i = 0; i < 20 && !came; i++) {
+			for (int i = 0; i < 45 && !came; i++) {
 				ctx.waitTicks(20);
 				if (i == 7) ctx.takeScreenshot("jolly_96_police");
 				came = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getHealth() < 20
@@ -3519,6 +3524,42 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Attack with a raised shield bashes, while sneaking it throws the shield: to three enemies and back into the same hand, and it never gets lost. */
+	/** The Festive Disc comes out of presents, and a jukebox plays its song until the disc is taken out. */
+	private static void festiveDisc(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			var heard = new java.util.concurrent.ConcurrentLinkedQueue<String>();
+			ctx.runOnClient(mc -> mc.getSoundManager().addListener((sound, set, range) -> heard.add(sound.getIdentifier().toString())));
+			server.runCommand("forceload add 85 85 115 125");
+			ctx.waitTicks(40);
+			for (String c : List.of("gamemode survival @a", "time set noon", "fill 98 100 98 104 100 106 stone", "fill 98 101 98 104 105 106 air", "tp @a 100.5 101 100.5 0 35",
+				"setblock 100 101 102 jukebox", "item replace entity @a weapon.mainhand with jollymod:festive_disc")) server.runCommand(c);
+			ctx.waitTicks(40);
+			var at = new net.minecraft.core.BlockPos(100, 101, 102);
+			ctx.takeScreenshot("disc-hand");
+			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("disc-jukebox");
+			String wrong = server.computeOnServer(s -> {
+				var p = s.getPlayerList().getPlayers().getFirst();
+				var box = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) p.level().getBlockEntity(at);
+				var song = box.getSongPlayer().getSong();
+				if (song == null || !song.description().getString().equals("Last Christmas")) return "the jukebox plays " + song;
+				if (!p.getMainHandItem().isEmpty()) return "the disc is still in the hand";
+				var r = net.minecraft.util.RandomSource.create(1);
+				int discs = 0;
+				for (int i = 0; i < 2000; i++) if (dev.jolly.feature.Christmas.rollGift(r).is(dev.jolly.JollyRegistry.FESTIVE_DISC)) discs++;
+				return discs == 0 ? "no disc in 2000 presents" : "";
+			});
+			if (!wrong.isEmpty()) throw new AssertionError(wrong);
+			if (!heard.contains("jollymod:music_disc.last_christmas")) throw new AssertionError("the song was not played, only " + heard);
+			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitTicks(10);
+			if (server.computeOnServer(s -> ((net.minecraft.world.level.block.entity.JukeboxBlockEntity) s.overworld().getBlockEntity(at)).getSongPlayer().isPlaying()))
+				throw new AssertionError("the song goes on without the disc");
+		}
+	}
+
 	private static void shield(ClientGameTestContext ctx) {
 		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {

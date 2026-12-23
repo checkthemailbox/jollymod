@@ -88,7 +88,7 @@ public final class JollyRegistry {
 	public static final java.util.Map<String, EntityType<? extends Mob>> CHRISTMAS_MOBS = new java.util.LinkedHashMap<>();
 	private static final java.util.List<Item> CHRISTMAS_ITEMS = new java.util.ArrayList<>();
 	public static Block GREEN_APPLE_PLANT;
-	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL, JABBA_GOGGLES;
+	public static Item GREEN_APPLE, GREEN_APPLE_SEEDS, FROSTBALL, JABBA_GOGGLES, FESTIVE_DISC;
 	public static EntityType<dev.jolly.entity.Car> CAR;
 	/** The Jabbas at work at gas stations and garages (dev.jolly.feature.Roadside builds them). */
 	public static EntityType<dev.jolly.entity.JabbaWorker> JABBA_WORKER;
@@ -100,6 +100,12 @@ public final class JollyRegistry {
 	public static Block ASPHALT, GRASS_SLOPE;
 	public static final net.minecraft.core.particles.SimpleParticleType BLOOD = net.fabricmc.fabric.api.particle.v1.FabricParticleTypes.simple();
 	public static Block GAS_PUMP, JOLLY_GAS_SIGN, GARAGE_SIGN, GUN_COUNTER, COMPUTER;
+	public static Block CHRISTMAS_TREE, HEIST_DRILL, HEIST_BOARD, TUNING_SIGN;
+	public static Item SNOWBALL_CANNON, GRAPPLING_HOOK, SLED_ITEM, JABBA_SANTA_HAT, JABBA_SUNGLASSES, JABBA_TOP_HAT, JOLLY_EATS_BAG, LOOT_BAG;
+	public static EntityType<dev.jolly.entity.HugeSnowball> HUGE_SNOWBALL;
+	public static EntityType<dev.jolly.entity.GrappleHook> GRAPPLE_HOOK;
+	public static EntityType<dev.jolly.entity.Sled> SLED;
+	private static final java.util.Map<String, SoundEvent> FX = new java.util.HashMap<>();
 	/** Glowing tubes for Calora: red, blue, pink, orange, cyan, purple, green. */
 	public static final Block[] NEON = new Block[7];
 	/** Car parts: wheels for every car, an engine for everyday cars, turbo for sports cars, V12 for supercars and hypercars. */
@@ -310,7 +316,52 @@ public final class JollyRegistry {
 		JABBA_EGG = item("jabba_egg", Jabba.Egg::new, new Item.Properties().stacksTo(16));
 		JABBA_GOGGLES = item("jabba_goggles", Item::new, new Item.Properties().stacksTo(1).component(net.minecraft.core.component.DataComponents.EQUIPPABLE,
 			net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD).setAllowedEntities(JABBA).build()));
+		sound("music_disc.last_christmas");
+		FESTIVE_DISC = item("festive_disc", Item::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)
+			.jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, JollyMod.id("last_christmas"))));
 		item("jabba_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(JABBA));
+	}
+
+	/** The sounds made for the Christmas tree's visitors and all that came with it (sounds/fx), by name. */
+	public static SoundEvent fx(String name) {
+		return FX.get(name);
+	}
+
+	/** The things of blender/build_christmas.py. */
+	private static void winter() {
+		for (String name : new String[] {"cannon_fire", "cannon_load", "drill", "gift_drop", "hat_boing", "hero_drone", "hero_flicker", "hero_gone", "hero_jig", "hero_sting", "hook_fire", "hook_reel",
+			"order_ding", "race_cheer", "race_horn", "santa_hoho", "santa_hush", "santa_land", "santa_magic", "santa_pop", "santa_rummage", "sled_slide", "sleigh_bells", "snow_splat", "spray", "vault_open", "wrench"})
+			FX.put(name, sound("fx." + name));
+		HUGE_SNOWBALL = thing("huge_snowball", dev.jolly.entity.HugeSnowball::new, 0.9F, 0.9F, 8, 10);
+		GRAPPLE_HOOK = thing("grapple_hook", dev.jolly.entity.GrappleHook::new, 0.3F, 0.3F, 8, 2);
+		SLED = thing("sled", dev.jolly.entity.Sled::new, 1.25F, 0.6F, 10, 3);
+		SNOWBALL_CANNON = item("snowball_cannon", dev.jolly.item.SnowballCannon::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+		GRAPPLING_HOOK = item("grappling_hook", dev.jolly.item.GrapplingHook::new, new Item.Properties().durability(384).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+		SLED_ITEM = item("sled", p -> new net.minecraft.world.item.BoatItem(SLED, p), new Item.Properties().stacksTo(1));
+		var wood = BlockBehaviour.Properties.of().strength(0.6F).noOcclusion();
+		CHRISTMAS_TREE = block("christmas_tree", p -> new dev.jolly.block.PropBlock(p, net.minecraft.world.level.block.Block.box(1, 0, 1, 15, 31, 15)),
+			wood.mapColor(MapColor.PLANT).sound(SoundType.AZALEA_LEAVES).lightLevel(s -> 11).pushReaction(PushReaction.POPPED));
+		CHRISTMAS_ITEMS.add(blockItem("christmas_tree", CHRISTMAS_TREE));
+		var iron = BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2F, 6F).sound(SoundType.METAL).noOcclusion();
+		HEIST_DRILL = block("heist_drill", p -> new dev.jolly.block.PropBlock(p, net.minecraft.world.level.block.Block.box(2, 0, 0, 14, 16, 16)), iron);
+		CAR_ITEMS.add(blockItem("heist_drill", HEIST_DRILL));
+		HEIST_BOARD = block("heist_board", p -> new dev.jolly.block.PropBlock(p, net.minecraft.world.level.block.Block.box(0, 0, 14, 16, 16, 16)),
+			BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1F).sound(SoundType.WOOD).noOcclusion());
+		CAR_ITEMS.add(blockItem("heist_board", HEIST_BOARD));
+		TUNING_SIGN = block("tuning_sign", p -> new dev.jolly.block.PropBlock(p, net.minecraft.world.level.block.Block.box(-14.5, 0, 6.8, 30.5, 16, 9.2)),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2F, 6F).sound(SoundType.METAL).noOcclusion().lightLevel(l -> 9));
+		CAR_ITEMS.add(blockItem("tuning_sign", TUNING_SIGN));
+		JABBA_SANTA_HAT = item("jabba_santa_hat", dev.jolly.item.JabbaOutfit::new, new Item.Properties().stacksTo(1));
+		JABBA_SUNGLASSES = item("jabba_sunglasses", dev.jolly.item.JabbaOutfit::new, new Item.Properties().stacksTo(1));
+		JABBA_TOP_HAT = item("jabba_top_hat", dev.jolly.item.JabbaOutfit::new, new Item.Properties().stacksTo(1));
+		JOLLY_EATS_BAG = item("jolly_eats_bag", dev.jolly.item.EatsBag::new, new Item.Properties().stacksTo(1));
+		LOOT_BAG = item("loot_bag", dev.jolly.item.LootBag::new, new Item.Properties().stacksTo(1));
+	}
+
+	/** Something that is no creature. every: how many ticks lie between two looks at where it is. */
+	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> thing(String name, EntityType.EntityFactory<T> factory, float w, float h, int chunks, int every) {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.MISC).sized(w, h).noLootTable().clientTrackingRange(chunks).updateInterval(every).build(key));
 	}
 
 	private static Item plainItem(String name, Item.Properties props) {
@@ -440,6 +491,7 @@ public final class JollyRegistry {
 			MobCategory.CREATURE, DUCK, 8, 2, 4);
 		Elf.init();
 		christmasMobs();
+		winter();
 		ResourceKey<EntityType<?>> nukeKey = ResourceKey.create(Registries.ENTITY_TYPE, JollyMod.id("nuke"));
 		NUKE = Registry.register(BuiltInRegistries.ENTITY_TYPE, nukeKey, EntityType.Builder.<dev.jolly.entity.Nuke>of(dev.jolly.entity.Nuke::new, MobCategory.MISC)
 			.sized(4F, 20F).noSave().fireImmune().clientTrackingRange(32).updateInterval(1).build(nukeKey));

@@ -156,6 +156,11 @@ public final class PopUp {
 
 	/** Puts one up where find said; it stays until release. */
 	static void build(ServerLevel level, BlockPos corner) {
+		build(level, corner, (l, c) -> Roadside.popUp(l, c, FROM, TO));
+	}
+
+	/** The same with something else than a garage on it. */
+	static void build(ServerLevel level, BlockPos corner, java.util.function.BiConsumer<ServerLevel, BlockPos> what) {
 		List<BlockState> palette = new ArrayList<>();
 		List<Integer> land = new ArrayList<>();
 		for (BlockPos pos : blocks(corner, FROM.getY())) {
@@ -173,7 +178,7 @@ public final class PopUp {
 		used.add(corner);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area(corner), e -> !(e instanceof Player))) e.teleportTo(corner.getX() + 7.5, corner.getY(), corner.getZ() + 23.5); // not into a wall
 		for (BlockPos pos : blocks(corner, -1)) if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIET);
-		Roadside.popUp(level, corner, FROM, TO);
+		what.accept(level, corner);
 	}
 
 	/** He doesn't need it any more. */

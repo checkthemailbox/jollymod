@@ -47,8 +47,12 @@ public final class City {
 
 	public static final ResourceKey<Level> CALORA = ResourceKey.create(Registries.DIMENSION, JollyMod.id("calora"));
 	/** The heat each star needs. */
-	private static final double[] STARS = {1, 5, 12, 24, 45, 75};
-	private static final int PEOPLE = 14, FADE = 20 * 14;
+	private static final double[] STARS = {1, 6, 15, 32, 60, 88};
+	private static final int PEOPLE = 14, FADE = 20 * 10;
+	/** Stolen cars: the police only come when it is this many, with no more than so many ticks between them. */
+	private static final int THEFTS = 3, THEFT_GAP = 20 * 60 * 4;
+	/** How fast officers run, as a part of their speed: faster than a walk, slower than a sprint. */
+	private static final double RUN = 0.6;
 	private static final String KNOWN = "jollymod.calora";
 
 	private static final class Record {
@@ -58,6 +62,8 @@ public final class City {
 		/** Whether they hold a gun up, and for how many ticks an officer has looked into it. */
 		boolean aims;
 		int threat;
+		int stolen;
+		long lastTheft;
 	}
 
 	private static final Map<UUID, Record> records = new HashMap<>();
@@ -90,7 +96,7 @@ public final class City {
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
 			if (entity instanceof Motorist m && in(m.level()) && source.getEntity() instanceof ServerPlayer p && taken > 0) {
-				crime(p, m, m.isPolice() ? 1.2 : 0.5);
+				crime(p, m, m.isPolice() ? 1 : 0.35);
 				panic(p, 14);
 			}
 		});
@@ -101,7 +107,7 @@ public final class City {
 			if (m.isClerk()) Stores.clerkFell((ServerLevel) m.level(), m);
 			if (m.desk != null) Offices.fell(m);
 			if (source.getEntity() instanceof ServerPlayer p) {
-				crime(p, m, m.isPolice() ? 6 : 2);
+				crime(p, m, m.isPolice() ? 4 : 1.5);
 				panic(p, 24);
 			}
 		});
@@ -124,14 +130,24 @@ public final class City {
 	/** The police know of it. */
 	static void wanted(ServerPlayer player, double heat) {
 		Record r = records.computeIfAbsent(player.getUUID(), id -> new Record());
-		r.heat = Math.min(90, r.heat + heat);
+		r.heat = Math.min(100, r.heat + heat);
 		r.unseen = 0;
+	}
+
+	/** Took somebody's car. One or two are let go. */
+	public static void stole(ServerPlayer player, Motorist victim) {
+		if (!in(player.level())) return;
+		Record r = records.computeIfAbsent(player.getUUID(), id -> new Record());
+		long now = player.level().getGameTime();
+		r.stolen = now - r.lastTheft > THEFT_GAP ? 1 : r.stolen + 1;
+		r.lastTheft = now;
+		if (r.stolen >= THEFTS) crime(player, victim, 1);
 	}
 
 	/** Shots scare everybody near, and some call the police. */
 	static void shotHeard(ServerPlayer player) {
 		if (!in(player.level())) return;
-		crime(player, null, 0.12);
+		crime(player, null, 0.06);
 		panic(player, 28);
 	}
 
@@ -188,10 +204,12 @@ public final class City {
 			if (server.getTickCount() % 4 == 0) threaten(p, r, 4);
 			if (server.getTickCount() % 20 == 15) Stores.tick(level, p);
 			if (server.getTickCount() % 20 == 10) Offices.tick(level, p);
+			if (server.getTickCount() % 20 == 15) Roadside.calora(level, p);
+			CityLife.tick(level, p);
 			if (server.getTickCount() % 10 == 0) send(level, p, stars, r.unseen < 40);
 			if (p.isSpectator()) continue;
 			if (server.getTickCount() % 20 == 5) people(level, p);
-			if (server.getTickCount() % 40 == 25 && stars > 0) police(level, p, stars);
+			if (server.getTickCount() % 100 == 25 && stars > 0) police(level, p, stars);
 		}
 	}
 
@@ -203,6 +221,8 @@ public final class City {
 			BlockPos at = land.nearest(zone, p.blockPosition());
 			if (at != null) spots.add(new Net.Spot(zone.ordinal(), at.getX(), at.getZ()));
 		}
+		BlockPos goal = CityLife.goal(p);
+		if (goal != null) spots.add(new Net.Spot(Net.GOAL, goal.getX(), goal.getZ()));
 		ServerPlayNetworking.send(p, new Net.CityS2C(stars, seen, spots));
 	}
 
@@ -211,6 +231,7 @@ public final class City {
 		ServerLevel level = p.level();
 		setStars(p, 0);
 		p.stopRiding();
+		CityLife.caught(p);
 		int paid = p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), false, bill, p.inventoryMenu.getCraftSlots());
 		p.setHealth(p.getMaxHealth());
 		p.getFoodData().eat(20, 1);
@@ -259,7 +280,7 @@ public final class City {
 
 	/** Sends more of them until there are enough for the stars. */
 	private static void police(ServerLevel level, ServerPlayer p, int stars) {
-		int most = new int[] {0, 2, 4, 6, 8, 11, 14}[stars];
+		int most = new int[] {0, 2, 3, 4, 6, 8, 10}[stars];
 		List<Motorist> here = level.getEntitiesOfClass(Motorist.class, p.getBoundingBox().inflate(90), m -> m.isPolice() && m.isAlive());
 		for (Motorist m : here) if (m.prey == null) after(m, p);
 		if (here.size() >= most) return;
@@ -269,7 +290,7 @@ public final class City {
 		if (land == null) return;
 		for (int i = 0; i < 6; i++) { // a car with two of them, driving up
 			boolean alongZ = random.nextBoolean();
-			double ahead = (random.nextBoolean() ? 1 : -1) * Mth.nextDouble(random, 45, 80), s = (alongZ ? p.getZ() : p.getX()) + ahead;
+			double ahead = (random.nextBoolean() ? 1 : -1) * Mth.nextDouble(random, 60, 95), s = (alongZ ? p.getZ() : p.getX()) + ahead;
 			int k = land.roads.nearest(alongZ, p.getX(), p.getZ());
 			Motorist driver = Traffic.put(level, land.roads, alongZ, k, s, ahead > 0 ? -1 : 1, look, look == Motorist.SWAT ? Car.Kind.CYBERTRUCK : null);
 			if (driver == null) continue;
@@ -315,7 +336,7 @@ public final class City {
 		m.getLookControl().setLookAt(p, 60, 60);
 		if (!m.isPassenger()) {
 			if (far > (stars == 1 ? 1.8 : 14) || !sees) {
-				if (m.tickCount % 10 == 0) m.getNavigation().moveTo(p, stars == 1 ? 1.25 : 1.15);
+				if (m.tickCount % 10 == 0) m.getNavigation().moveTo(p, RUN);
 			} else {
 				m.getNavigation().stop();
 				m.setYRot(m.getYHeadRot());

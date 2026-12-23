@@ -70,9 +70,25 @@ abstract class CameraMixin {
 		setPosition(position.x + net.minecraft.util.Mth.sin(turn) * behind, position.y + high, position.z - net.minecraft.util.Mth.cos(turn) * behind);
 	}
 
+	/** Of whoever sleeps while somebody comes to the Christmas tree. */
+	@Inject(method = "alignWithEntity", at = @At("TAIL"))
+	private void jolly$visit(float partialTicks, CallbackInfo ci) {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		if ((Object) this != mc.gameRenderer.mainCamera() || entity != mc.player) return;
+		var view = dev.jolly.client.Visit.view(partialTicks);
+		if (view == null) return;
+		setPosition(view.eye().x, view.eye().y, view.eye().z);
+		setRotation(view.yaw(), view.pitch());
+		var turn = new org.joml.Quaternionf().rotationAxis(view.roll() * net.minecraft.util.Mth.DEG_TO_RAD, forwards.x(), forwards.y(), forwards.z());
+		rotation.premul(turn);
+		turn.transform(up);
+		turn.transform(left);
+		matrixPropertiesDirty |= 3;
+	}
+
 	@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
 	private float jolly$aim(float fov, float partialTicks) {
-		return fov * dev.jolly.client.CityClient.zoom(partialTicks) * dev.jolly.client.CityCamera.wide();
+		return dev.jolly.client.Visit.fov(fov * dev.jolly.client.CityClient.zoom(partialTicks) * dev.jolly.client.CityCamera.wide());
 	}
 
 	@Inject(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
@@ -82,6 +98,11 @@ abstract class CameraMixin {
 		var eyes = entity == net.minecraft.client.Minecraft.getInstance().player ? dev.jolly.client.Scenes.eyes(position, partialTicks) : null;
 		if (eyes != null) setPosition(eyes.x, eyes.y, eyes.z);
 		if (entity == net.minecraft.client.Minecraft.getInstance().player) dev.jolly.client.CityClient.recoil(partialTicks);
+		var kick = entity == net.minecraft.client.Minecraft.getInstance().player ? dev.jolly.client.CannonKick.at((net.minecraft.world.entity.player.Player) entity, "view", partialTicks) : null;
+		if (kick != null) {
+			var turn = kick.turn().getEulerAnglesXYZ(new org.joml.Vector3f());
+			setRotation(yRot - turn.y * net.minecraft.util.Mth.RAD_TO_DEG, xRot - turn.x * net.minecraft.util.Mth.RAD_TO_DEG);
+		}
 		if (jolly$city()) {
 			var at = dev.jolly.client.CityCamera.pivot(position, entity, partialTicks);
 			setRotation(dev.jolly.client.CityCamera.yaw(), dev.jolly.client.CityCamera.pitch());

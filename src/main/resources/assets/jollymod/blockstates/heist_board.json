@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "jollymod:block/heist_board"
+    },
+    "facing=east": {
+      "model": "jollymod:block/heist_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "jollymod:block/heist_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jollymod:block/heist_board",
+      "y": 270
+    }
+  }
+}

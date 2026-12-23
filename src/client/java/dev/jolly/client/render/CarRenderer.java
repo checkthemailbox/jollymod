@@ -49,6 +49,7 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		Car.Kind kind = Car.Kind.values()[0];
 		float yaw, spin, steer, door, hurt, tumbleX, tumbleY, flip, nose, raised, time;
 		int police;
+		dev.jolly.entity.Tune tune = dev.jolly.entity.Tune.of(0);
 		int hurtDir, gear, lost, only = -1;
 		/** You, when you drive it and look out of your own eyes: then your arms are drawn on the steering wheel. */
 		net.minecraft.client.player.LocalPlayer driver;
@@ -80,6 +81,7 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		state.hurtDir = car.getHurtDir();
 		state.gear = car.gear();
 		state.lost = car.lost();
+		state.tune = car.tune();
 		state.only = car.debrisPart;
 		state.door = dev.jolly.client.Scenes.door(car, partialTicks);
 		state.driver = car.getControllingPassenger() instanceof net.minecraft.client.player.LocalPlayer p && DriverArms.firstPerson(p) ? p : null;
@@ -114,7 +116,8 @@ public class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 			pose.rotate(Axis.YP.rotationDegrees(state.tumbleY));
 			pose.rotate((dev.jolly.client.CarDebris.onSide(state.only) ? Axis.ZP : Axis.XP).rotationDegrees(state.tumbleX));
 		}
-		submit(CarMesh.of(state.kind, state.distanceToCameraSq > NEAR), pose, collector, new Wheels(state.spin, state.steer, state.gear, state.lost, state.only, state.door, 0), state.lightCoords, true);
+		submit(CarMesh.of(state.kind, state.distanceToCameraSq > NEAR, state.tune.paint()), pose, collector, new Wheels(state.spin, state.steer, state.gear, state.lost, state.only, state.door, 0), state.lightCoords, true);
+		if (state.tune.neon() > 0 && state.only < 0) Neon.submit(CarMesh.of(state.kind, true), dev.jolly.entity.Tune.COLOURS[state.tune.neon() - 1], pose, collector);
 		if (state.police > 0) PoliceLights.submit(CarMesh.of(state.kind, true), state.police > 1, state.time, pose, collector, state.lightCoords);
 		if (state.driver != null) DriverArms.submit(state.driver, state.kind, state.steer, pose, collector, state.lightCoords);
 		pose.popPose();

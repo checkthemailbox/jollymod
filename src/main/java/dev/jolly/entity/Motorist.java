@@ -357,7 +357,7 @@ public class Motorist extends PathfinderMob {
 	public void thrownOut(Player thief) {
 		stopRiding();
 		angry();
-		if (thief instanceof ServerPlayer player) Traffic.offence(player, blockPosition());
+		if (thief instanceof ServerPlayer player) City.stole(player, this);
 	}
 
 	public void angry() {

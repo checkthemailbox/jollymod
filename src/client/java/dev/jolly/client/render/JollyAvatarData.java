@@ -17,6 +17,8 @@ public final class JollyAvatarData {
 	public org.joml.Vector3f leftHand, rightHand;
 	/** How they hold their gun, or null. */
 	public GunPose gun;
+	/** The kick of the snowball cannon in their hands, or null. */
+	public dev.jolly.feature.Clip.Key kick;
 	public ItemStack elytra = ItemStack.EMPTY;
 	/** How far they are with taking out their phone, in seconds of the animation phone_body; below 0 without one. */
 	public float phone = -1;

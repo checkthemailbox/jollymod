@@ -24,12 +24,12 @@ import java.util.UUID;
  * copy that loads later (its chunk was not loaded when it was fetched) sees it is out of date and goes.
  */
 public class CarRecords extends SavedData {
-	public record Rec(UUID owner, String kind, float fuel, float wear, int lost, GlobalPos at, UUID entity, int copy) {
+	public record Rec(UUID owner, String kind, float fuel, float wear, int lost, GlobalPos at, UUID entity, int copy, int tune) {
 		static final Codec<Rec> CODEC = RecordCodecBuilder.create(i -> i.group(
 			UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(Rec::owner), Codec.STRING.fieldOf("kind").forGetter(Rec::kind),
 			Codec.FLOAT.fieldOf("fuel").forGetter(Rec::fuel), Codec.FLOAT.fieldOf("wear").forGetter(Rec::wear),
 			Codec.INT.fieldOf("lost").forGetter(Rec::lost), GlobalPos.CODEC.fieldOf("at").forGetter(Rec::at),
-			UUIDUtil.STRING_CODEC.fieldOf("entity").forGetter(Rec::entity), Codec.INT.fieldOf("copy").forGetter(Rec::copy)).apply(i, Rec::new));
+			UUIDUtil.STRING_CODEC.fieldOf("entity").forGetter(Rec::entity), Codec.INT.fieldOf("copy").forGetter(Rec::copy), Codec.INT.optionalFieldOf("tune", 0).forGetter(Rec::tune)).apply(i, Rec::new));
 
 		public Car.Kind carKind() {
 			return Car.Kind.byName(kind);
@@ -57,7 +57,7 @@ public class CarRecords extends SavedData {
 		int copy = old == null ? car.copy() : old.copy();
 		if (old != null && old.copy() != car.copy()) return; // an old copy: not this one's to tell
 		cars.put(car.carId(), new Rec(car.owner(), car.kind().id, car.fuel(), car.wear(), car.lost(),
-			GlobalPos.of(car.level().dimension(), car.blockPosition()), car.getUUID(), copy));
+			GlobalPos.of(car.level().dimension(), car.blockPosition()), car.getUUID(), copy, car.tune().bits()));
 		setDirty();
 	}
 
@@ -103,7 +103,7 @@ public class CarRecords extends SavedData {
 			car.discard();
 		}
 		int copy = rec.copy() + 1;
-		cars.put(carId, new Rec(rec.owner(), rec.kind(), rec.fuel(), rec.wear(), rec.lost(), rec.at(), rec.entity(), copy));
+		cars.put(carId, new Rec(rec.owner(), rec.kind(), rec.fuel(), rec.wear(), rec.lost(), rec.at(), rec.entity(), copy, rec.tune()));
 		setDirty();
 		return copy;
 	}

@@ -47,6 +47,11 @@ public class JollyMod implements ModInitializer {
 		dev.jolly.feature.Traffic.init();
 		dev.jolly.feature.Guns.init();
 		dev.jolly.feature.City.init();
+		dev.jolly.feature.CityLife.init();
+		dev.jolly.feature.JollyEats.init();
+		dev.jolly.feature.Races.init();
+		dev.jolly.feature.Visits.init();
+		dev.jolly.feature.JollyStranger.init();
 		dev.jolly.feature.Theft.init();
 		dev.jolly.feature.Rides.init();
 		dev.jolly.feature.Alpha.init();

@@ -71,6 +71,9 @@ public class JollyModClient implements ClientModInitializer {
 		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
 		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.SHIELD, dev.jolly.client.render.ThrownShieldRenderer::new);
+		dev.jolly.client.render.ThingRenderer.init();
+		CannonKick.init();
+		dev.jolly.entity.Sled.clientSounds = SledSound::tick;
 		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
 		dev.jolly.client.world.WorldsClient.init();
 		EntityRendererRegistry.register(JollyRegistry.JABBA, dev.jolly.client.render.JabbaRenderer::new);
@@ -115,6 +118,7 @@ public class JollyModClient implements ClientModInitializer {
 		PhoneScreen.register();
 		dev.jolly.client.world.SlopeOutline.init();
 		Scenes.init();
+		Visit.init();
 		WeaponWheel.init();
 		dev.jolly.client.render.CarItemRenderer.register();
 		dev.jolly.client.render.GunItemRenderer.register();
@@ -184,6 +188,14 @@ public class JollyModClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBagS2C.TYPE, (p, c) -> PhoneState.jabbaBag = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
+		ClientPlayNetworking.registerGlobalReceiver(Net.CityLifeS2C.TYPE, (p, c) -> {
+			PhoneState.cityLife = p;
+			if (p.open() && c.client().gui.screen() == null) dev.jolly.client.phone.apps.CityLifeApp.show(c.client());
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Net.RaceS2C.TYPE, (p, c) -> {
+			PhoneState.race = p;
+			if (p.open() && c.client().gui.screen() == null) dev.jolly.client.phone.apps.RaceApp.show(c.client());
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.RoadsideS2C.TYPE, (p, c) -> PhoneState.roadside = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.TpaPromptS2C.TYPE, (p, c) -> {
@@ -302,6 +314,8 @@ public class JollyModClient implements ClientModInitializer {
 			case "Messages" -> new String[]{"messages", "FF30D158"};
 			case "Teleport" -> new String[]{"teleport", "FFBF5AF2"};
 			case "Photos" -> new String[]{"photos", "FFFFFFFF"};
+			case "Jolly Eats" -> new String[]{"eats", "FFE8442E"};
+			case "Jabba Races" -> new String[]{"race", "FF2F7D4F"};
 			case "Santa Tracker", "Santa" -> new String[]{"santa", "FFFF453A"};
 			default -> new String[]{"settings", "FF8E8E93"};
 		};

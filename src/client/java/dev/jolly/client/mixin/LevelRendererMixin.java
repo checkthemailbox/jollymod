@@ -30,6 +30,7 @@ abstract class LevelRendererMixin {
 	private void jolly$newFrame(CallbackInfo ci, @Local(argsOnly = true) net.minecraft.client.renderer.state.level.LevelRenderState state, @Local(argsOnly = true) net.minecraft.client.renderer.SubmitNodeCollector collector) {
 		CarGpu.begin();
 		dev.jolly.client.Scenes.submit(collector, state.cameraRenderState.pos);
+		dev.jolly.client.Visit.submit(collector, state.cameraRenderState.pos);
 		dev.jolly.client.alpha.Glimpse.out(collector, state.cameraRenderState);
 		dev.jolly.client.CityClient.bullets(collector, state.cameraRenderState.pos);
 	}

@@ -51,6 +51,7 @@ public final class CarDebris {
 		Car copy = JollyRegistry.CAR.create(level, EntitySpawnReason.LOAD);
 		if (copy == null) return;
 		copy.setKind(car.kind());
+		copy.setTune(car.tune().bits());
 		copy.debrisPart = part;
 		copy.setId(nextId--);
 		copy.setUUID(UUID.randomUUID());

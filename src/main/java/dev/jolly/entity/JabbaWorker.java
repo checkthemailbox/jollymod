@@ -55,13 +55,15 @@ import java.util.UUID;
  * from the North Pole, and coal, for emeralds.</li>
  * <li>The mechanic (a black cap) lists your cars and how damaged they are. Pick one and it is brought into his garage,
  * wherever it was; he crawls over, works on it for 20 seconds, and then it is like new, waiting there for you to drive it out.</li>
+ * <li>The tuner (sunglasses) tunes the car in his shop for emeralds: engine, tyres, paint and a neon light under it (Tune).</li>
+ * <li>The racers and their bookie (see feature.Races) open the app to bet with.</li>
  * </ul>
  */
 public class JabbaWorker extends Jabba implements Merchant {
-	public enum Role { ATTENDANT, MECHANIC }
+	public enum Role { ATTENDANT, MECHANIC, TUNER, RACER }
 
 	private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(JabbaWorker.class, EntityDataSerializers.INT);
-	public static final int FILL_TICKS = 60, REPAIR_TICKS = 400;
+	public static final int FILL_TICKS = 60, REPAIR_TICKS = 400, TUNE_TICKS = 130;
 	/** How far from the attendant a car can be for him to fill it up. */
 	private static final double FILL_RANGE = 40;
 
@@ -71,6 +73,8 @@ public class JabbaWorker extends Jabba implements Merchant {
 	/** The job in hand: the car (its entity), who asked, how long he has worked on it. */
 	private @Nullable UUID taskCar, taskFor;
 	private int taskTicks;
+	/** What the tuner is making of the car (Tune.bits). */
+	private int taskTune;
 	private @Nullable Player trading;
 	private @Nullable MerchantOffers offers;
 
@@ -90,13 +94,18 @@ public class JabbaWorker extends Jabba implements Merchant {
 		w.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, facing, 0);
 		w.setYHeadRot(facing);
 		w.setYBodyRot(facing);
-		w.setCustomName(Component.literal(role == Role.ATTENDANT ? "Jabba · Jolly Gas" : "Jabba the Mechanic"));
+		w.setCustomName(Component.literal(switch (role) {
+			case ATTENDANT -> "Jabba · Jolly Gas";
+			case MECHANIC -> "Jabba the Mechanic";
+			case TUNER -> "Jabba the Tuner";
+			case RACER -> "Jabba the Racer";
+		}));
 		level.addFreshEntity(w);
 		return w;
 	}
 
 	public Role role() {
-		return Role.values()[Mth.clamp(entityData.get(ROLE), 0, 1)];
+		return Role.values()[Mth.clamp(entityData.get(ROLE), 0, Role.values().length - 1)];
 	}
 
 	public void setRole(Role role) {
@@ -156,9 +165,13 @@ public class JabbaWorker extends Jabba implements Merchant {
 	// ---------------------------------------------------------------- his screen
 
 	private void open(ServerPlayer player) {
+		if (role() == Role.RACER) {
+			dev.jolly.feature.Races.show(player, true);
+			return;
+		}
 		String busy = "";
 		Car car = taskCar == null ? null : car();
-		if (car != null) busy = (role() == Role.MECHANIC ? "Working on a " : "Filling up a ") + carName(car.kind())
+		if (car != null) busy = (role() == Role.ATTENDANT ? "Filling up a " : "Working on a ") + carName(car.kind())
 			+ (role() == Role.MECHANIC ? ", " + Math.max(1, (REPAIR_TICKS - taskTicks) / 20) + " s left" : "");
 		List<Net.CarEntry> cars = new ArrayList<>();
 		if (role() == Role.MECHANIC) {
@@ -166,9 +179,13 @@ public class JabbaWorker extends Jabba implements Merchant {
 				var rec = e.getValue();
 				String where = rec.at().dimension() != player.level().dimension() ? "in another dimension"
 					: (int) Math.sqrt(rec.at().pos().distSqr(blockPosition())) + " blocks away";
-				cars.add(new Net.CarEntry(e.getKey().toString(), rec.kind(), rec.wear(), rec.lost(), rec.fuel(), where));
+				cars.add(new Net.CarEntry(e.getKey().toString(), rec.kind(), rec.wear(), rec.lost(), rec.fuel(), where, rec.tune()));
 				if (cars.size() >= Net.MAX_CAR_ENTRIES) break;
 			}
+		}
+		if (role() == Role.TUNER) {
+			Car here = parked(player);
+			if (here != null) cars.add(new Net.CarEntry(here.getUUID().toString(), here.kind().id, here.wear(), here.lost(), here.fuel(), "", here.tune().bits()));
 		}
 		ServerPlayNetworking.send(player, new Net.WorkerS2C(getId(), role().ordinal(), busy, cars));
 		playSound(getAmbientSound(), 0.8F, getVoicePitch());
@@ -181,6 +198,7 @@ public class JabbaWorker extends Jabba implements Merchant {
 			setTradingPlayer(player);
 			openTradingScreen(player, getDisplayName(), 1);
 		} else if (action == Net.FILL_UP && role() == Role.ATTENDANT) fillUp(player);
+		else if ((action & 15) == Net.TUNE && role() == Role.TUNER) tune(player, carId, Tune.of(action >> 4));
 		else if (action == Net.REPAIR && role() == Role.MECHANIC) {
 			try {
 				repair(player, UUID.fromString(carId));
@@ -258,6 +276,30 @@ public class JabbaWorker extends Jabba implements Merchant {
 		say(player, "Got it, your " + carName(rec.carKind()) + " is in my garage now. Give me about 20 seconds!");
 	}
 
+	/** The car in the tuner's bay, if it is this player's or nobody's. */
+	private @Nullable Car parked(ServerPlayer player) {
+		Car best = null;
+		for (Car car : level().getEntitiesOfClass(Car.class, new AABB(bay).inflate(5, 2, 7), c -> !c.isRemoved() && !c.locked()))
+			if ((car.owner() == null || player.getUUID().equals(car.owner())) && (best == null || car.distanceToSqr(Vec3.atCenterOf(bay)) < best.distanceToSqr(Vec3.atCenterOf(bay)))) best = car;
+		return best;
+	}
+
+	private void tune(ServerPlayer player, String carId, Tune to) {
+		Car car = parked(player);
+		if (busy() || car == null || !car.getUUID().toString().equals(carId)) {
+			say(player, busy() ? "One car at a time!" : "Park your car in here first.");
+			return;
+		}
+		int cost = car.tune().cost(to);
+		if (cost < 0 || to.equals(car.tune()) || !dev.jolly.feature.CityLife.pay(player, cost)) return;
+		car.setLocked(true);
+		taskCar = car.getUUID();
+		taskFor = player.getUUID();
+		taskTicks = 0;
+		taskTune = to.bits();
+		say(player, "Ooh, this will look good. Give me a moment!");
+	}
+
 	/** Brings a car from wherever it is to a place, or null if there is no such car. */
 	public static @Nullable Car deliver(ServerLevel level, UUID carId, Vec3 at, float yaw) {
 		CarRecords records = CarRecords.get(level.getServer());
@@ -267,6 +309,7 @@ public class JabbaWorker extends Jabba implements Merchant {
 		int copy = records.fetch(level.getServer(), carId);
 		car.setKind(rec.carKind());
 		car.restore(rec.fuel(), rec.wear(), rec.lost(), carId, rec.owner());
+		car.setTune(rec.tune());
 		car.setIdentity(carId, copy);
 		car.setGear(Car.NEUTRAL);
 		car.snapTo(at.x, at.y, at.z, yaw, 0);
@@ -322,7 +365,12 @@ public class JabbaWorker extends Jabba implements Merchant {
 		Car car = car();
 		Player who = taskFor == null ? null : level().getPlayerByUUID(taskFor);
 		if (car != null && ok) {
-			if (role() == Role.MECHANIC) {
+			if (role() == Role.TUNER) {
+				car.setTune(taskTune);
+				car.setLocked(false);
+				playSound(JollyRegistry.fx("order_ding"), 1, 1);
+				if (who != null) say(who, "There she is! Go show her off.");
+			} else if (role() == Role.MECHANIC) {
 				car.setWear(0);
 				car.setLost(0);
 				car.setLocked(false);
@@ -427,6 +475,15 @@ public class JabbaWorker extends Jabba implements Merchant {
 					level.sendParticles(ParticleTypes.CRIT, car.getX(), car.getY() + 0.8, car.getZ(), 8, 0.8, 0.3, 0.8, 0.2);
 				}
 				if (taskTicks >= REPAIR_TICKS) done(true);
+			} else if (role() == Role.TUNER) {
+				setInSittingPose(true);
+				Tune to = Tune.of(taskTune);
+				boolean sprays = taskTicks > 50 && to.paint() != car.tune().paint();
+				if (taskTicks == 1 || taskTicks == 45 && !sprays) level.playSound(null, car.getX(), car.getY(), car.getZ(), JollyRegistry.fx("wrench"), SoundSource.NEUTRAL, 1, 1);
+				if (sprays && taskTicks % 40 == 11) level.playSound(null, car.getX(), car.getY(), car.getZ(), JollyRegistry.fx("spray"), SoundSource.NEUTRAL, 1, 1);
+				if (sprays && to.paint() > 0) level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Tune.COLOURS[to.paint() - 1], 1.6F), car.getX(), car.getY() + 0.8, car.getZ(), 10, 1, 0.4, 1.3, 0);
+				else if (taskTicks % 12 == 0) level.sendParticles(ParticleTypes.CRIT, car.getX(), car.getY() + 0.6, car.getZ(), 6, 0.8, 0.3, 0.8, 0.2);
+				if (taskTicks >= TUNE_TICKS) done(true);
 			} else {
 				if (taskTicks % 20 == 0) level.playSound(null, car.getX(), car.getY(), car.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.NEUTRAL, 0.5F, 0.7F);
 				if (taskTicks >= FILL_TICKS) done(true);
@@ -516,17 +573,19 @@ public class JabbaWorker extends Jabba implements Merchant {
 		if (taskCar != null) out.store("task_car", UUIDUtil.CODEC, taskCar);
 		if (taskFor != null) out.store("task_for", UUIDUtil.CODEC, taskFor);
 		out.putInt("task_ticks", taskTicks);
+		out.putInt("task_tune", taskTune);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
 		super.readAdditionalSaveData(in);
-		setRole(Role.values()[Mth.clamp(in.getIntOr("role", 0), 0, 1)]);
+		setRole(Role.values()[Mth.clamp(in.getIntOr("role", 0), 0, Role.values().length - 1)]);
 		post = in.read("post", BlockPos.CODEC).orElse(blockPosition());
 		bay = in.read("bay", BlockPos.CODEC).orElse(BlockPos.ZERO);
 		bayYaw = in.getFloatOr("bay_yaw", 0F);
 		taskCar = in.read("task_car", UUIDUtil.CODEC).orElse(null);
 		taskFor = in.read("task_for", UUIDUtil.CODEC).orElse(null);
 		taskTicks = in.getIntOr("task_ticks", 0);
+		taskTune = in.getIntOr("task_tune", 0);
 	}
 }

@@ -37,7 +37,7 @@ public final class Traffic {
 
 	/** Cars farther than this from every player disappear. */
 	public static final int FAR = 150;
-	private static final double CRUISE = 0.5, HURRY = 1.3;
+	private static final double CRUISE = 0.5, HURRY = 1.3, POLICE = 0.78;
 	private static final int CHASE = 60 * 20;
 
 	public static void init() {
@@ -75,7 +75,7 @@ public final class Traffic {
 				double s = (alongZ ? player.getZ() : player.getX()) + ahead;
 				int k = roads.nearest(alongZ, alongZ ? player.getX() : s, alongZ ? s : player.getZ());
 				if (Math.abs(roads.centre(alongZ, k, s) - (alongZ ? player.getX() : player.getZ())) > 110) continue;
-				int role = City.in(level) && random.nextFloat() < 0.05F ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : Motorist.anyone(random);
+				int role = City.in(level) && random.nextFloat() < 0.02F ? Motorist.COP : random.nextFloat() < 0.08F ? Motorist.RAGER : Motorist.anyone(random);
 				// they come towards the player
 				if (put(level, roads, alongZ, k, s, ahead > 0 ? -1 : 1, role, null) != null) break;
 			}
@@ -140,7 +140,7 @@ public final class Traffic {
 			double gap = there.subtract(car.position()).horizontalDistance();
 			Vec3 moves = m.prey.getRootVehicle() instanceof Car c ? c.moved() : Vec3.ZERO;
 			target = there.add(moves.scale(Math.min(20, gap / Math.max(0.4, speed)))); // where they will be
-			wish = m.isPolice() && gap < 12 ? Mth.clamp((gap - 6) * 0.08, 0, HURRY) : HURRY;
+			wish = !m.isPolice() ? HURRY : gap < 12 ? Mth.clamp((gap - 6) * 0.08, 0, POLICE) : POLICE;
 		} else {
 			double s = m.alongZ ? z : x;
 			int before = roads.before(m.alongZ, s), next = m.way > 0 ? before + 1 : before;
@@ -215,10 +215,10 @@ public final class Traffic {
 	// ---------- police and ragers ----------
 
 	/** A player did something wrong on the road: in Calora the police hear of it. */
-	public static void offence(ServerPlayer player, BlockPos where) {
+	public static void offence(ServerPlayer player, BlockPos where, double heat) {
 		ServerLevel level = player.level();
 		if (City.in(level))
-			City.crime(player, level.getNearestEntity(Motorist.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), null, where.getX(), where.getY(), where.getZ(), new AABB(where).inflate(6)), 1.2);
+			City.crime(player, level.getNearestEntity(Motorist.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), null, where.getX(), where.getY(), where.getZ(), new AABB(where).inflate(6)), heat);
 	}
 
 	/** Two cars crashed (from Car). */
@@ -226,14 +226,14 @@ public final class Traffic {
 		if (impact < 0.3) return;
 		if (b.getFirstPassenger() instanceof Motorist victim) {
 			victim.angry();
-			if (a.getFirstPassenger() instanceof ServerPlayer player) offence(player, b.blockPosition());
+			if (a.getFirstPassenger() instanceof ServerPlayer player) offence(player, b.blockPosition(), 0.3);
 		}
 		if (a.getFirstPassenger() instanceof Motorist rager && rager.look() == Motorist.RAGER && rager.prey != null) rager.hits++;
 	}
 
 	/** A car hit somebody on foot (from Car). */
 	public static void ranOver(ServerLevel level, @Nullable LivingEntity driver, LivingEntity target) {
-		if (driver instanceof ServerPlayer player && (target instanceof Motorist || target instanceof net.minecraft.world.entity.npc.villager.AbstractVillager)) offence(player, target.blockPosition());
+		if (driver instanceof ServerPlayer player && (target instanceof Motorist || target instanceof net.minecraft.world.entity.npc.villager.AbstractVillager)) offence(player, target.blockPosition(), 0.6);
 	}
 
 	/** Whom a cop or a rager goes after. */
@@ -266,7 +266,7 @@ public final class Traffic {
 		if (m.calm > 0 || car.tickCount % 20 != 0) return;
 		if (cop) {
 			for (Motorist other : level.getEntitiesOfClass(Motorist.class, car.getBoundingBox().inflate(70), o -> o.look() == Motorist.RAGER && o.prey != null)) m.prey = other;
-			for (ServerPlayer player : level.players()) if (player.distanceToSqr(car) < 90 * 90 && City.stars(player) > 0) m.prey = player;
+			for (ServerPlayer player : level.players()) if (player.distanceToSqr(car) < 50 * 50 && City.stars(player) > 0) m.prey = player;
 			if (m.prey != null) car.setPolice(2);
 		} else if (level.getRandom().nextInt(4) == 0) {
 			for (ServerPlayer player : level.players())

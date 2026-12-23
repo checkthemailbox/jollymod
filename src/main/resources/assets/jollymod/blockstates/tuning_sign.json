@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "jollymod:block/tuning_sign"
+    },
+    "facing=east": {
+      "model": "jollymod:block/tuning_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "jollymod:block/tuning_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jollymod:block/tuning_sign",
+      "y": 270
+    }
+  }
+}

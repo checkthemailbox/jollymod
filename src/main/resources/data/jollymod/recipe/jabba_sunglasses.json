@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "B B",
+    "GIG"
+  ],
+  "key": {
+    "B": "minecraft:black_dye",
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "jollymod:jabba_sunglasses",
+    "count": 1
+  }
+}

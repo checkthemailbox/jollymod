@@ -66,6 +66,10 @@ public final class Clip {
 		return marks.get(moment);
 	}
 
+	public boolean has(String track) {
+		return tracks.containsKey(track);
+	}
+
 	/** A track at a time in seconds; before the start and after the end it stands still. */
 	public Key at(String track, float t) {
 		float[] k = tracks.get(track);

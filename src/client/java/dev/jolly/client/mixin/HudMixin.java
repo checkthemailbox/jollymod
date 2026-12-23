@@ -18,6 +18,14 @@ abstract class HudMixin {
 		return Alpha.in(Minecraft.getInstance().level);
 	}
 
+	/** Nothing but the picture while somebody comes to the Christmas tree. */
+	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+	private void jolly$visit(CallbackInfo ci, @Local(argsOnly = true) net.minecraft.client.gui.GuiGraphicsExtractor g) {
+		if (!dev.jolly.client.Visit.on()) return;
+		dev.jolly.client.Visit.draw(g);
+		ci.cancel();
+	}
+
 	@Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
 	private void jolly$noHunger(CallbackInfo ci) {
 		if (jolly$alpha()) ci.cancel();

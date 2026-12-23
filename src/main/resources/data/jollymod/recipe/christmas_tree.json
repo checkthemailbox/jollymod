@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "RSR",
+    " L "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:red_dye",
+    "S": "minecraft:spruce_sapling",
+    "L": "minecraft:spruce_log"
+  },
+  "result": {
+    "id": "jollymod:christmas_tree",
+    "count": 1
+  }
+}

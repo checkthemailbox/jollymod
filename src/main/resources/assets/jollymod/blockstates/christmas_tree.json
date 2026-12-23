@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "jollymod:block/christmas_tree"
+    },
+    "facing=east": {
+      "model": "jollymod:block/christmas_tree",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "jollymod:block/christmas_tree",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jollymod:block/christmas_tree",
+      "y": 270
+    }
+  }
+}

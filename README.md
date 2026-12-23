@@ -27,6 +27,8 @@ An iPhone-style phone that opens from a keybind. It is not an inventory item. Ot
 - **Browser:** a real Chromium browser (Google by default) drawn inside the game, with a URL bar, back/forward, bookmarks and reload. It never opens an external browser. Powered by the bundled MCEF.
 - **Settings:** works like iOS. Airplane mode, notifications, Do Not Disturb, sounds and haptics, dark mode, brightness, phone size, 6 wallpapers, 6 frame colours, lock screen with Face ID, battery percentage, 24-hour clock, homepage, and device name.
 - **Other apps:** People (the server-verified player list), Teleport, Santa Tracker, Jabbas (where each of your Jabbas is, what he is doing and which way to go), Jabba Cam (see through the goggles of your Jabba), Jabba Bag (what your Jabba wears and carries, and his health), Weather, Clock (with a stopwatch), Maps (coordinates, compass and a nearby-player radar), Camera (a live viewfinder of what you look at; photos contain only the world, with no HUD, hand or phone, and are saved to `.minecraft/jollymod/photos/`), Photos, Calculator and Notes.
+- **Jolly Eats:** order food and pay with ores: coal, copper, iron, gold, redstone, lapis, quartz, amethyst, emeralds, diamonds or ancient debris, as items, raw or as ore blocks. An elf brings it in a bag; right-click the bag to take the food out.
+- **Jabba Races:** call five Jabbas and they put up a race track on flat, untouched land near you. Bet up to 64 of any ore on one of them; the odds show how good each one is, and a win pays in the same ore. When you leave, the track goes and the land is as it was.
 - Notifications appear in the Dynamic Island and as a banner on your HUD while the phone is put away.
 
 ### Elytra slot
@@ -68,8 +70,12 @@ Calora is a dimension with an endless sunny coast: a big city with towers, a neo
 - **Robberies:** aim at a clerk until the till is empty. The alarm brings two stars, also when you stop halfway. Some gun shop clerks shoot back. A till fills up again after ten minutes.
 - **Offices:** the towers and apartment blocks have desks on every floor. People in suits type, talk on the phone and take breaks at the water cooler, and run when there is trouble. Towers from an older version get their desks when you come near; a floor where you built something stays as it is.
 - **People** run and scream when you aim at them, shoot or hurt somebody. Some put their hands up or drop to the ground, drivers leave their cars, and they jump out of the way of a fast car.
-- **Stars:** crimes earn one to six stars. Police come by car and on foot, and from four stars on SWAT comes too. Stay out of sight to lose them. Get caught and you wake at the police station, get knocked out and you wake at the hospital.
+- **Stars:** crimes earn one to six stars. Police come by car and on foot, and from four stars on SWAT comes too. Stay out of sight to lose them. Get caught and you wake at the police station, get knocked out and you wake at the hospital. One stolen car brings nobody; three within a few minutes do.
 - **Radar:** the map in the corner shows streets, police, hospitals (H), police stations (P), gun shops, gas stations and the way home (E).
+- **Calora app:** in the city the phone has an app for work, homes and heists. The way is marked with "!" on the radar.
+  - **Jobs:** drive as a courier (three deliveries) or a taxi driver, and get paid in emeralds.
+  - **Apartments:** buy a flat by the beach. It comes furnished, with a bed and a heist board, and it stays yours.
+  - **Heists:** a hotel, a bank and the police's evidence room each have a vault. Put the drill on it, get it going again when it jams, hold off the police, and carry the bags to the drop-off.
 - **Way home:** while you are there, the phone (`J`) has one more app. Stand on open ground and tap it: it takes you back to where you entered Calora, or to your spawn point if you came by command. The pink portals at gas stations in older worlds still work, but new ones are no longer built.
 - **Stealing a car:** right-click a stopped car with somebody in it. You walk to the driver's door, open it (or break the window, always with a gun in your hand), drag the driver out and get in. The driver ends up on the street. If there is no room at the door, the driver gets out at once.
 - **Look:** sun shadows, reflections on the streets, waves and foam on the water, glow, sun rays and film colors, only in Calora. Turn it off with `caloraShaders` in the config. It turns itself off while an Iris shader pack is in use.
@@ -90,6 +96,9 @@ Hold right click with any sword to block, everywhere: half the damage from the f
 - Clicking fast does not help: raised again within 0.6 seconds, the sword only blocks. After a parry the next one can follow at once.
 - Minecraft's *Hide Lightning Flashes* setting also makes the white flash faint.
 
+### Grappling hook
+`_ iron ingot, tripwire hook` / `_ lead, iron ingot` / `stick _ _` (it unlocks with your first lead or tripwire hook). Right-click throws it up to 42 blocks. In a wall or a ledge it pulls you up to it; in a mob it pulls the mob to you, small and normal ones only: the wither, the ender dragon and other big ones shake it off.
+
 ### Shield bash and throw
 <img src="docs/gifs/bash.gif" width="400" alt="Shield bash">
 <img src="docs/gifs/throw.gif" width="400" alt="Shield throw">
@@ -109,8 +118,11 @@ The shield still blocks everything from the front, and does two things a sword c
 - **Santa:**
   - Each night there is a chance (30% by default) that Santa visits. On Dec 24 and 25 he always comes.
   - His animated sleigh flies over each group of players, plays Jingle Bells, and drops presents.
-  - Right-click a present to open it.
+  - Right-click a present to open it. Some hold the Festive Disc: put it in a jukebox to hear "Last Christmas" on note blocks.
   - If you sleep through his visit, you find presents next to you in the morning.
+- **Christmas tree:** `_ gold _` / `red dye, spruce sapling, red dye` / `_ spruce log _` (it unlocks with your first spruce sapling). Put it within 8 blocks of your bed with some room in front and go to sleep: you watch Santa sneak in and leave three presents. One visit a night; leave the bed and it is over.
+- **Sled:** `string _ _` / 3 planks / 3 iron ingots. Fast on snow and ice, slow on anything else, and best downhill.
+- **Snowball cannon:** `3 iron ingots` / `snow block, dispenser, leather` / `_ _ leather`. Sneak and right-click to fill it with up to 64 snowballs (or click snowballs onto it in the inventory). Right-click presses four of them into one huge snowball that knocks over whatever is near where it lands.
 - Admin commands: `/jolly santa` (call Santa now) and `/jolly decorate <radius>`.
 
 ### TV
@@ -176,6 +188,7 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 - Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. **One Jabba for each player:** while yours lives you can't tame another. Those who had several before keep them, but only one can work at a time.
 - Tame ones, big and little, spit at monsters within 12 blocks for 4 hearts. They never attack players, and the spit does not hurt any player or your other pets.
 - **Inventory:** sneak and right-click your Jabba. He wears armor (it protects him, but you don't see it on him), fights with the weapon you give him (and still spits on the way), and has 27 slots to carry things. If he dies, he drops everything.
+- **Outfits:** craft him a Santa hat, sunglasses or a top hat (the recipes unlock when you first use something on a Jabba) and right-click him with it. Shears take them off again.
 - **Goggles:** craft Jabba Goggles (leather, redstone, leather over glass pane, iron ingot, glass pane; the recipe unlocks when you first use something on a Jabba) and right-click your Jabba with them, or put them in his helmet slot. The phone's Jabba Cam app then shows what he sees, also when he works far away. You have to stand on the ground in the same dimension, and the picture stops when something hurts you.
 - **Health:** hurt ones eat any food you hand them, eat food from their own pack, and slowly heal by themselves without any (1 health every 4 seconds).
 - **Jobs:** give him a pickaxe, axe or shovel and press Mine, Chop or Dig. He crawls at least 800 blocks away from you, every player online and their beds, skips places where people have lived, and breaks real blocks there. There is no limit to how far he goes. He comes back to you, wherever you are then, when his pack is full or ten minutes of work are over, and tells you what he got. Press Home to call him back early. If he takes too long on his way back, he is teleported to you: after 1 minute plus 0.3 seconds for each block he is away, so 5 minutes from 800 blocks. If you are offline or in another dimension, he waits where he started.
@@ -260,6 +273,7 @@ New overworld land gets gas stations and garages beside its roads, facing the ro
 - **The store's aisle:** a shelf of goods on show in glow item frames, the same goods Jabba sells, each on both sides. Look at one to see what it is and its price; **left-click** it to buy it. It takes the emeralds from your inventory, or says no if you don't have enough (the price tag under your crosshair turns red and tells you how many you have). The frames can't be turned, emptied or broken, except in creative by sneaking while you hit them.
 - **Garage:** a stone-brick workshop with a wide door, a marked bay and a workbench. Right-click **Jabba the Mechanic** (black cap) to see all your cars, how damaged each is and how many parts are missing. Click one and it is brought into his bay, wherever it was, even far away or in unloaded land. He crawls over, works on it for 20 seconds (sparks, clanking), and then it is like new. He doesn't hand it to you: walk to the bay, get in and drive it out. Repairs are free. Only one car at a time, and only once the bay is clear.
 - **Calling the mechanic:** stand by your damaged car and press **Call the mechanic** in the phone's **Roadside** app. Jabba drives up in his own car with his music on. Right-click his car to get in: he tows you and your car to his garage, fixes it there, then drives you both back and sets your car down where you can drive it (or take your own car from the garage). If there is no garage nearby he puts one up on free natural ground close to you, and once you are back it disappears again and the land is put back as it was. Nobody can break blocks of such a garage. On a road he follows the road.
+- **Tuning shop:** Jabba the Tuner makes the car in his bay faster (engine), better in bends (tyres), paints it in 16 colours and puts neon under it, for emeralds. You see it on the car before you pay. Shops stand beside roads and next to Calora's gas stations; the Roadside app finds them, and `/jolly spawn tuning_shop` builds one.
 - The working Jabbas stay at their posts, can't be tamed or hurt (except in creative), and never lay eggs. The pump, the Jolly Gas sign and the garage sign are blocks too (in the creative tab).
 
 **Spawning one (ops only):** `/jolly spawn gas_station` or `/jolly spawn garage` (also `/jolly spawn mechanic`) builds one right where you are, opening toward you, just north of where you stand. It comes with its Jabba, and the phone's Roadside app finds it.

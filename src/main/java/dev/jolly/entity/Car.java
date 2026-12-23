@@ -80,6 +80,7 @@ public class Car extends VehicleEntity {
 	private static final EntityDataAccessor<Float> NOSE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.FLOAT);
 	/** A police car, with its lights off (1) or on (2). */
 	private static final EntityDataAccessor<Integer> POLICE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> TUNE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> TOWED_BY = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
 	/** Blocks per tick to km/h. */
 	public static final double KMH = 20 * 3.6;
@@ -467,6 +468,7 @@ public class Car extends VehicleEntity {
 		builder.define(FLIP, 0F);
 		builder.define(NOSE, 0F);
 		builder.define(POLICE, 0);
+		builder.define(TUNE, 0);
 		builder.define(TOWED_BY, -1);
 	}
 
@@ -491,6 +493,7 @@ public class Car extends VehicleEntity {
 		output.putFloat("Fuel", (float) fuel);
 		output.putFloat("Wear", wear());
 		output.putInt("Lost", lost());
+		output.putInt("Tune", tune().bits());
 		output.putBoolean("Locked", locked() && !hauled);
 		output.store("CarId", UUIDUtil.CODEC, carId);
 		if (owner != null) output.store("Owner", UUIDUtil.CODEC, owner);
@@ -504,6 +507,7 @@ public class Car extends VehicleEntity {
 		setFuel(input.getFloatOr("Fuel", 1F));
 		setWear(input.getFloatOr("Wear", 0F));
 		setLost(input.getIntOr("Lost", 0));
+		setTune(input.getIntOr("Tune", 0));
 		setLocked(input.getBooleanOr("Locked", false));
 		input.read("CarId", UUIDUtil.CODEC).ifPresent(id -> carId = id);
 		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
@@ -527,6 +531,17 @@ public class Car extends VehicleEntity {
 	public @Nullable ItemEntity spawnAtLocation(ServerLevel level, ItemStack stack) {
 		if (stack.is(kind().item)) dev.jolly.item.CarItem.store(stack, this);
 		return super.spawnAtLocation(level, stack);
+	}
+
+	/** Client only: what a tuning is tried on with before it is paid for (see TuningScreen), or -1. */
+	public int tryOn = -1;
+
+	public Tune tune() {
+		return Tune.of(tryOn >= 0 ? tryOn : entityData.get(TUNE));
+	}
+
+	public void setTune(int bits) {
+		entityData.set(TUNE, bits);
 	}
 
 	/** From a car item's saved state. */
@@ -851,7 +866,8 @@ public class Car extends VehicleEntity {
 		boolean water = isInWater();
 		int gear = gear();
 		double health = 1 - 0.4 * Mth.clamp((wear() - 0.3) / 0.7, 0, 1); // a worn engine is weaker
-		double top = k.gearTop(gear) * health, accel = k.accel * health;
+		Tune tune = tune();
+		double top = k.gearTop(gear) * health * tune.top(), accel = k.accel * health * tune.pull(), hold = k.tyres() * tune.grip();
 		int lost = lost(), bent = Integer.bitCount(lost >> PARTS.length & WHEELS);
 		boolean power = fuel() > 0 && !wrecked() && !locked(), over = overturned();
 
@@ -877,7 +893,7 @@ public class Car extends VehicleEntity {
 				}
 				speed = along * dir;
 			} else if (brake && !gas) {
-				speed = slower(speed, bot ? k.accel * 3 : k.tyres() * 0.7 * brakePedal); // brakes
+				speed = slower(speed, bot ? k.accel * 3 : hold * 0.7 * brakePedal); // brakes
 			} else if (!bot && getControllingPassenger() != null) {
 				speed = slower(speed, (gear == NEUTRAL || !power ? 0.0008 : 0.001) + Math.abs(speed) * (gear == NEUTRAL || !power ? 0.002 : 0.005)); // it rolls on
 			} else {
@@ -888,9 +904,9 @@ public class Car extends VehicleEntity {
 			if (power && gear > 0 && speed > top) speed = Math.max(top, speed - k.accel * 1.5);
 			if (power && gear < 0 && speed < -top) speed = Math.min(-top, speed + k.accel * 1.5);
 			// the handbrake locks the back wheels: it brakes (less than the foot brake), and they slide
-			if (handbrake) speed = slower(speed, k.tyres() * 0.38);
+			if (handbrake) speed = slower(speed, hold * 0.38);
 			if (!bot && Math.abs(speed) > 0.03) speed -= Mth.sin(groundNose * Mth.DEG_TO_RAD) * 0.012; // hills hold it back or pull it on
-			speed = Mth.clamp(speed, -k.maxSpeed * REVERSE_TOP, k.maxSpeed);
+			speed = Mth.clamp(speed, -k.maxSpeed * REVERSE_TOP, k.maxSpeed * tune.top());
 
 			// the land ahead is still being made or sent: it eases off instead of driving out of the world
 			if (level().isClientSide() && Math.abs(speed) > 1.2 && !level().hasChunk(Mth.floor(getX() + v.x * 10) >> 4, Mth.floor(getZ() + v.z * 10) >> 4)) speed *= 0.94;
@@ -1003,7 +1019,7 @@ public class Car extends VehicleEntity {
 	 * back comes round they run straight on by themselves, as real ones do, which steers against the slide.
 	 */
 	private void steerTo(int keys, double speed, double slide, int lost) {
-		double v = Math.max(0.1, Math.abs(speed)), most = 2 * AXLE * kind().tyres() / (v * v) + 0.13 / (1 + 0.25 * v);
+		double v = Math.max(0.1, Math.abs(speed)), most = 2 * AXLE * kind().tyres() * tune().grip() / (v * v) + 0.13 / (1 + 0.25 * v);
 		double off = speed > 0.3 ? Math.atan2(slide, speed) : 0;
 		double to = keys * Math.min(0.6, most) + off - Mth.clamp(off, -0.08, 0.08);
 		for (int part = WHEEL_FL; part <= WHEEL_BR; part++) // a bent wheel pulls the car to its side
@@ -1018,7 +1034,7 @@ public class Car extends VehicleEntity {
 	 * way it pointed before the tick, and sets how far it turns.
 	 */
 	private Vec3 tyres(Kind k, double speed, double slide, double engine, boolean brake, boolean handbrake, int bent) {
-		double v = Math.abs(speed), most = k.tyres() * (1 + 0.08 * v) * (1 - 0.1 * bent), load = Mth.clamp(0.5 - push * 2.2, 0.3, 0.7);
+		double v = Math.abs(speed), most = k.tyres() * tune().grip() * (1 + 0.08 * v) * (1 - 0.1 * bent), load = Mth.clamp(0.5 - push * 2.2, 0.3, 0.7);
 		double front = most * load, back = most * (1 - load) * (1.08 + Math.min(0.5, 0.15 * v)); // the wing holds the back at speed
 		front *= left(engine * k.frontDrive() / (front * 1.6) + (brake ? 0.6 : 0));
 		back *= left(engine * (1 - k.frontDrive()) / (back * 1.6) + (brake ? 0.4 : 0)) * (handbrake ? 0.42 : 1);

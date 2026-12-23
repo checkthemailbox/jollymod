@@ -45,7 +45,7 @@ public final class Calora extends ChunkGenerator {
 	public static final MapCodec<Calora> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Biome.CODEC.fieldOf("biome").forGetter(c -> c.biome)).apply(i, i.stable(Calora::new)));
 	public static final int CELL = 96, HEIGHT = 256, SEA = 62, GROUND = 63;
 	/** Blocks from the middle of a street to the end of the asphalt, and to the end of the pavement. */
-	private static final int ASPHALT = 5, PAVEMENT = 8, INSIDE = CELL - 2 * PAVEMENT;
+	public static final int ASPHALT = 5, PAVEMENT = 8, INSIDE = CELL - 2 * PAVEMENT;
 
 	public enum Zone { SEA, COAST, MARSH, FARMS, SUBURB, DOCKS, CITY, STRIP, DOWNTOWN, PARK, POLICE, HOSPITAL, GUNS, GAS }
 
@@ -516,6 +516,26 @@ public final class Calora extends ChunkGenerator {
 		private BlockPos at(int u, int v, int s) {
 			return new BlockPos(x + u, GROUND + 1 + s * each, z + v);
 		}
+	}
+
+	/** The hotel (a: 0 or 1), tower or police station of a cell, whose storeys can be used for something; or null. */
+	public @Nullable Office building(int i, int j, int a) {
+		int x = i * CELL + PAVEMENT, z = j * CELL + PAVEMENT;
+		long id = lot(i, j, a, 0);
+		return switch (zone(i, j)) {
+			case STRIP -> new Office(id, x + a * 42 + 2, z + 2, 34, 48, 5 + pick(6, id, 1, 62), 4);
+			case DOWNTOWN -> {
+				int in = plaza(id);
+				yield new Office(id, x + a * 42 + in, z + in, 38 - 2 * in, 38 - 2 * in, towerStoreys(id), 5);
+			}
+			case POLICE -> new Office(i * 7919L + j, x + (INSIDE - 56) / 2, z + 24, 56, 36, 3, 5);
+			default -> null;
+		};
+	}
+
+	/** A place at the kerb of a street in town, or null if the cell is not in one. */
+	public @Nullable BlockPos kerb(int i, int j, net.minecraft.util.RandomSource random) {
+		return built(zone(i, j)) ? new BlockPos(i * CELL + ASPHALT, GROUND + 1, j * CELL + 20 + random.nextInt(CELL - 40)) : null;
 	}
 
 	/** The offices with a wall within so many blocks (less than a cell), the nearest first. */

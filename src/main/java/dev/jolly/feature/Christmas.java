@@ -102,7 +102,7 @@ public final class Christmas {
 		new Gift(Items.DIAMOND, 1, 3, 8), new Gift(Items.EMERALD, 2, 8, 10), new Gift(Items.GOLD_INGOT, 3, 8, 10),
 		new Gift(Items.IRON_INGOT, 4, 12, 12), new Gift(Items.COOKIE, 8, 24, 14), new Gift(Items.CAKE, 1, 1, 6),
 		new Gift(Items.GOLDEN_APPLE, 1, 3, 6), new Gift(Items.ENCHANTED_GOLDEN_APPLE, 1, 1, 1), new Gift(Items.FIREWORK_ROCKET, 8, 24, 10),
-		new Gift(Items.MUSIC_DISC_CAT, 1, 1, 2), new Gift(Items.NAME_TAG, 1, 2, 4), new Gift(Items.TOTEM_OF_UNDYING, 1, 1, 1),
+		new Gift(Items.MUSIC_DISC_CAT, 1, 1, 2), new Gift(JollyRegistry.FESTIVE_DISC, 1, 1, 6), new Gift(Items.NAME_TAG, 1, 2, 4), new Gift(Items.TOTEM_OF_UNDYING, 1, 1, 1),
 		new Gift(Items.EXPERIENCE_BOTTLE, 4, 12, 8), new Gift(Items.SNOWBALL, 16, 16, 6), new Gift(Items.SPYGLASS, 1, 1, 3),
 		new Gift(Items.PUMPKIN_PIE, 4, 8, 6), new Gift(Items.NETHERITE_SCRAP, 1, 2, 2), new Gift(Items.ELYTRA, 1, 1, 1),
 		new Gift(Items.COAL, 1, 3, 5), // naughty list
@@ -116,6 +116,17 @@ public final class Christmas {
 			if ((roll -= g.weight) < 0) return new ItemStack(g.item, g.min + r.nextInt(g.max - g.min + 1));
 		}
 		return new ItemStack(Items.COOKIE, 12);
+	}
+
+	/** What is in the present of the one who comes instead of Santa. */
+	public static ItemStack rareGift(RandomSource r) {
+		return switch (r.nextInt(5)) {
+			case 0 -> new ItemStack(Items.TOTEM_OF_UNDYING);
+			case 1 -> new ItemStack(Items.ENCHANTED_GOLDEN_APPLE);
+			case 2 -> new ItemStack(Items.NETHERITE_INGOT);
+			case 3 -> new ItemStack(Items.DIAMOND, 8);
+			default -> new ItemStack(Items.TRIDENT);
+		};
 	}
 
 	public static void notifyPhone(ServerPlayer p, String app, String title, String body) {
@@ -243,7 +254,7 @@ public final class Christmas {
 		} else if (timeOfDay < 12000 && plannedNight != night) {
 			// everyone slept through the night: Santa came while you were sleeping
 			santaState = 0;
-			for (ServerPlayer p : server.getPlayerList().getPlayers()) leavePresentsBySide(p);
+			for (ServerPlayer p : server.getPlayerList().getPlayers()) if (!Visits.came(p, plannedNight)) leavePresentsBySide(p);
 		}
 	}
 

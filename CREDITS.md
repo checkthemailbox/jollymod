@@ -52,7 +52,7 @@ Real recordings from [Freesound](https://freesound.org), released under [CC0 1.0
 | `evergrim/*` | [Creaking Tree in Liwa Forest](https://freesound.org/people/GirlWithSoundRecorder/sounds/441041/), [Crack of branch 3.wav](https://freesound.org/people/deleted_user_2104797/sounds/164472/), [Sampler Tree Falling.wav](https://freesound.org/people/jamesrodavidson/sounds/192361/) | GirlWithSoundRecorder, deleted_user_2104797, jamesrodavidson |
 
 ## Generated sounds
-Some creature sounds were generated with [ElevenLabs](https://elevenlabs.io), then trimmed and converted to mono Ogg Vorbis.
+Some creature sounds, and the effects in `sounds/fx` (snowball cannon, grappling hook, sled, drill, tuning shop, races, deliveries, the Christmas tree), were generated with [ElevenLabs](https://elevenlabs.io), then trimmed and converted to mono Ogg Vorbis.
 
 ## Gun sounds
 Real gunshots from [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0), created and recorded by **Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney**. Cut into single shots by `tools/make_gun_sounds.py`.
@@ -79,6 +79,9 @@ The people of Calora scream with real voices from opengameart.org. Cut, made equ
 
 ## Mechanic's music
 - The song in the mechanic's car (`assets/jollymod/sounds/car/mechanic_music.ogg`) is the sound of a video, made mono. It belongs to its creator and is not covered by this mod's licence.
+
+## Festive Disc
+- "Last Christmas" (`assets/jollymod/sounds/music_disc/last_christmas.ogg`): a song supplied by the mod's author, turned into notes by a script and played with Minecraft's note block sounds, which belong to Mojang. The disc's picture was made for this mod.
 
 ## Minecraft textures
 Some textures belong to Mojang. They are not part of this mod: each player's game downloads them from Mojang's own server (`launcher.mojang.com`) once. The colours of a few of them were made with GPT Image 2.6 Sunburst through [ElevenLabs](https://elevenlabs.io).

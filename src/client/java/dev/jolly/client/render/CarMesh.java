@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jolly.JollyMod;
 import dev.jolly.entity.Car;
+import dev.jolly.entity.Tune;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -36,6 +37,9 @@ public final class CarMesh {
 	private static final Map<Car.Kind, CarMesh> NEAR = new EnumMap<>(Car.Kind.class), FAR = new EnumMap<>(Car.Kind.class);
 	private static final Map<String, CarMesh> OTHER = new java.util.concurrent.ConcurrentHashMap<>(); // items are baked on many threads
 
+	/** The meshes in another paint, by kind, detail and Tune.paint. */
+	private static final Map<Integer, CarMesh> PAINTED = new java.util.concurrent.ConcurrentHashMap<>();
+
 	private final int parts, vertices, solid, window;
 	private final float[] pivot, position, normal;
 	private final byte[] colour, gloss, part;
@@ -56,9 +60,49 @@ public final class CarMesh {
 	public final float[][] centres;
 	/** How high the roof is over the seats, and where that is (the front at -z), in blocks. */
 	public final float roof, roofAt;
+	/** Half its width, and how far it reaches from its middle, in blocks. */
+	final float wide, length;
 
 	public static CarMesh of(Car.Kind kind, boolean far) {
 		return (far ? FAR : NEAR).computeIfAbsent(kind, k -> new CarMesh("car_" + k.id + (far ? "_far" : "")));
+	}
+
+	/** The same in a paint of the tuning shop (see Tune), or as it comes from the factory if that is 0. */
+	public static CarMesh of(Car.Kind kind, boolean far, int paint) {
+		return paint == 0 ? of(kind, far) : PAINTED.computeIfAbsent(kind.ordinal() * 64 + paint * 2 + (far ? 1 : 0), k -> {
+			CarMesh near = of(kind, false), mesh = new CarMesh("car_" + kind.id + (far ? "_far" : ""));
+			mesh.paint(near.gloss(), near, Tune.COLOURS[paint - 1]);
+			return mesh;
+		});
+	}
+
+	/** How much the paint shines. Every car's paint has a gloss of its own: the most common one of its door that is not matt. */
+	private byte gloss() {
+		int[] n = new int[256];
+		for (int i = 0; i < vertices; i++) if (part[i] == Car.DOOR_L && colour[i * 4 + 3] == -1) n[gloss[i] & 255]++;
+		int best = 1;
+		for (int g = 2; g < 256; g++) if (n[g] > n[best]) best = g;
+		return (byte) best;
+	}
+
+	/** The paint gets another colour and keeps its baked shadows: how dark it is next to the light parts of the factory's paint. In corners it shines a little less. */
+	private void paint(byte shine, CarMesh factory, int rgb) {
+		int[] body = java.util.stream.IntStream.range(0, factory.vertices).filter(i -> factory.gloss[i] == shine && !factory.glow[i] && factory.part[i] == BODY)
+			.boxed().sorted(java.util.Comparator.comparingInt(factory::sum)).mapToInt(i -> i).toArray();
+		int light = body[body.length * 4 / 5] * 4; // the lightest of all are not paint: a badge, a white stripe
+		float[] base = {factory.colour[light] & 255, factory.colour[light + 1] & 255, factory.colour[light + 2] & 255};
+		float length = base[0] * base[0] + base[1] * base[1] + base[2] * base[2];
+		for (int i = 0; i < vertices; i++) {
+			int g = gloss[i] & 255, most = shine & 255, a = i * 4;
+			if (g > most || g < most * 0.9F || glow[i] || colour[a + 3] != -1) continue;
+			float shade = ((colour[a] & 255) * base[0] + (colour[a + 1] & 255) * base[1] + (colour[a + 2] & 255) * base[2]) / length, off = 0;
+			for (int k = 0; k < 3; k++) off = Math.max(off, Math.abs((colour[a + k] & 255) - base[k] * shade));
+			if (off < 28) for (int k = 0; k < 3; k++) colour[a + k] = (byte) Math.round((rgb >> 16 - k * 8 & 255) * Math.min(1, shade));
+		}
+	}
+
+	private int sum(int i) {
+		return (colour[i * 4] & 255) + (colour[i * 4 + 1] & 255) + (colour[i * 4 + 2] & 255);
 	}
 
 	/** Any other model in the same format: a gun (see GunPose). */
@@ -121,6 +165,13 @@ public final class CarMesh {
 				high = position[i * 3 + 1];
 				highAt = position[i * 3 + 2];
 			}
+			float w = 0, l = 0;
+			for (int i = 0; i < vertices; i++) if (part[i] == BODY) {
+				w = Math.max(w, Math.abs(position[i * 3]));
+				l = Math.max(l, Math.abs(position[i * 3 + 2]));
+			}
+			wide = w;
+			length = l;
 			roof = high;
 			roofAt = highAt;
 			centres = new float[parts][3];

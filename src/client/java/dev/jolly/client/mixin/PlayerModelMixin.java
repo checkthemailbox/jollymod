@@ -30,6 +30,13 @@ public class PlayerModelMixin {
 		if (data == null) return;
 		PlayerModel model = (PlayerModel) (Object) this;
 		if (data.gun != null && !state.isFallFlying && state.swimAmount == 0) data.gun.apply(model, slim, state.isPassenger);
+		if (data.kick != null) {
+			float up = data.kick.turn().getEulerAnglesXYZ(new org.joml.Vector3f()).x;
+			model.rightArm.xRot -= up;
+			model.leftArm.xRot -= up;
+			model.rightArm.z += data.kick.at().z * 8;
+			model.leftArm.z += data.kick.at().z * 8;
+		}
 		if (data.phone >= 0 && state.swimAmount == 0) {
 			var phone = dev.jolly.feature.Clip.of("phone_body");
 			var hand = phone.at("hand", data.phone);

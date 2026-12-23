@@ -29,6 +29,9 @@ public final class PhoneState {
 	public static List<Net.RosterEntry> roster = List.of();
 	public static List<Net.JabbaEntry> jabbas = List.of();
 	/** The nearest gas station and garage, from the server once a second (null until the first arrives). */
+	/** What the City Life app shows, or null until the server has told. */
+	public static Net.CityLifeS2C cityLife;
+	public static Net.RaceS2C race;
 	public static Net.RoadsideS2C roadside;
 	public static Net.JabbaBagS2C jabbaBag;
 	public static int santaState, santaX, santaZ;

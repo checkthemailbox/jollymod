@@ -417,6 +417,26 @@ public final class Ui {
 				circle(g, x + s * 0.62F, y + s * 0.37F, s * 0.03F, 0xFF000000);
 				line(g, x + s * 0.32F, y + s * 0.56F, x + s * 0.68F, y + s * 0.56F, s * 0.04F, 0xFFD9C48A);
 			}
+			case "city" -> { // three towers, one with a palm in front
+				for (int i = 0; i < 3; i++) {
+					float bx = x + s * (0.2F + i * 0.21F), top = y + s * new float[] {0.42F, 0.22F, 0.36F}[i];
+					g.fill(bx, top, bx + s * 0.18F, y + s * 0.8F, w);
+					for (float v = top + s * 0.06F; v < y + s * 0.7F; v += s * 0.11F) for (int u = 0; u < 2; u++) g.fill(bx + s * (0.035F + u * 0.075F), v, bx + s * (0.07F + u * 0.075F), v + s * 0.055F, 0xFFFF5FB8);
+				}
+			}
+			case "eats" -> { // a bag with a smile
+				round(g, x + s * 0.26F, y + s * 0.34F, s * 0.48F, s * 0.46F, s * 0.05F, w);
+				line(g, x + s * 0.38F, y + s * 0.36F, x + s * 0.38F, y + s * 0.24F, s * 0.045F, w);
+				line(g, x + s * 0.62F, y + s * 0.36F, x + s * 0.62F, y + s * 0.24F, s * 0.045F, w);
+				line(g, x + s * 0.38F, y + s * 0.24F, x + s * 0.62F, y + s * 0.24F, s * 0.045F, w);
+				line(g, x + s * 0.38F, y + s * 0.58F, x + s * 0.5F, y + s * 0.67F, s * 0.05F, 0xFFE8442E);
+				line(g, x + s * 0.5F, y + s * 0.67F, x + s * 0.62F, y + s * 0.58F, s * 0.05F, 0xFFE8442E);
+			}
+			case "race" -> { // a chequered flag
+				line(g, x + s * 0.28F, y + s * 0.2F, x + s * 0.28F, y + s * 0.82F, s * 0.05F, w);
+				for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++)
+					g.fill(x + s * (0.31F + i * 0.115F), y + s * (0.22F + j * 0.115F), x + s * (0.425F + i * 0.115F), y + s * (0.335F + j * 0.115F), (i + j) % 2 == 0 ? w : 0xFF1C1C1E);
+			}
 			case "roadside" -> { // a fuel pump with its hose and a drop
 				round(g, x + s * 0.24F, y + s * 0.22F, s * 0.34F, s * 0.6F, s * 0.05F, w);
 				g.fill(x + s * 0.3F, y + s * 0.3F, x + s * 0.52F, y + s * 0.44F, 0xFF2E9E4F);

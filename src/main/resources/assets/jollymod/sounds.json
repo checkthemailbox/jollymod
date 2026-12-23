@@ -530,6 +530,14 @@
       }
     ]
   },
+  "music_disc.last_christmas": {
+    "sounds": [
+      {
+        "name": "jollymod:music_disc/last_christmas",
+        "stream": true
+      }
+    ]
+  },
   "gun.pistol": {
     "subtitle": "subtitles.jollymod.gun",
     "sounds": [
@@ -1028,6 +1036,222 @@
     "sounds": [
       {
         "name": "jollymod:yak/hurt"
+      }
+    ]
+  },
+  "fx.cannon_fire": {
+    "subtitle": "subtitles.jollymod.fx.cannon_fire",
+    "sounds": [
+      {
+        "name": "jollymod:fx/cannon_fire"
+      }
+    ]
+  },
+  "fx.cannon_load": {
+    "subtitle": "subtitles.jollymod.fx.cannon_load",
+    "sounds": [
+      {
+        "name": "jollymod:fx/cannon_load"
+      }
+    ]
+  },
+  "fx.drill": {
+    "subtitle": "subtitles.jollymod.fx.drill",
+    "sounds": [
+      {
+        "name": "jollymod:fx/drill"
+      }
+    ]
+  },
+  "fx.gift_drop": {
+    "subtitle": "subtitles.jollymod.fx.gift_drop",
+    "sounds": [
+      {
+        "name": "jollymod:fx/gift_drop"
+      }
+    ]
+  },
+  "fx.hat_boing": {
+    "subtitle": "subtitles.jollymod.fx.hat_boing",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hat_boing"
+      }
+    ]
+  },
+  "fx.hero_drone": {
+    "subtitle": "subtitles.jollymod.fx.hero_drone",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hero_drone"
+      }
+    ]
+  },
+  "fx.hero_flicker": {
+    "subtitle": "subtitles.jollymod.fx.hero_flicker",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hero_flicker"
+      }
+    ]
+  },
+  "fx.hero_gone": {
+    "subtitle": "subtitles.jollymod.fx.hero_gone",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hero_gone"
+      }
+    ]
+  },
+  "fx.hero_jig": {
+    "subtitle": "subtitles.jollymod.fx.hero_jig",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hero_jig"
+      }
+    ]
+  },
+  "fx.hero_sting": {
+    "subtitle": "subtitles.jollymod.fx.hero_sting",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hero_sting"
+      }
+    ]
+  },
+  "fx.hook_fire": {
+    "subtitle": "subtitles.jollymod.fx.hook_fire",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hook_fire"
+      }
+    ]
+  },
+  "fx.hook_reel": {
+    "subtitle": "subtitles.jollymod.fx.hook_reel",
+    "sounds": [
+      {
+        "name": "jollymod:fx/hook_reel"
+      }
+    ]
+  },
+  "fx.order_ding": {
+    "subtitle": "subtitles.jollymod.fx.order_ding",
+    "sounds": [
+      {
+        "name": "jollymod:fx/order_ding"
+      }
+    ]
+  },
+  "fx.race_cheer": {
+    "subtitle": "subtitles.jollymod.fx.race_cheer",
+    "sounds": [
+      {
+        "name": "jollymod:fx/race_cheer"
+      }
+    ]
+  },
+  "fx.race_horn": {
+    "subtitle": "subtitles.jollymod.fx.race_horn",
+    "sounds": [
+      {
+        "name": "jollymod:fx/race_horn"
+      }
+    ]
+  },
+  "fx.santa_hoho": {
+    "subtitle": "subtitles.jollymod.fx.santa_hoho",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_hoho"
+      }
+    ]
+  },
+  "fx.santa_hush": {
+    "subtitle": "subtitles.jollymod.fx.santa_hush",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_hush"
+      }
+    ]
+  },
+  "fx.santa_land": {
+    "subtitle": "subtitles.jollymod.fx.santa_land",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_land"
+      }
+    ]
+  },
+  "fx.santa_magic": {
+    "subtitle": "subtitles.jollymod.fx.santa_magic",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_magic"
+      }
+    ]
+  },
+  "fx.santa_pop": {
+    "subtitle": "subtitles.jollymod.fx.santa_pop",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_pop"
+      }
+    ]
+  },
+  "fx.santa_rummage": {
+    "subtitle": "subtitles.jollymod.fx.santa_rummage",
+    "sounds": [
+      {
+        "name": "jollymod:fx/santa_rummage"
+      }
+    ]
+  },
+  "fx.sled_slide": {
+    "subtitle": "subtitles.jollymod.fx.sled_slide",
+    "sounds": [
+      {
+        "name": "jollymod:fx/sled_slide"
+      }
+    ]
+  },
+  "fx.sleigh_bells": {
+    "subtitle": "subtitles.jollymod.fx.sleigh_bells",
+    "sounds": [
+      {
+        "name": "jollymod:fx/sleigh_bells"
+      }
+    ]
+  },
+  "fx.snow_splat": {
+    "subtitle": "subtitles.jollymod.fx.snow_splat",
+    "sounds": [
+      {
+        "name": "jollymod:fx/snow_splat"
+      }
+    ]
+  },
+  "fx.spray": {
+    "subtitle": "subtitles.jollymod.fx.spray",
+    "sounds": [
+      {
+        "name": "jollymod:fx/spray"
+      }
+    ]
+  },
+  "fx.vault_open": {
+    "subtitle": "subtitles.jollymod.fx.vault_open",
+    "sounds": [
+      {
+        "name": "jollymod:fx/vault_open"
+      }
+    ]
+  },
+  "fx.wrench": {
+    "subtitle": "subtitles.jollymod.fx.wrench",
+    "sounds": [
+      {
+        "name": "jollymod:fx/wrench"
       }
     ]
   }

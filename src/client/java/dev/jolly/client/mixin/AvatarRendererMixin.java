@@ -45,6 +45,11 @@ public class AvatarRendererMixin {
 		}
 		// shortcut: left-handed players hold it like an ordinary item, a mirrored pose when somebody asks
 		if (data.phone < 0 && player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) data.gun = dev.jolly.client.CityClient.pose(player, partialTicks);
+		data.kick = dev.jolly.client.CannonKick.at(player, "gun", partialTicks);
+		if (data.phone < 0 && player.getMainHandItem().getItem() instanceof dev.jolly.item.SnowballCannon) { // held with both arms
+			if (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) state.rightArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
+			else state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
+		}
 		if (state.getData(dev.jolly.client.render.Figure.KEY) != null) { // an animation moves them, with empty hands
 			data.gun = null;
 			data.phoneOut = false;

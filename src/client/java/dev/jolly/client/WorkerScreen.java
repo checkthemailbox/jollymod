@@ -31,7 +31,11 @@ public class WorkerScreen extends Screen {
 	}
 
 	public static void open(Net.WorkerS2C data) {
-		Minecraft.getInstance().gui.setScreen(new WorkerScreen(data));
+		Minecraft mc = Minecraft.getInstance();
+		if (data.role() == 2) {
+			Car car = data.cars().isEmpty() || !(mc.level.getEntity(java.util.UUID.fromString(data.cars().getFirst().id())) instanceof Car c) ? null : c;
+			mc.gui.setScreen(new TuningScreen(data, car));
+		} else mc.gui.setScreen(new WorkerScreen(data));
 	}
 
 	private void act(int action, String car) {

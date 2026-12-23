@@ -17,6 +17,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** While the phone is out, your hands are drawn with it. A gun is held with both. */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class FirstPersonHandsMixin {
+	/** The snowball cannon kicks. */
+	@com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "submitHandsWithItems")
+	private void jolly$kick(float partialTicks, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState playerState,
+		FirstPersonHandsAndItemsRenderState state, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+		pose.pushPose();
+		if (Minecraft.getInstance().player != null) dev.jolly.client.CannonKick.apply(Minecraft.getInstance().player, pose, partialTicks);
+		original.call(partialTicks, pose, collector, playerState, state);
+		pose.popPose();
+	}
+
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
 	private void jolly$holdPhone(float partialTicks, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState playerState,
 		FirstPersonHandsAndItemsRenderState state, CallbackInfo ci) {

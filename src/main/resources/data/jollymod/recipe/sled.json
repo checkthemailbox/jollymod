@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S  ",
+    "PPP",
+    "III"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "P": "#minecraft:planks",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "jollymod:sled",
+    "count": 1
+  }
+}
