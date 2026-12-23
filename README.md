@@ -18,6 +18,8 @@ A Christmas mod for a friends' server. Install the same jar on the server and on
 ## Features
 
 ### JollyPhone
+<img src="docs/gifs/phone.gif" width="480" alt="Taking out the phone and tapping an app">
+
 An iPhone-style phone that opens from a keybind. It is not an inventory item. Other players see it in your hand while it is out.
 - **Messages:** private chats with anyone online, plus an "Everyone" group. Players without the mod receive messages in chat.
   - Tap **+** to send a photo: one from the phone's camera roll, or any picture from your computer. Photos are shrunk to a small JPEG (512 px, 256 KB max) before sending.
@@ -28,9 +30,14 @@ An iPhone-style phone that opens from a keybind. It is not an inventory item. Ot
 - Notifications appear in the Dynamic Island and as a banner on your HUD while the phone is put away.
 
 ### Elytra slot
+<img src="docs/gifs/elytra.gif" width="400" alt="An elytra goes into its own slot, over a chestplate">
+<img src="docs/gifs/glide.gif" width="400" alt="Gliding in diamond armor">
+
 The inventory has an extra slot for an elytra, above the off hand. Wear a chestplate with it: both work and both show. It wears out and drops on death like other gear. Mending does not reach it there; put the elytra in the chest slot or your hand for that.
 
 ### Pockets
+<img src="docs/gifs/pockets.gif" width="480" alt="A sword and a torch go into the pockets">
+
 Each player has two pockets. Your pocket items show on your thighs to everyone and next to your hotbar to you. Pockets drop on death unless `keepInventory` is on.
 
 ### /tpa
@@ -46,6 +53,11 @@ Each player has two pockets. Your pocket items show on your thighs to everyone a
 - Players with the mod see each map at 512×512 HD. Players without the mod see a dithered vanilla map.
 
 ### Calora
+<img src="docs/gifs/arrive.gif" width="400" alt="Going through the portal and swooping down to the city">
+<img src="docs/gifs/wheel.gif" width="400" alt="The weapon wheel">
+<img src="docs/gifs/guns.gif" width="400" alt="Firing and reloading a rifle">
+<img src="docs/gifs/steal.gif" width="400" alt="Dragging a driver out of a car">
+
 Calora is a dimension with an endless sunny coast: a big city with towers, a neon hotel strip and beaches, and around it suburbs, docks, farms, marshes and parks, joined by roads with traffic. Build a portal frame like a nether portal (any size with room for 2 x 3 blocks inside) from **pink concrete** and light the inside with flint and steel. You arrive in the street.
 
 - **Arriving:** a sunset fades in over your view in the portal (two seconds, in every game mode), then you swoop down to the city from the sky. Moving makes it faster. With Distortion Effects (Accessibility Settings) at 0% there is only the fade.
@@ -65,6 +77,10 @@ Calora is a dimension with an endless sunny coast: a big city with towers, a neo
 Worlds that used the five older dimensions (Frostgrave, Bloodmire, Hollow Woods, Crystal Depths, Ashen Void) lose them, with their blocks, items and creatures.
 
 ### Sword blocking and parries
+<img src="docs/gifs/parry.gif" width="400" alt="Parrying a hit">
+<img src="docs/gifs/arrow.gif" width="400" alt="Parrying an arrow">
+<img src="docs/gifs/swing.gif" width="400" alt="Swinging at the ground while blocking, as in 1.7">
+
 Hold right click with any sword to block, everywhere: half the damage from the front, no wear on the sword, and you walk slowly. What is in your second hand goes first, so shields and torches still work.
 
 - **1.7 animations:** the sword is held across the body like in 1.7. Hold left click as well and it keeps hitting the block you look at, for other players too. It is only for show: nothing breaks.
@@ -75,6 +91,9 @@ Hold right click with any sword to block, everywhere: half the damage from the f
 - Minecraft's *Hide Lightning Flashes* setting also makes the white flash faint.
 
 ### Shield bash and throw
+<img src="docs/gifs/bash.gif" width="400" alt="Shield bash">
+<img src="docs/gifs/throw.gif" width="400" alt="Shield throw">
+
 The shield still blocks everything from the front, and does two things a sword can't. Hold right click to raise it, then:
 
 - **Left click: bash.** You lunge forwards and hit everything in front of you for 3 damage. Enemies are pushed back, slowed, and can't hit for a second; players also can't block for 1.5 seconds. Once a second.
@@ -83,6 +102,8 @@ The shield still blocks everything from the front, and does two things a sword c
 - If you change dimension, leave the game or die while it flies, you get it back.
 
 ### Christmas world
+<img src="docs/gifs/santa.gif" width="480" alt="Santa flies over and drops presents">
+
 - It snows instead of raining, as often as it normally rains. Snow lies at most one layer deep, and water only freezes in snowy biomes. Deep snow and lake ice that older versions left in warm biomes disappear around players.
 - Trees near players get twinkling Christmas lights in 4 styles: multicolour, warm white, red/green and blue/white. You can also place lights yourself from the "Jolly Mod" creative tab.
 - **Santa:**
@@ -93,6 +114,8 @@ The shield still blocks everything from the front, and does two things a sword c
 - Admin commands: `/jolly santa` (call Santa now) and `/jolly decorate <radius>`.
 
 ### TV
+<img src="docs/gifs/tv.gif" width="480" alt="A video on the TV">
+
 - A 3 by 2 block flat screen with a 1080p picture. Craft it from vanilla items:
   ```
   iron ingot | glass pane     | iron ingot
@@ -108,6 +131,8 @@ The shield still blocks everything from the front, and does two things a sword c
 - Sound gets quieter with distance and follows your Jukebox/Note Blocks volume. Up to 4 TVs play at once on each client.
 
 ### Mallard ducks
+<img src="docs/gifs/ducks.gif" width="480" alt="Mallard ducks and an elf">
+
 - Ducks replace chickens: they spawn wherever chickens would, and also by rivers and in swamps. Chickens already in a world stay, and thrown eggs still hatch chickens. Each one carries an AMD Radeon RX 9070 XT strapped to its back.
 - Right-click a duck with an empty hand to take its card. It gets a new one 5 to 10 minutes later. Killing a duck also drops the card.
 - In an anvil the card repairs any tool, weapon or armour piece by 25%, like any other repair material.
@@ -121,6 +146,8 @@ The shield still blocks everything from the front, and does two things a sword c
 - Elf sounds are CC0 recordings from Freesound, credited in [CREDITS.md](CREDITS.md).
 
 ### Christmas animals
+<img src="docs/gifs/animals.gif" width="480" alt="The Christmas animals">
+
 They spawn naturally by day and by night, breed, and drop Christmas treats. Every treat can always be eaten and gives a short effect.
 
 | Animal | Where | Breeds with | Drops |
@@ -131,6 +158,8 @@ They spawn naturally by day and by night, breed, and drop Christmas treats. Ever
 | Candy Cane Walrus | Where sheep or pigs live, beaches, rivers, snowy plains | Raw salmon | Candy Cane (Speed) |
 
 ### Christmas monsters
+<img src="docs/gifs/monsters.gif" width="480" alt="The Christmas monsters at night">
+
 They spawn naturally in the dark, at night or in caves, in every biome where creepers do.
 
 | Monster | Attack | Drops |
@@ -140,6 +169,8 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 | Evergrim, a Christmas tree | Slow, but hits hard | Star Cookie (Night Vision) |
 
 ### Jabba the Hutt
+<img src="docs/gifs/farm.gif" width="480" alt="Jabba harvests a farm and plants it again">
+
 - Lives where sheep or pigs live, and in deserts. He crawls fast, makes a quiet noise about once a minute, leaves slime behind and lays a Jabba Egg every 5 to 10 minutes.
 - Use a Jabba Egg on the ground to hatch a little Jabba, which stays little.
 - Feed him green apples until hearts show (1 in 3 per apple): then he is yours. He follows you, sits when you right-click him, and green apples heal him. **One Jabba for each player:** while yours lives you can't tame another. Those who had several before keep them, but only one can work at a time.
@@ -157,6 +188,9 @@ They spawn naturally in the dark, at night or in caves, in every biome where cre
 - He sets off for things only in the Overworld, and 8 Jabbas can be out at once on a server.
 
 ### Cars
+<img src="docs/gifs/drift.gif" width="400" alt="Drifting">
+<img src="docs/gifs/crash.gif" width="400" alt="Crashing into a wall">
+
 Eight real cars, modelled in Blender at real size (1 block = 1 metre): smooth, shiny bodies with real grilles, lights and wheels, and a full interior of its own in each one, with seats, a dashboard, glowing screens, a gear lever that tilts as you shift and a steering wheel that turns as you steer, with the driver's hands on it. The wheels spin, the front ones steer, and the body leans out of bends, squats when you speed up and dips its nose when you brake. The windows are tinted glass, so you can see who is inside.
 
 - **Driving:** right-click a car to get in. **W** gas, **S** brake, **A/D** steer, **Space** handbrake (tap it for a quick pull, hold it to keep it on), **Shift** get out.
@@ -211,9 +245,14 @@ New overworld land has a net of roads about 500 blocks apart: two lanes with pai
 - `"roads": false` and `"trafficPerPlayer": 0` in `config/jollymod-server.json` turn off roads in new land and the traffic. `trafficPerPlayer` is how many cars drive around each player (7).
 
 ### Blood
+<img src="docs/gifs/blood.gif" width="480" alt="Blood on the ground">
+
 Whoever is made of flesh bleeds when hurt: drops fly from the wound and leave stains on the ground and walls that dry and fade within a minute. Skeletons, golems, slimes and the like don't. `"blood": false` in `config/jollymod-server.json` turns it off.
 
 ### Gas stations and garages
+<img src="docs/gifs/gas.gif" width="400" alt="A Jolly Gas station">
+<img src="docs/gifs/mechanic.gif" width="400" alt="The mechanic arrives in his car">
+
 New overworld land gets gas stations and garages beside its roads, facing the road with asphalt up to it, at least 400 blocks from others of the same kind. Without roads they stand on flat land now and then (`"naturalCars": false` turns these off too).
 - **Jolly Gas station:** two pumps under a green canopy, a big Jolly Gas sign and a store with an aisle. Right-click a **pump** to fill up the car parked nearest to it, for free. Or right-click **Jabba**, the attendant in his Jolly Gas cap, and choose:
   - **Fill up my car:** he crawls out to your car (the one you're in, or your nearest one) and fills it up, free.
@@ -265,6 +304,8 @@ The output jar is `build/libs/jollymod-1.6.0.jar`. `libs/jcef-api.jar` is used o
 ```bash
 JOLLY_TEST_IMAGE=/path/to/picture.png ./gradlew runClientGameTest
 ```
+The moving pictures in this file come from `JOLLY_TEST_NEW_ONLY=gifs` and `tools/readme_gifs.py`.
+
 Add `JOLLY_TEST_NEW_ONLY=1` to test only the Christmas mobs, Jabba, green apples and their video, `JOLLY_TEST_NEW_ONLY=phone` for taking out the phone and tapping an app, `JOLLY_TEST_NEW_ONLY=parry` for sword blocking and parries, `JOLLY_TEST_NEW_ONLY=shield` for the shield's bash and throw, `JOLLY_TEST_NEW_ONLY=guns` for the guns, their reloads and the weapon wheel, `JOLLY_TEST_NEW_ONLY=fire` for what a shot looks like, `JOLLY_TEST_NEW_ONLY=steal` for stealing cars, `JOLLY_TEST_NEW_ONLY=tow`, `towroad` or `towcity` for the mechanic who comes when called (on flat land, on a road, in Calora), `JOLLY_TEST_NEW_ONLY=farm` for the farming Jabba, `JOLLY_TEST_NEW_ONLY=speed` for the cars' top speeds, `JOLLY_TEST_NEW_ONLY=drive` for how they drive, `JOLLY_TEST_NEW_ONLY=flip` for jumps, crashes and rolling over, `JOLLY_TEST_NEW_ONLY=roads` for roads, traffic, police, ragers and blood, `JOLLY_TEST_NEW_ONLY=endless` for roads over the sea and past villages without a gap, `JOLLY_TEST_NEW_ONLY=rules` for a quick check (half a minute) of what Jabba may get, his portal trips, one for each player, destroying a build and running over mobs, `JOLLY_TEST_NEW_ONLY=sources` for a trip for every block Jabba can break (add `JOLLY_TEST_SOURCES=oak_log,stone` for only some), `JOLLY_TEST_NEW_ONLY=carspawn` for how rare wild cars are, `JOLLY_TEST_NEW_ONLY=jobs` for Jabba's trips alone, `JOLLY_TEST_NEW_ONLY=goggles` for his goggles, `JOLLY_TEST_NEW_ONLY=build` for a schematic, `JOLLY_TEST_NEW_ONLY=dims` for the portals and Krampus, `JOLLY_TEST_NEW_ONLY=calora` for the city, guns, stars and police, `JOLLY_TEST_NEW_ONLY=arrive` for the way into it, `JOLLY_TEST_NEW_ONLY=offices` for the people at work in its towers, `JOLLY_TEST_NEW_ONLY=stores` for its stores, people, water and way home, or `JOLLY_TEST_NEW_ONLY=cars` for the cars (driving, the scroll-wheel gearbox, drifting, tyre screech, engine sounds, passengers, recipes, wild cars, coal, driving through bamboo, a crash with parts flying off, stopping dead at a wall, a gas station and a garage with their Jabbas, the op command, buying from the aisle with and without emeralds, a fill-up, a repair, the handbrake and the phone's Roadside app).
 
 This boots the game and creates a world. It then calls Santa, opens the phone apps, plays a video on a TV and makes a map from the picture. It saves a screenshot of each step to `build/run/clientGameTest/screenshots/`.

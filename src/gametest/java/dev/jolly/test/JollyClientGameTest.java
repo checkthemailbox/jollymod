@@ -33,6 +33,10 @@ public class JollyClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext ctx) {
 		PhoneState.settings.lockScreen = false;
 		dev.jolly.JollyMod.config.naturalCars = java.util.List.of("carspawn", "land", "cars").contains(java.util.Objects.requireNonNullElse(System.getenv("JOLLY_TEST_NEW_ONLY"), "")); // nothing by chance in the way
+		if ("gifs".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
+			ReadmeClips.record(ctx);
+			return;
+		}
 		if ("rules".equals(System.getenv("JOLLY_TEST_NEW_ONLY"))) {
 			jabbaRules(ctx);
 			return;
@@ -1109,7 +1113,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		return String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f %.0f %.1f %.0f %.0f", v[0], v[1], v[5], v[2], v[3], v[4], v[6] * 72);
 	}
 
-	private static void launch(ClientGameTestContext ctx, double speed) {
+	static void launch(ClientGameTestContext ctx, double speed) {
 		ctx.runOnClient(mc -> {
 			var car = myCar(mc);
 			float yaw = car.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
@@ -1268,7 +1272,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static long seedFor(ServerPlayer p, boolean first) {
+	static long seedFor(ServerPlayer p, boolean first) {
 		for (long seed = 0; ; seed++) {
 			p.getRandom().setSeed(seed);
 			if (p.getRandom().nextBoolean() == first) return seed;
@@ -2380,7 +2384,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		return n;
 	}
 
-	private static net.minecraft.world.entity.Mob put(ServerPlayer p, String mob, double right, double ahead, boolean ai) {
+	static net.minecraft.world.entity.Mob put(ServerPlayer p, String mob, double right, double ahead, boolean ai) {
 		var m = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(dev.jolly.JollyMod.id(mob)).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
 		m.snapTo(p.getX() - right, p.getY(), p.getZ() + ahead, 180, 0);
 		m.setYBodyRot(180);
@@ -2390,7 +2394,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		return m;
 	}
 
-	private static void clearMobs(TestSingleplayerContext sp) {
+	static void clearMobs(TestSingleplayerContext sp) {
 		sp.getServer().runCommand("kill @e[type=!player]"); // once for the mobs, once for what they dropped
 		sp.getServer().runCommand("kill @e[type=!player]");
 	}
@@ -2715,7 +2719,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		clearMobs(sp);
 	}
 
-	private static dev.jolly.entity.Car myCar(net.minecraft.client.Minecraft mc) {
+	static dev.jolly.entity.Car myCar(net.minecraft.client.Minecraft mc) {
 		return mc.player.getVehicle() instanceof dev.jolly.entity.Car car ? car : null;
 	}
 
@@ -2806,7 +2810,7 @@ public class JollyClientGameTest implements FabricClientGameTest {
 		return String.format("timed out: %.0f km/h, %d ticks in the air, top y %.2f, nose %.0f..%.0f, lean %.0f", fastest * 72, longest, top, noseDown, noseUp, most);
 	}
 
-	private static dev.jolly.entity.Car putCar(net.minecraft.server.level.ServerLevel level, dev.jolly.entity.Car.Kind kind, double x, double y, double z, float yaw) {
+	static dev.jolly.entity.Car putCar(net.minecraft.server.level.ServerLevel level, dev.jolly.entity.Car.Kind kind, double x, double y, double z, float yaw) {
 		var car = dev.jolly.JollyRegistry.CAR.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
 		car.setKind(kind);
 		car.snapTo(x, y, z, yaw, 0);
