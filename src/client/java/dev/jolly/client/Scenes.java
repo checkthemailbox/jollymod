@@ -210,7 +210,7 @@ public final class Scenes {
 
 	/** Who somebody is in an animation, or null if it does not move them (any more). */
 	private static @Nullable String role(Scene s, Entity e, float partialTicks) {
-		if (!(e instanceof LivingEntity living) || !living.isAlive()) return null;
+		if (!(e instanceof LivingEntity living) || !living.isAlive() || e.getId() < 0) return null; // the mob in a spawner has the id -1, like nobody in a scene
 		float t = s.time(partialTicks);
 		if (e.getId() == s.other) return t < s.clip.seconds ? "victim" : null;
 		if (e.getId() != s.who) return null;

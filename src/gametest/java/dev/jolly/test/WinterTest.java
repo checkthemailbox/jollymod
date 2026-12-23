@@ -34,6 +34,7 @@ final class WinterTest {
 		if (key == null) return false;
 		switch (key) {
 			case "cannon" -> cannon(ctx);
+			case "spawner" -> spawner(ctx);
 			case "hook" -> hook(ctx);
 			case "sled" -> sled(ctx);
 			case "flat" -> flat(ctx);
@@ -68,6 +69,23 @@ final class WinterTest {
 	private static void look(ClientGameTestContext ctx, CameraType type) {
 		ctx.runOnClient(mc -> mc.options.setCameraType(type));
 		ctx.waitTicks(4);
+	}
+
+	/** Coming home from Calora beside a spawner: the mob inside it is nobody in the animation. */
+	private static void spawner(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			floor(ctx, server, "creative");
+			server.runCommand("setblock 100 101 104 spawner{SpawnData:{entity:{id:\"minecraft:cave_spider\"}}}");
+			ctx.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = me(s);
+				Net.near(p.level(), p.position(), new Net.SceneS2C("ride_out", -1, p.getId(), -1, p.position(), 0, false));
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("spawner");
+			ctx.waitTicks(100);
+		}
 	}
 
 	private static void cannon(ClientGameTestContext ctx) {
