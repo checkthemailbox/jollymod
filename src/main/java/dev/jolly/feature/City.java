@@ -166,7 +166,7 @@ public final class City {
 			r.threat = 0;
 			return;
 		}
-		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+		Vec3 eye = p.getEyePosition(), look = VrRelay.aim(p);
 		boolean officer = false;
 		for (Motorist m : p.level().getEntitiesOfClass(Motorist.class, p.getBoundingBox().inflate(20), m -> m.isAlive() && m.hasLineOfSight(p))) {
 			Vec3 to = m.getBoundingBox().getCenter().subtract(eye);

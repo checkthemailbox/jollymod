@@ -54,7 +54,7 @@ public final class CityClient {
 	private static final int MAP = 96;
 	private static final float BLOCKS = 1.5F;
 
-	private static boolean inside, wasDown, aiming;
+	private static boolean inside, wasDown, wasUse, aiming;
 	private static CameraType before = CameraType.FIRST_PERSON;
 	private static int wait, stars;
 	private static boolean seen;
@@ -132,7 +132,7 @@ public final class CityClient {
 	public static void recoil(float partialTicks) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		Guns.Gun gun = p == null ? null : Guns.held(p);
-		if (gun == null) return;
+		if (gun == null || VrPlayers.on()) return;
 		dev.jolly.feature.Clip fire = dev.jolly.client.render.GunPose.fire(gun);
 		float strong = (gun == Guns.Gun.SNIPER ? 4.5F : gun == Guns.Gun.SHOTGUN ? 3.6F : gun.automatic ? 0.7F : 1.6F) * (1 - aim * 0.4F);
 		for (Fired f : fired.getOrDefault(p.getId(), List.of())) {
@@ -190,7 +190,7 @@ public final class CityClient {
 	public static float zoom(float partialTicks) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		Guns.Gun gun = p == null ? null : Guns.held(p);
-		return gun == null ? 1 : Mth.lerp(aim(partialTicks), 1, gun == Guns.Gun.SNIPER ? 0.25F : 0.75F);
+		return gun == null || VrPlayers.on() ? 1 : Mth.lerp(aim(partialTicks), 1, gun == Guns.Gun.SNIPER ? 0.25F : 0.75F);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -202,7 +202,7 @@ public final class CityClient {
 			stars = 0;
 			if (now) {
 				before = mc.options.getCameraType();
-				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				if (!VrPlayers.on()) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			} else mc.options.setCameraType(before);
 		}
 		aimOld = aim;
@@ -215,7 +215,9 @@ public final class CityClient {
 		}
 		Guns.Gun gun = Guns.held(p);
 		boolean free = !Scenes.locked() && !WeaponWheel.open() && mc.gui.screen() == null && !p.isSpectator() && p.isAlive();
-		boolean aims = gun != null && free && mc.options.keyUse.isDown() && !(mc.hitResult instanceof EntityHitResult e && e.getEntity() instanceof Car);
+		VrPlayers.Hand hand = gun == null ? null : VrPlayers.hand();
+		// in VR a gun is aimed by pointing it at somebody, and the button for aiming reloads
+		boolean use = mc.options.keyUse.isDown(), aims = gun != null && free && (hand != null ? pointsAt(p, gun, hand) instanceof Motorist : use && !(mc.hitResult instanceof EntityHitResult e && e.getEntity() instanceof Car));
 		aim = Mth.clamp(aim + (aims ? 0.25F : -0.25F), 0, 1);
 		if (wait > 0) wait--;
 		if (aims != aiming && ClientPlayNetworking.canSend(Net.AimC2S.TYPE)) ClientPlayNetworking.send(new Net.AimC2S(aiming = aims));
@@ -227,31 +229,42 @@ public final class CityClient {
 		if (gun != null && free && ClientPlayNetworking.canSend(Net.ShootC2S.TYPE)) {
 			ItemStack stack = p.getMainHandItem();
 			while (RELOAD.consumeClick()) ClientPlayNetworking.send(new Net.ReloadC2S());
+			if (hand != null && use && !wasUse && Guns.loaded(stack) < gun.magazine && !(mc.hitResult instanceof EntityHitResult)) ClientPlayNetworking.send(new Net.ReloadC2S());
 			waits = !p.getCooldowns().isOnCooldown(stack) && (waits && !gun.automatic || down && (gun.automatic || !wasDown) && wait <= 2);
 			boolean up = mc.options.getCameraType().isFirstPerson() || raised.getOrDefault(p.getId(), new float[2])[1] >= 1;
 			if (waits && up && wait == 0) {
 				waits = false;
-				Vec3 at = target(mc, p, gun);
-				ClientPlayNetworking.send(new Net.ShootC2S(at.x, at.y, at.z, aim > 0.5F));
+				Vec3 at = hand != null ? hit(p, gun, hand.at(), hand.forward()).getLocation() : target(mc, p, gun);
+				ClientPlayNetworking.send(new Net.ShootC2S(at.x, at.y, at.z, hand != null || aim > 0.5F));
 				wait = gun.every;
 				if (Guns.loaded(stack) > 0) {
+					VrPlayers.buzz(gun.automatic ? 0.05F : 0.12F);
 					kick = Math.min(3, kick + (gun == Guns.Gun.SNIPER ? 4 : gun == Guns.Gun.SHOTGUN ? 3 : gun.automatic ? 0.55F : 1.2F));
 				} else ClientPlayNetworking.send(new Net.ReloadC2S());
 			}
 		}
 		wasDown = down;
+		wasUse = use;
+	}
+
+	/** Whom a gun in a hand in VR points at. */
+	private static @Nullable Entity pointsAt(LocalPlayer p, Guns.Gun gun, VrPlayers.Hand hand) {
+		return hit(p, gun, hand.at(), hand.forward()) instanceof EntityHitResult e ? e.getEntity() : null;
 	}
 
 	/** What the crosshair is on: the line goes from the camera, but starts beside the player, not behind them. */
 	private static Vec3 target(Minecraft mc, LocalPlayer p, Guns.Gun gun) {
 		var camera = mc.gameRenderer.mainCamera();
 		Vec3 way = new Vec3(camera.forwardVector()), from = camera.position();
-		from = from.add(way.scale(Math.max(0, p.getEyePosition().subtract(from).dot(way) + 0.5)));
+		return hit(p, gun, from.add(way.scale(Math.max(0, p.getEyePosition().subtract(from).dot(way) + 0.5))), way).getLocation();
+	}
+
+	private static HitResult hit(LocalPlayer p, Guns.Gun gun, Vec3 from, Vec3 way) {
 		Vec3 to = from.add(way.scale(gun.range));
 		HitResult wall = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 		if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
 		EntityHitResult body = ProjectileUtil.getEntityHitResult(p.level(), p, from, to, new AABB(from, to).inflate(1), e -> !e.isSpectator() && e.isPickable() && e != p.getVehicle(), 0.1F);
-		return body != null ? body.getLocation() : to;
+		return body != null ? body : wall;
 	}
 
 	/** The flash at the barrel and the streak to where it hit. */
@@ -267,6 +280,11 @@ public final class CityClient {
 		Vec3 to = new Vec3(p.x(), p.y(), p.z()), eye = who.getEyePosition(), way = to.subtract(eye).normalize();
 		Vec3 barrel = eye.add(way.scale(Guns.held(who) == null ? 1.1 : dev.jolly.client.render.GunPose.muzzle(Guns.held(who)))).add(new Vec3(-way.z, 0, way.x).scale(0.26)).add(0, -0.13, 0), line = to.subtract(barrel);
 		if (who == mc.player && mc.options.getCameraType().isFirstPerson()) barrel = eye.add(barrel.subtract(eye).scale(1.3));
+		VrPlayers.Hand hand = who == mc.player ? VrPlayers.hand() : null;
+		if (hand != null && Guns.held(who) != null) {
+			barrel = hand.at().add(new Vec3(hand.turn().transform(dev.jolly.client.render.GunPose.barrel(Guns.held(who))).mul(hand.scale())));
+			line = to.subtract(barrel);
+		}
 		mc.level.addParticle(ParticleTypes.WHITE_SMOKE, barrel.x, barrel.y, barrel.z, way.x * 0.05, 0.02, way.z * 0.05);
 		bullets.add(new Bullet(barrel, line.normalize(), line.length(), System.nanoTime()));
 	}
@@ -280,6 +298,13 @@ public final class CityClient {
 	public static void bullets(net.minecraft.client.renderer.SubmitNodeCollector collector, Vec3 camera) {
 		long now = System.nanoTime();
 		bullets.removeIf(b -> (now - b.since) / 1e9 * 240 + 1 > b.far); // blocks a second
+		Minecraft mc = Minecraft.getInstance();
+		Guns.Gun gun = mc.player == null || mc.gui.screen() != null ? null : Guns.held(mc.player);
+		VrPlayers.Hand hand = gun == null ? null : VrPlayers.hand();
+		if (hand != null) { // there is no crosshair in VR: a spot of light where the gun points
+			Vec3 at = hit(mc.player, gun, hand.at(), hand.forward()).getLocation().subtract(hand.forward().scale(0.02)).subtract(camera);
+			dev.jolly.client.render.GunPose.spot(at.toVector3f(), hand.forward().toVector3f(), (float) at.length(), collector);
+		}
 		for (Bullet b : bullets) dev.jolly.client.render.GunPose.streak(b.from.add(b.way.scale((now - b.since) / 1e9 * 240 + 1)).subtract(camera).toVector3f(), b.way.toVector3f(), collector);
 	}
 
@@ -292,7 +317,7 @@ public final class CityClient {
 		Guns.Gun gun = Guns.held(p);
 		int w = g.guiWidth(), h = g.guiHeight();
 		if ((inside || gun != null) && !mc.options.getCameraType().isFirstPerson() && !p.isSpectator() && (gun != null || !p.isPassenger())) crosshair(g, w / 2, h / 2, gun);
-		if (gun != null && mc.options.getCameraType().isFirstPerson() && dev.jolly.client.render.GunPose.scoped(gun, aim)) {
+		if (gun != null && mc.options.getCameraType().isFirstPerson() && dev.jolly.client.render.GunPose.scoped(gun, aim) && !VrPlayers.on()) {
 			int x = (w - h) / 2;
 			g.fill(0, 0, x, h, 0xFF000000);
 			g.fill(x + h, 0, w, h, 0xFF000000);

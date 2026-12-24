@@ -27,6 +27,16 @@ public abstract class FirstPersonHandsMixin {
 		pose.popPose();
 	}
 
+	/** Vivecraft draws each hand by itself, where the controller is. */
+	@com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "submitArmWithItem")
+	private void jolly$gunInVr(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state, float partialTicks, float pitch, net.minecraft.world.InteractionHand hand, float attack,
+		net.minecraft.world.item.ItemStack stack, float down, PoseStack pose, SubmitNodeCollector collector, int light, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+		var player = Minecraft.getInstance().player;
+		var gun = player == null || hand != net.minecraft.world.InteractionHand.MAIN_HAND || !(stack.getItem() instanceof dev.jolly.feature.Guns.GunItem) || !dev.jolly.client.VrPlayers.on() ? null : dev.jolly.client.CityClient.pose(player, partialTicks);
+		original.call(playerState, state, partialTicks, pitch, hand, attack, gun == null ? stack : net.minecraft.world.item.ItemStack.EMPTY, down, pose, collector, light);
+		if (gun != null) gun.submitHand(pose, collector, light);
+	}
+
 	@Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
 	private void jolly$holdPhone(float partialTicks, PoseStack pose, SubmitNodeCollector collector, PlayerRenderState playerState,
 		FirstPersonHandsAndItemsRenderState state, CallbackInfo ci) {

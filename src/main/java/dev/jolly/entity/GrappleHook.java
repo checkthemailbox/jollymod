@@ -44,7 +44,7 @@ public class GrappleHook extends ThrowableItemProjectile {
 
 	public GrappleHook(Player p, ItemStack stack) {
 		super(JollyRegistry.GRAPPLE_HOOK, p, p.level(), stack);
-		setDeltaMovement(p.getLookAngle().scale(SPEED));
+		setDeltaMovement(dev.jolly.feature.VrRelay.aim(p).scale(SPEED));
 	}
 
 	/** Not the big ones: nothing larger than an iron golem, and no boss. */

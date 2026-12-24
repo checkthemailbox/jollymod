@@ -20,8 +20,8 @@ import org.vivecraft.client_vr.settings.VRSettings;
 final class MovementTest {
 	private MovementTest() {}
 
-	/** Where the ground is in the room of somebody who stands upright (their eyes are 1.62 high and 0.92 above it). */
-	private static final float GROUND = 0.70F;
+	/** Where the ground is in the room of somebody who stands upright (their eyes are 1.62 high and 0.65 above it). */
+	private static final float GROUND = 0.97F;
 	private static final int RIGHT = 0, LEFT = 1, HEAD = 2;
 
 	static void run(ClientGameTestContext ctx, String key) {
@@ -29,6 +29,9 @@ final class MovementTest {
 		switch (key) {
 			case "movement" -> moves(ctx);
 			case "movement_mods" -> plays(ctx);
+			case "movement_guns" -> guns(ctx);
+			case "movement_big" -> big(ctx);
+			case "movement_ice" -> ice(ctx);
 			case "movement_record" -> record(ctx);
 			default -> throw new AssertionError(key);
 		}
@@ -44,19 +47,72 @@ final class MovementTest {
 		for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> VRState.VR_RUNNING); i++) ctx.waitTick();
 		WinterTest.check(ctx.computeOnClient(mc -> VRState.VR_RUNNING), "VR does not start");
 		ctx.runOnClient(mc -> ClientDataHolderVR.getInstance().vrSettings.seated = false); // it sits down when there is no headset
+		ctx.runOnClient(mc -> ClientDataHolderVR.getInstance().registerTracker(FRAMES));
 		rest();
 	}
 
 	// ---------- the headset ----------
 
+	private static final Vector3f[] FROM = {new Vector3f(), new Vector3f(), new Vector3f()}, TO = {new Vector3f(), new Vector3f(), new Vector3f()}, IS = {new Vector3f(), new Vector3f(), new Vector3f()};
+	private static final long[] SINCE = new long[3];
+	/** Where the right hand first touched something, how far the picture showed it from there since, and how many frames that were. */
+	private static Vec3 held;
+	private static double slipped;
+	private static int frames;
+
+	/** A headset tells of every frame, not of every tick: everything is on its way to where it was put for a tick. */
+	private static final org.vivecraft.api.client.Tracker FRAMES = new org.vivecraft.api.client.Tracker() {
+		@Override
+		public ProcessType processType() {
+			return ProcessType.PER_FRAME;
+		}
+
+		@Override
+		public boolean isActive(net.minecraft.client.player.LocalPlayer player) {
+			return true;
+		}
+
+		@Override
+		public void activeProcess(net.minecraft.client.player.LocalPlayer player) {
+			var vr = ClientDataHolderVR.getInstance();
+			frames++;
+			try { // or the pointer does nothing
+				var tracking = org.vivecraft.client_vr.provider.MCVR.class.getDeclaredField("controllerTracking");
+				tracking.setAccessible(true);
+				((boolean[]) tracking.get(NullVR.get()))[RIGHT] = true;
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			Vec3 hand = vr.vrPlayer.vrdata_world_render.getController(RIGHT).getPosition();
+			if (!vr.jollyMovementTracker.isTouching(RIGHT)) held = null;
+			else if (held == null) held = hand;
+			else slipped = Math.max(slipped, hand.subtract(held).horizontalDistance());
+			synchronized (TO) {
+				for (int part = 0; part < 3; part++) move(part, FROM[part].lerp(TO[part], Math.min(1, (System.nanoTime() - SINCE[part]) / 5.0E7F), IS[part]));
+			}
+		}
+	};
+
 	private static void put(int part, float x, float y, float z, Quaternionf turn) {
+		synchronized (TO) {
+			FROM[part].set(IS[part]);
+			TO[part].set(x, y, z);
+			SINCE[part] = System.nanoTime();
+		}
+		try {
+			var turns = NullVR.class.getDeclaredField("deviceRotations");
+			turns.setAccessible(true);
+			((Quaternionf[]) turns.get(NullVR.get()))[part].set(turn);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void move(int part, Vector3f to) {
 		try {
 			var offsets = NullVR.class.getDeclaredField("deviceOffsets");
-			var turns = NullVR.class.getDeclaredField("deviceRotations");
 			offsets.setAccessible(true);
-			turns.setAccessible(true);
-			((Vector3f[]) offsets.get(NullVR.get()))[part].set(x, y, z);
-			((Quaternionf[]) turns.get(NullVR.get()))[part].set(turn);
+			((Vector3f[]) offsets.get(NullVR.get()))[part].set(to);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
@@ -113,11 +169,12 @@ final class MovementTest {
 
 			// the head is a body's length above the ground, and nothing moves by itself
 			double eyes = eyes(ctx);
-			WinterTest.check(Math.abs(eyes - 0.92) < 0.02, "the eyes are " + eyes + " above the ground");
-			ctx.takeScreenshot("movement_view"); // the picture itself moves the room for a tick
+			WinterTest.check(Math.abs(eyes - 0.65) < 0.02, "the eyes are " + eyes + " above the ground");
+			ctx.takeScreenshot("movement_view"); // the picture itself moves the player for a tick
+			ctx.waitTicks(15);
 			Vec3 from = at(ctx);
 			ctx.waitTicks(20);
-			WinterTest.check(at(ctx).distanceTo(from) < 0.01, "moved without touching anything");
+			WinterTest.check(at(ctx).distanceTo(from) < 0.01, "moved without touching anything, from " + from + " to " + at(ctx));
 
 			// no legs: the keys for walking and jumping do nothing
 			ctx.getInput().holdKey(o -> o.keyUp);
@@ -130,13 +187,18 @@ final class MovementTest {
 			// pulls themselves along the ground
 			hands(0.3F, GROUND - 0.02F, -0.5F);
 			ctx.waitTicks(2);
+			slipped = frames = 0;
 			for (int i = 1; i <= 20; i++) {
 				hands(0.3F, GROUND - 0.02F, -0.5F + 0.6F * i / 20);
 				ctx.waitTick();
 			}
+			ctx.waitTicks(3);
 			double pulled = from.z - at(ctx).z;
 			System.out.println("(winter) pulled " + pulled);
 			WinterTest.check(pulled > 0.5 && pulled < 0.7, "pulled themselves " + pulled + " blocks instead of 0.6");
+			// the hand stays where it holds on to the ground in every picture, so nothing is behind the hands
+			System.out.println("(winter) slipped " + slipped + " in " + frames + " frames");
+			WinterTest.check(frames > 25 && slipped < 0.01, "the hand slips " + slipped + " in " + frames + " frames");
 			rest();
 			ctx.waitTicks(10);
 
@@ -150,30 +212,37 @@ final class MovementTest {
 			}
 			double far = from.z - at(ctx).z;
 			System.out.println("(winter) leapt " + far + " far, " + top + " high");
-			WinterTest.check(top > 1.1 && top < 4 && far > 3 && far < 9, "leapt " + far + " far and " + top + " high");
+			WinterTest.check(top > 0.7 && top < 1.6 && far > 2 && far < 5, "leapt " + far + " far and " + top + " high");
 
-			// climbs a wall, hand over hand, and hangs on it for a moment only
-			server.runCommand("fill 97 101 126 103 112 126 bricks");
-			go(ctx, server, 100.5, 101, 127.35);
-			top = 0;
-			for (int grip = 0; grip < 16; grip++) {
-				int side = grip % 2 == 0 ? 1 : -1;
-				hand(-side, 0.3F, 1.7F, -0.1F, 0, 0.3F, -1);
-				for (int i = 0; i <= 5; i++) {
-					hand(side, 0.25F, 1.85F - 0.7F * i / 5, -0.6F + 0.2F * i / 5, 0, 0.5F, -1); // up, and towards the wall
-					ctx.waitTick();
-					top = Math.max(top, at(ctx).y - 101);
-				}
-			}
+			// climbs between two walls: a hand sticks to one only as long as it presses against it
+			server.runCommand("fill 99 101 125 99 114 128 bricks");
+			server.runCommand("fill 101 101 125 101 114 128 bricks");
+			go(ctx, server, 100.5, 101, 126.5);
+			top = climb(ctx, 14);
 			System.out.println("(winter) climbed " + top);
 			WinterTest.check(top > 5, "climbed only " + top + " blocks");
+			rest();
 			ctx.waitTicks(60);
 			WinterTest.check(at(ctx).y < 101.01, "still hangs on the wall");
+
+			// they are low enough for a hole of one block
+			server.runCommand("fill 98 102 119 102 102 122 bricks");
+			go(ctx, server, 100.5, 101, 124.3);
+			for (int pull = 0; pull < 6; pull++) {
+				hands(0.3F, GROUND + 0.2F, -0.5F);
+				ctx.waitTicks(3);
+				for (int i = 0; i <= 8; i++) {
+					hands(0.3F, GROUND - 0.02F, -0.5F + 0.6F * i / 8);
+					ctx.waitTick();
+				}
+			}
+			System.out.println("(winter) crawled to " + at(ctx));
+			WinterTest.check(at(ctx).z < 122.3, "does not fit under a block, " + at(ctx));
 
 			// Jolly Mod sends the pose, and the fork tells the server, which tells everybody
 			var me = ctx.computeOnClient(mc -> mc.player.getUUID());
 			WinterTest.check(dev.jolly.feature.VrRelay.heard(me), "Jolly Mod does not send the movements");
-			WinterTest.check(org.vivecraft.client_vr.gameplay.trackers.JollyMovementTracker.OTHERS.contains(me), "nobody was told about the legs");
+			WinterTest.check(org.vivecraft.common.JollyBodies.CLIENT.containsKey(me), "nobody was told about the legs");
 			rest();
 			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
 			ctx.waitTicks(5);
@@ -181,11 +250,108 @@ final class MovementTest {
 			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 
 			// with legs again
+			go(ctx, server, 100.5, 101, 135.5);
 			ctx.runOnClient(mc -> ClientDataHolderVR.getInstance().vrSettings.jollyMovement = false);
 			ctx.waitTicks(10);
-			WinterTest.check(!org.vivecraft.client_vr.gameplay.trackers.JollyMovementTracker.OTHERS.contains(me), "nobody was told that the legs are back");
-			WinterTest.check(eyes(ctx) > 1.6, "still low with legs");
+			WinterTest.check(!org.vivecraft.common.JollyBodies.CLIENT.containsKey(me), "nobody was told that the legs are back");
+			WinterTest.check(eyes(ctx) > 1.6, "still low with legs, " + eyes(ctx));
 		}
+	}
+
+	/** On ice hands hold on for a start; a body that is fast slides on, and jumps without losing that. */
+	private static void ice(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			WinterTest.floor(ctx, server, "survival");
+			server.runCommand("fill 85 100 86 115 100 146 packed_ice");
+			go(ctx, server, 100.5, 101, 143.5);
+			Vec3 from = at(ctx);
+			leap(ctx, 3, 0.15F, 0.6F);
+			ctx.waitTicks(4);
+			double started = from.z - at(ctx).z;
+			System.out.println("(winter) started " + started);
+			WinterTest.check(started > 0.6, "started " + started + " on ice");
+
+			hands(0.3F, GROUND - 0.06F, -0.3F); // hands on the ice and still: it goes on
+			ctx.waitTicks(4);
+			from = at(ctx);
+			ctx.waitTicks(10);
+			double slid = (from.z - at(ctx).z) * 2;
+			System.out.println("(winter) slides at " + slid + " m/s");
+			WinterTest.check(slid > 1.5, "slides at " + slid + " m/s");
+
+			from = at(ctx);
+			for (int i = 1; i <= 3; i++) { // straight down
+				hands(0.3F, GROUND - 0.06F - 0.4F * i / 3, -0.3F);
+				ctx.waitTick();
+			}
+			rest();
+			double top = 0;
+			Vec3 up = at(ctx);
+			for (int i = 0; i < 8; i++) {
+				ctx.waitTick();
+				top = Math.max(top, at(ctx).y - from.y);
+			}
+			double on = (up.z - at(ctx).z) / 0.4;
+			System.out.println("(winter) jumps " + top + " high off the ice, on at " + on + " m/s");
+			WinterTest.check(top > 0.6 && on > 0.7 * slid, "jumps " + top + " high, on at " + on + " m/s");
+		}
+	}
+
+	/** With a world scale of 1.8 everything is as many times bigger, and holds on as well. */
+	private static void big(ClientGameTestContext ctx) {
+		float size = 1.8F;
+		ctx.runOnClient(mc -> ClientDataHolderVR.getInstance().vrSettings.worldScale = size);
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			WinterTest.floor(ctx, server, "survival");
+			go(ctx, server, 100.5, 101, 135.5);
+			ctx.waitTicks(20);
+			double eyes = eyes(ctx);
+			WinterTest.check(Math.abs(eyes - 0.65 * size) < 0.03, "the eyes are " + eyes + " above the ground");
+			Vec3 from = at(ctx);
+			hands(0.3F, GROUND - 0.02F, -0.5F);
+			ctx.waitTicks(2);
+			slipped = frames = 0;
+			for (int i = 1; i <= 20; i++) {
+				hands(0.3F, GROUND - 0.02F, -0.5F + 0.6F * i / 20);
+				ctx.waitTick();
+			}
+			ctx.waitTicks(3);
+			double pulled = from.z - at(ctx).z;
+			System.out.println("(winter) pulled " + pulled + ", slipped " + slipped + " in " + frames + " frames");
+			WinterTest.check(pulled > 0.5 * size && pulled < 0.7 * size && slipped < 0.02, "pulled " + pulled + ", slipped " + slipped);
+			rest();
+			ctx.waitTicks(10);
+			from = at(ctx);
+			leap(ctx, 3, 0.4F, 0.35F);
+			double top = 0;
+			for (int i = 0; i < 60; i++) {
+				ctx.waitTick();
+				top = Math.max(top, at(ctx).y - from.y);
+			}
+			System.out.println("(winter) leapt " + (from.z - at(ctx).z) + " far, " + top + " high");
+			WinterTest.check(top > 0.7 * size && top < 1.6 * size, "leapt " + top + " high");
+			float health = ctx.computeOnClient(mc -> mc.player.getHealth());
+			WinterTest.check(health == 20, "a leap hurts, " + health);
+		}
+	}
+
+	/** Up between two walls: both hands press against them and pull down, then reach up again without touching them. */
+	private static double climb(ClientGameTestContext ctx, int grips) {
+		double top = 0, from = at(ctx).y;
+		for (int grip = 0; grip < grips; grip++) {
+			for (int i = 0; i <= 5; i++) {
+				hands(0.5F + 0.02F * i, 1.95F - 0.8F * i / 5, -0.3F);
+				ctx.waitTick();
+				top = Math.max(top, at(ctx).y - from);
+			}
+			for (int i = 1; i <= 2; i++) {
+				hands(0.3F, 1.15F + 0.4F * i, -0.3F);
+				ctx.waitTick();
+			}
+		}
+		return top;
 	}
 
 	private static double eyes(ClientGameTestContext ctx) {
@@ -246,6 +412,17 @@ final class MovementTest {
 			}
 			double far = from.z - at(ctx).z;
 			System.out.println("(winter) leapt " + far + " with a pickaxe");
+
+			// in the air it mines as fast as on the ground, for the server as well
+			float ground = ctx.computeOnClient(mc -> mc.player.getDestroySpeed(Blocks.STONE.defaultBlockState()));
+			server.runCommand("tp @a 100.5 115 135.5");
+			ctx.waitTicks(10);
+			boolean flies = ctx.computeOnClient(mc -> !mc.player.onGround()) && server.computeOnServer(sv -> !sv.getPlayerList().getPlayers().getFirst().onGround());
+			float air = ctx.computeOnClient(mc -> mc.player.getDestroySpeed(Blocks.STONE.defaultBlockState()));
+			float there = server.computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getDestroySpeed(Blocks.STONE.defaultBlockState()));
+			System.out.println("(winter) mines at " + ground + ", in the air at " + air + " and on the server at " + there + ", flies " + flies);
+			WinterTest.check(flies && ground == 8 && air == ground && there == ground, "slower in the air");
+			ctx.waitTicks(25);
 			WinterTest.check(far > 5, "a pickaxe in the hand stops the pushing, " + far);
 			WinterTest.check(server.computeOnServer(sv -> BlockPos.betweenClosedStream(90, 100, 120, 110, 100, 140).allMatch(b -> sv.overworld().getBlockState(b).is(Blocks.STONE))), "a push mined the ground");
 
@@ -304,6 +481,12 @@ final class MovementTest {
 			ctx.getInput().holdKey(o -> o.keyUp);
 			ctx.waitTicks(15);
 			eye(ctx, "eye_car");
+			int gear = ctx.computeOnClient(mc -> ((dev.jolly.entity.Car) mc.player.getVehicle()).gear());
+			ctx.runOnClient(mc -> org.vivecraft.client_vr.provider.MCVR.get().getInputAction("vivecraft.key.hotbarPrev").pressBinding()); // the grip of the left controller
+			ctx.waitTicks(4);
+			int now = ctx.computeOnClient(mc -> ((dev.jolly.entity.Car) mc.player.getVehicle()).gear());
+			System.out.println("(winter) gear " + gear + " to " + now);
+			WinterTest.check(now == gear + 1, "the grip does not shift the gear, " + gear + " to " + now);
 			ctx.getInput().releaseKey(o -> o.keyUp);
 			WinterTest.check(at(ctx).distanceTo(from) > 0.5, "the car does not drive");
 			server.runCommand("ride @p dismount");
@@ -335,6 +518,145 @@ final class MovementTest {
 			}
 		}));
 		ctx.waitTicks(3);
+	}
+
+	// ---------- guns, the phone and the weapon wheel ----------
+
+	/** Chooses a key in the radial menu. */
+	private static void radial(ClientGameTestContext ctx, String key) {
+		ctx.runOnClient(mc -> {
+			WinterTest.check(java.util.List.of(ClientDataHolderVR.getInstance().vrSettings.vrRadialItems).contains(key), key + " is not in the radial menu");
+			org.vivecraft.client_vr.provider.MCVR.get().getInputAction(key).holdBinding();
+		});
+		ctx.waitTicks(8);
+	}
+
+	/** The right hand points at a place on the open screen, in its own pixels, and pulls the trigger. */
+	private static void tap(ClientGameTestContext ctx, double x, double y) {
+		var to = ctx.computeOnClient(mc -> {
+			float wide = 1.5F * org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.GUI_SCALE, high = wide * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getGuiScaledWidth();
+			var at = new Vector3f((float) (x / mc.gui.screen().width - 0.5) * wide, (float) (0.5 - y / mc.gui.screen().height) * high, 0);
+			return org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.GUI_ROTATION_ROOM.transformDirection(at).add(org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.GUI_POS_ROOM);
+		});
+		hand(1, 0.3F, 1.2F, -0.1F, to.x - 0.3F, to.y - 1.2F, to.z + 0.1F);
+		ctx.waitTicks(20); // the pointer is smooth
+		ctx.runOnClient(mc -> org.vivecraft.client_vr.provider.MCVR.get().getInputAction(org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.KEY_LEFT_CLICK).pressBinding());
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> org.vivecraft.client_vr.provider.MCVR.get().getInputAction(org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.KEY_LEFT_CLICK).unpressBinding());
+		ctx.waitTicks(12);
+	}
+
+	private static int loaded(TestServerContext server) {
+		return server.computeOnServer(sv -> dev.jolly.feature.Guns.loaded(sv.getPlayerList().getPlayers().getFirst().getMainHandItem()));
+	}
+
+	private static void guns(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			WinterTest.floor(ctx, server, "survival");
+
+			// the hand aims, not the head: a pig on the left dies while the player looks straight ahead
+			give(server, "jollymod:pistol");
+			server.runCommand("give @a jollymod:bullets 64");
+			server.runCommand("summon pig 94.5 101 130.15 {NoAI:1b}");
+			go(ctx, server, 100.5, 101, 130.5);
+			hand(1, 0.2F, GROUND + 0.4F, -0.35F, -1, 0, 0);
+			ctx.waitTicks(5);
+			int full = loaded(server);
+			for (int i = 0; i < 4; i++) {
+				ctx.getInput().holdKey(o -> o.keyAttack);
+				ctx.waitTicks(2);
+				ctx.getInput().releaseKey(o -> o.keyAttack);
+				ctx.waitTicks(8);
+			}
+			System.out.println("(winter) fired " + (full - loaded(server)));
+			WinterTest.check(loaded(server) == full - 4, "fired " + (full - loaded(server)) + " of 4 times");
+			WinterTest.check(server.computeOnServer(sv -> sv.overworld().getEntities(net.minecraft.world.entity.EntityTypes.PIG, e -> e.isAlive() && e.getHealth() == e.getMaxHealth()).isEmpty()), "the gun does not hit what the hand points at");
+			// the button for aiming reloads
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitTicks(3);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			ctx.waitTicks(3);
+			WinterTest.check(loaded(server) == full, "not reloaded");
+			// so do the snowball cannon and the grappling hook
+			server.runCommand("gamemode creative @a");
+			for (String thing : java.util.List.of("snowball_cannon", "grappling_hook")) {
+				give(server, "jollymod:" + thing);
+				hand(1, 0.2F, GROUND + 0.4F, -0.35F, -1, 0.5F, 0);
+				ctx.waitTicks(5);
+				ctx.getInput().holdKey(o -> o.keyUse);
+				ctx.waitTicks(2);
+				ctx.getInput().releaseKey(o -> o.keyUse);
+				ctx.waitTicks(2);
+				double[] flies = server.computeOnServer(sv -> {
+					for (var e : sv.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.projectile.Projectile) return new double[] {e.getX() - 100.5, e.getZ() - 130.5};
+					return null;
+				});
+				System.out.println("(winter) " + thing + " flies to " + java.util.Arrays.toString(flies));
+				WinterTest.check(flies != null && flies[0] < -1 && Math.abs(flies[1]) < 0.6, thing + " does not fly where the hand points");
+				server.runCommand("kill @e[type=!player]");
+				ctx.waitTicks(20);
+			}
+			server.runCommand("gamemode survival @a");
+			go(ctx, server, 100.5, 101, 130.5);
+			for (String gun : java.util.List.of("pistol", "smg", "rifle", "shotgun", "sniper")) {
+				give(server, "jollymod:" + gun);
+				hand(1, 0.12F, 1.42F, -0.42F, 0, 0, -1);
+				hand(-1, 0.25F, 1.3F, -0.4F, 0.4F, 0.3F, -1);
+				ctx.waitTicks(12);
+				eye(ctx, "eye_" + gun);
+			}
+
+			// the phone comes out in the left hand, and the right one points at it
+			hand(-1, 0.12F, 1.25F, -0.45F, 0, 0.6F, -1);
+			radial(ctx, "key.jollymod.phone");
+			WinterTest.check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof dev.jolly.client.phone.PhoneScreen), "no phone");
+			ctx.waitTicks(20);
+			double off = ctx.computeOnClient(mc -> (double) org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler.GUI_POS_ROOM.distance(-0.12F, 1.25F, -0.45F));
+			WinterTest.check(off < 0.3, "the phone is " + off + " from the hand");
+			double[] middle = ctx.computeOnClient(mc -> {
+				var p = (dev.jolly.client.phone.PhoneScreen) mc.gui.screen();
+				return new double[] {p.screenLeft() + dev.jolly.client.phone.PhoneScreen.W * p.guiScale() / 2, p.screenTop(), p.guiScale()};
+			});
+			tap(ctx, middle[0], middle[1] + 200 * middle[2]); // unlocks it
+			eye(ctx, "eye_phone");
+			tap(ctx, middle[0] + 25 * middle[2], middle[1] + 382 * middle[2]); // the camera, the third one at the bottom
+			String app = ctx.computeOnClient(mc -> String.valueOf(((dev.jolly.client.phone.PhoneScreen) mc.gui.screen()).current() == null ? null : ((dev.jolly.client.phone.PhoneScreen) mc.gui.screen()).current().name));
+			System.out.println("(winter) opened " + app);
+			server.runCommand("summon pig ~ ~ ~ {NoAI:1b}".replace("~ ~ ~", "99.5 101 126.5"));
+			ctx.waitTicks(10);
+			eye(ctx, "eye_app");
+			WinterTest.check(ctx.computeOnClient(mc -> ClientDataHolderVR.getInstance().cameraTracker.isVisible()), "the camera of the phone is off");
+			tap(ctx, middle[0], middle[1] + 374 * middle[2]); // takes a photo
+			ctx.waitTicks(10);
+			WinterTest.check(ctx.computeOnClient(mc -> dev.jolly.client.phone.CameraFeed.photoDir().list() != null), "no photo");
+			WinterTest.check(app.equals("Camera"), "the tap opens " + app);
+			ctx.runOnClient(mc -> new dev.jolly.client.phone.TextField("", 9) {{ focused = true; }}.draw(new dev.jolly.client.phone.CanvasTexture("test").begin(9, 9, 1), 0, 0, 9, 9, 0, 0));
+			WinterTest.check(ctx.computeOnClient(mc -> org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler.SHOWING), "no keyboard");
+			ctx.waitTicks(3);
+			eye(ctx, "eye_keyboard");
+			ctx.runOnClient(mc -> mc.gui.setScreen(null));
+			ctx.waitTicks(3);
+			WinterTest.check(!ctx.computeOnClient(mc -> org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler.SHOWING), "the keyboard stays");
+			ctx.waitTicks(15);
+			WinterTest.check(!ctx.computeOnClient(mc -> ClientDataHolderVR.getInstance().cameraTracker.isVisible()), "the camera of the phone stays on");
+
+			// Calora: still out of their own eyes, and the wheel is a screen to point at
+			server.runCommand("give @a jollymod:rifle");
+			server.runCommand("execute in jollymod:calora run tp @a 7.5 64 40.5 180 0");
+			ctx.waitTicks(100);
+			WinterTest.check(ctx.computeOnClient(mc -> dev.jolly.client.CityClient.inside() && mc.options.getCameraType().isFirstPerson()), "not in Calora in first person");
+			rest();
+			radial(ctx, "key.jollymod.weapon_wheel");
+			double[] size = ctx.computeOnClient(mc -> mc.gui.screen() == null ? null : new double[] {mc.gui.screen().width, mc.gui.screen().height});
+			WinterTest.check(size != null, "no weapon wheel");
+			eye(ctx, "eye_wheel");
+			tap(ctx, size[0] / 2 + 55, size[1] / 2 + 35); // the third slice of six
+			WinterTest.check(ctx.computeOnClient(mc -> mc.gui.screen() == null && dev.jolly.feature.Guns.held(mc.player) == dev.jolly.feature.Guns.Gun.RIFLE), "the wheel gives " + ctx.computeOnClient(mc -> dev.jolly.feature.Guns.held(mc.player)));
+			hand(1, 0.12F, 1.42F, -0.42F, 0, 0, -1);
+			ctx.waitTicks(10);
+			eye(ctx, "eye_calora");
+		}
 	}
 
 	// ---------- the film: this player moves by hand, "film_movement" shows it from outside ----------

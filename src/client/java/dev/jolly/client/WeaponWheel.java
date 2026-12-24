@@ -51,6 +51,11 @@ public final class WeaponWheel {
 	private static void tick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		boolean may = p != null && City.in(p.level()) && p.isAlive() && !p.isSpectator() && mc.gui.screen() == null;
+		if (VrPlayers.on()) { // there is no mouse to push: a screen, and the hand points at a gun
+			while (KEY.consumeClick()) if (may) mc.gui.setScreen(new Pick());
+			open = false;
+			return;
+		}
 		if (open == (may && KEY.isDown())) return;
 		open = !open;
 		if (open) {
@@ -72,6 +77,37 @@ public final class WeaponWheel {
 		int now = Math.floorMod(Math.round((float) (Math.atan2(x, -y) / Mth.TWO_PI * SLICES.length)), SLICES.length);
 		if (now != picked) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.8F, 0.15F));
 		picked = now;
+	}
+
+	private static final class Pick extends net.minecraft.client.gui.screens.Screen {
+		Pick() {
+			super(Component.translatable("key.jollymod.weapon_wheel"));
+			x = y = 0;
+			picked = java.util.Arrays.asList(SLICES).indexOf(Guns.held(Minecraft.getInstance().player));
+		}
+
+		@Override
+		public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {}
+
+		@Override
+		public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			x = y = 0;
+			move(mouseX - width / 2.0, mouseY - height / 2.0);
+			WeaponWheel.draw(g);
+		}
+
+		@Override
+		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
+			Guns.Gun gun = SLICES[picked];
+			onClose();
+			take(minecraft, minecraft.player, gun);
+			return true;
+		}
+
+		@Override
+		public boolean isPauseScreen() {
+			return false;
+		}
 	}
 
 	/** Where in the inventory such a gun is, the fullest one, or -1. */
@@ -109,7 +145,7 @@ public final class WeaponWheel {
 		LocalPlayer p = mc.player;
 		if (p == null) return;
 		int w = g.guiWidth(), h = g.guiHeight(), size = Math.min(230, h - 16), cx = w / 2, cy = h / 2;
-		g.fill(0, 0, w, h, 0x78000010);
+		if (open) g.fill(0, 0, w, h, 0x78000010);
 		String rounds = p.hasInfiniteMaterials() ? "∞" : "" + p.getInventory().countItem(Guns.BULLETS);
 		for (int i = 0; i < SLICES.length; i++) {
 			int slot = SLICES[i] == null ? -1 : find(p.getInventory(), SLICES[i]);

@@ -128,7 +128,14 @@ The shield still blocks everything from the front, and does two things a sword c
 ### Players in VR
 Play in VR with [Vivecraft](https://github.com/Vivecraft/VivecraftMod) (a separate mod, not included) and everybody else with Jolly Mod sees your head, hands, arms and body move, on an ordinary screen and without Vivecraft. The server and the player in VR need Jolly Mod too. In Vivecraft's seated mode you look like any other player.
 
-With our own fork of Vivecraft, players in VR have no legs and move by pushing themselves along with their hands. Everybody with Jolly Mod sees that, too.
+With our own fork of Vivecraft, players in VR have no legs and move by pushing themselves along with their hands. Everybody with Jolly Mod sees that, too. They mine as fast in the air as on the ground.
+
+Controls in VR:
+- **Guns, snowball cannon, grappling hook and thrown shield** go where your hand points. A spot of light shows where a gun aims. The trigger fires, and the button for "use" (A) reloads.
+- **Radial menu** (B): our fork adds the phone, weapon wheel, reload, whistle and both pockets to its free places, once. With the original Vivecraft, add them yourself in its radial menu settings.
+- **Phone:** point at it with your main hand and pull the trigger. It is in your other hand with our fork, and floats in front of you with the original. The keyboard opens when you tap a text field; on web pages, open it yourself (hold Y).
+- **Weapon wheel:** point at a gun and pull the trigger.
+- **Cars:** the grips shift up (left) and down (right).
 
 ### TV
 <img src="docs/gifs/tv.gif" width="480" alt="A video on the TV">

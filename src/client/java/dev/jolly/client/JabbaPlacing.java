@@ -77,7 +77,10 @@ public final class JabbaPlacing {
 
 	/** Its lowest corner when it stands centred on the block that the player looks at. */
 	private static @Nullable BlockPos corner(Minecraft mc) {
-		if (!(mc.player.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
+		VrPlayers.Hand hand = VrPlayers.hand();
+		var seen = hand == null ? mc.player.pick(REACH, 1, false) : mc.level.clip(new net.minecraft.world.level.ClipContext(hand.at(), hand.at().add(hand.forward().scale(REACH)),
+			net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+		if (!(seen instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
 		BlockPos at = mc.level.getBlockState(hit.getBlockPos()).canBeReplaced() ? hit.getBlockPos() : hit.getDirection() == Direction.DOWN ? hit.getBlockPos().below() : hit.getBlockPos().relative(hit.getDirection());
 		boolean along = (turn & 1) == 0;
 		return at.offset(-(along ? what.x() : what.z()) / 2, 0, -(along ? what.z() : what.x()) / 2);

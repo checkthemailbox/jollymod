@@ -169,7 +169,7 @@ public final class Visit {
 	public static @Nullable View view(float partialTicks) {
 		if (clip == null) return null;
 		now = (age + partialTicks) / 20;
-		if (!plays()) return null;
+		if (!plays() || VrPlayers.on()) return null;
 		Minecraft mc = Minecraft.getInstance();
 		Clip.Key to = clip.at("aim", now);
 		Vec3 eye = place(clip.at("eye", now).at()), aim = place(to.at()), stage = place(new Vector3f(0, 1.2F, 1.5F));

@@ -101,12 +101,13 @@ public final class CityArrival {
 	/** Once a frame: how far up the view still is, from 1 to 0. Stays down for players who turned Distortion Effects off. */
 	public static float up() {
 		go();
-		return time < 0 || !city || Minecraft.getInstance().options.screenEffectScale().get() == 0 ? 0 : 1 - between(0.5F, 4.6F);
+		return time < 0 || !city || VrPlayers.on() || Minecraft.getInstance().options.screenEffectScale().get() == 0 ? 0 : 1 - between(0.5F, 4.6F);
 	}
 
 	/** Draws over everything else. */
 	static void draw(GuiGraphicsExtractor g, float partialTicks) {
 		go();
+		if (VrPlayers.on()) return; // that would only be on the wrist
 		float in = Mth.lerp(partialTicks, old, covered);
 		sunset(g, in * in * (3 - 2 * in));
 		if (!city) title(g, Mth.clamp(in * 2 - 1, 0, 1));

@@ -53,7 +53,7 @@ public final class CarHud {
 			String name = CarGears.name(i);
 			g.text(font, name, gx + 4 - font.width(name) / 2, gy + 2, on ? 0xFF000000 : 0xFFB0B0B8, false);
 		}
-		if (driver) text(g, "scroll to shift", font, x + 64, y + 18, 0xFF8E8E93, 0.6F);
+		if (driver) text(g, VrPlayers.on() ? "grips shift" : "scroll to shift", font, x + 64, y + 18, 0xFF8E8E93, 0.6F);
 
 		// fuel
 		float fuel = car.fuel();

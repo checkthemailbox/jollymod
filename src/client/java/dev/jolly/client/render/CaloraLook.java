@@ -42,6 +42,10 @@ public final class CaloraLook {
 	private static final RenderPipeline LOOK = RenderPipelines.register(RenderPipeline.builder(FULL).withLocation(JollyMod.id("pipeline/calora_look")).withFragmentShader(JollyMod.id("core/calora_look"))
 		.withBindGroupLayout(BindGroupLayouts.SAMPLER1).withBindGroupLayout(BindGroupLayouts.SAMPLER2).build());
 
+	private static final RenderPipeline OPAQUE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET).withVertexShader("core/screenquad").withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+		.withBindGroupLayout(BindGroupLayouts.SAMPLER0).withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withLocation(JollyMod.id("pipeline/opaque")).withFragmentShader(JollyMod.id("core/opaque"))
+		.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALPHA)).build());
+
 	private static @Nullable TextureTarget scene, glow, blur;
 	/** The projection of the world in this frame, with everything that shakes the view. */
 	public static final Matrix4f projection = new Matrix4f();
@@ -85,6 +89,11 @@ public final class CaloraLook {
 			pass(GLOW, glow, transform(0, wide / (float) glow.height, 0), blur.getColorTextureView(), null, null);
 		}
 		pass(LOOK, main, RenderSystem.getDynamicUniforms().writeTransform(there, new Vector4f(sun, day), new Vector3f(), back), scene.getColorTextureView(), main.getDepthTextureView(), glow.getColorTextureView());
+	}
+
+	/** Makes a picture of the world opaque: where there is only fog, it is not. */
+	public static void opaque(RenderTarget picture, RenderTarget any) {
+		pass(OPAQUE, picture, transform(0, 0, 1), any.getColorTextureView(), null, null);
 	}
 
 	private static GpuBufferSlice transform(float x, float y, float bright) {

@@ -23,6 +23,12 @@ public class GameRendererMixin {
 		if (dev.jolly.client.CityCamera.on()) ci.cancel();
 	}
 
+	/** In VR there is no such HUD, and the world is drawn once for each eye and for the camera. */
+	@Inject(method = "renderLevel", at = @At("TAIL"))
+	private void jolly$cameraFeedInVr(CallbackInfo ci) {
+		if (dev.jolly.client.VrPlayers.on()) CameraFeed.capture(((GameRenderer) (Object) this).mainRenderTarget());
+	}
+
 	@Inject(method = "render3dHud", at = @At("HEAD"))
 	private void jolly$cameraFeed(CallbackInfo ci) {
 		dev.jolly.client.render.CaloraLook.apply(((GameRenderer) (Object) this).mainRenderTarget());

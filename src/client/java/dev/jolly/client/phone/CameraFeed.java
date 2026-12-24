@@ -37,12 +37,18 @@ public final class CameraFeed {
 			if (target != null) {
 				target.destroyBuffers();
 				target = null;
+				dev.jolly.client.VrPlayers.camera(false);
 			}
 			return;
+		}
+		if (dev.jolly.client.VrPlayers.on()) {
+			dev.jolly.client.VrPlayers.camera(true);
+			if (!dev.jolly.client.VrPlayers.films()) return;
 		}
 		if (target == null) target = new TextureTarget("jollymod camera", main.width, main.height, GpuFormat.RGBA8_UNORM, null);
 		else if (target.width != main.width || target.height != main.height) target.resize(main.width, main.height);
 		target.copyColorFrom(main);
+		dev.jolly.client.render.CaloraLook.opaque(target, main);
 	}
 
 	/** Draws the feed upright in a box on the phone, centre-cropped to its shape. False if there is no picture yet. */

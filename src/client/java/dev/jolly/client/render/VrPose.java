@@ -110,6 +110,7 @@ public final class VrPose {
 			put(m.head, neck, look);
 			m.body.setPos(neck.x, neck.y, neck.z);
 			m.body.setRotation(0, 0, 0);
+			m.body.yScale = Mth.clamp((24 - neck.y) / 12, 0.3F, 1); // low as they are, the body ends at the ground
 		} else if (sitting) {
 			put(m.head, new Vector3f(m.head.x, m.head.y, m.head.z), look);
 		} else {

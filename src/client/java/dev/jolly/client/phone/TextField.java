@@ -12,6 +12,7 @@ public class TextField {
 	public final String placeholder;
 	public final int maxLength;
 	public boolean focused;
+	private boolean typing;
 	public int cursor;
 
 	public TextField(String placeholder, int maxLength) {
@@ -25,6 +26,7 @@ public class TextField {
 	}
 
 	public void draw(Canvas g, int x, int y, int w, int h, int bg, int fg) {
+		if (typing != focused) dev.jolly.client.VrPlayers.keyboard(typing = focused);
 		Ui.round(g, x, y, w, h, h / 2, bg);
 		float s = 0.9F;
 		int ty = y + (h - 8) / 2 + 1;

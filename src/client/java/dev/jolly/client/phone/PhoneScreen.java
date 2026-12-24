@@ -125,6 +125,7 @@ public class PhoneScreen extends Screen {
 	protected void init() {
 		// 26.3 input runs on SDL: typed characters only arrive while text input is started
 		Minecraft.getInstance().textInputManager().startTextInput(this);
+		dev.jolly.client.VrPlayers.hold(this);
 		if (ClientPlayNetworking.canSend(Net.PhoneStateC2S.TYPE)) ClientPlayNetworking.send(new Net.PhoneStateC2S(true));
 		if (app != null && !locked) app.open();
 	}
@@ -240,6 +241,7 @@ public class PhoneScreen extends Screen {
 	@Override
 	public void removed() {
 		Minecraft.getInstance().textInputManager().stopTextInput(this);
+		dev.jolly.client.VrPlayers.keyboard(false);
 		if (app != null) app.close();
 		lastScreen = this;
 		if (ClientPlayNetworking.canSend(Net.PhoneStateC2S.TYPE)) ClientPlayNetworking.send(new Net.PhoneStateC2S(false));

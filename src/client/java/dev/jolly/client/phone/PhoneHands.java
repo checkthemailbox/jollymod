@@ -124,7 +124,7 @@ final class PhoneHands {
 	void draw(GuiGraphicsExtractor g, boolean front) {
 		Minecraft mc = Minecraft.getInstance();
 		var p = mc.player;
-		if (p == null || mc.getCameraEntity() != p || !mc.options.getCameraType().isFirstPerson() || p.isInvisible() || p.isSpectator()) return;
+		if (p == null || dev.jolly.client.VrPlayers.on() || mc.getCameraEntity() != p || !mc.options.getCameraType().isFirstPerson() || p.isInvisible() || p.isSpectator()) return;
 		int light = mc.getEntityRenderDispatcher().getPackedLightCoords(p, 1);
 		light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 9), LightCoordsUtil.sky(light)); // the screen shines on them
 		boolean points = front && away < 0 && System.currentTimeMillis() - tappedAt < TAP.seconds * 1000;

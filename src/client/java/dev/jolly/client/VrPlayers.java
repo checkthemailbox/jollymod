@@ -1,5 +1,6 @@
 package dev.jolly.client;
 
+import dev.jolly.feature.VrRelay;
 import dev.jolly.JollyMod;
 import dev.jolly.client.render.VrPose;
 import dev.jolly.net.Net;
@@ -39,6 +40,10 @@ public final class VrPlayers {
 	private static boolean fork;
 	/** What the player here sent in the last tick; null when they are not in VR, or sit in it. */
 	public static Net.@Nullable Vr sent;
+	/** Whether the player here stands in VR. */
+	private static boolean on;
+	/** The keys that a controller has no button for; our fork puts them into its radial menu. */
+	private static final String[] KEYS = {"key.jollymod.phone", "key.jollymod.weapon_wheel", "key.jollymod.reload", "key.jollymod.whistle", "key.jollymod.pocket_left", "key.jollymod.right_pocket"};
 	private static @Nullable Object level;
 	/** The height of whoever wears the headset here, as it seems so far; 0 before the first look. */
 	private static float tall;
@@ -59,6 +64,8 @@ public final class VrPlayers {
 			s.next = p.vr();
 			s.quiet = 0;
 		});
+		VrRelay.ownLegless = () -> sent != null && sent.legless();
+		VrRelay.own = () -> hand() instanceof Hand h ? h.forward() : null;
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.level != level) {
 				level = mc.level;
@@ -75,7 +82,82 @@ public final class VrPlayers {
 		});
 	}
 
+	/** Whether the player here is in VR (sitting at a desk with it is like without). */
+	public static boolean on() {
+		return on;
+	}
+
+	/** A hand in the world, as the player here sees it at the moment. */
+	public record Hand(Vec3 at, Quaternionf turn, float scale) {
+		public Vec3 forward() {
+			return new Vec3(turn.transform(new org.joml.Vector3f(0, 0, -1)));
+		}
+	}
+
+	/** The main hand of the player here, or null when they are not in VR. */
+	public static @Nullable Hand hand() {
+		if (!on || Minecraft.getInstance().player == null) return null;
+		try {
+			Object pose = ask(client, "client.VRClientAPI", "getWorldRenderPose");
+			if (pose == null) return null;
+			Object hand = ask(pose, "data.VRPose", "getMainHand");
+			return new Hand((Vec3) ask(hand, "data.VRBodyPartData", "getPos"), new Quaternionf((Quaternionfc) ask(hand, "data.VRBodyPartData", "getRotation")).normalize(), (float) ask(client, "client.VRClientAPI", "getWorldScale"));
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			failed(e);
+			return null;
+		}
+	}
+
+	/** Shakes the controller in the main hand for so many seconds. */
+	public static void buzz(float seconds) {
+		if (on) tell("triggerHapticPulse", constant("org.vivecraft.api.data.VRBodyPart", "MAIN_HAND"), seconds);
+	}
+
+	/** Opens or closes the keyboard that floats in front of the player. */
+	public static void keyboard(boolean open) {
+		if (on) tell(open ? "openKeyboard" : "closeKeyboard", constant("org.vivecraft.api.client.data." + (open ? "OpenKeyboardContext" : "CloseKeyboardContext"), "FORCE"));
+	}
+
+	/** The screen that opens is held in the other hand. */
+	public static void hold(net.minecraft.client.gui.screens.Screen screen) {
+		if (on && fork) tell("holdScreen", screen);
+	}
+
+	/** Whether the camera of the phone is on; our fork has it look out of the back of the phone. */
+	public static void camera(boolean wanted) {
+		if (on && fork) tell("setHeldCamera", wanted);
+	}
+
+	/** Whether the picture that is drawn at the moment is the one for the camera of the phone. */
+	public static boolean films() {
+		try {
+			Object api = Class.forName("org.vivecraft.api.client.VRRenderingAPI").getMethod("instance").invoke(null);
+			return ask(api, "client.VRRenderingAPI", "getCurrentRenderPass").toString().equals(fork ? "CAMERA" : "LEFT");
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			return false;
+		}
+	}
+
+	private static @Nullable Object constant(String type, String name) {
+		try {
+			return Class.forName(type).getField(name).get(null);
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return null;
+		}
+	}
+
+	/** For what is not worth more than a try: an older Vivecraft may not have it. */
+	private static void tell(String method, @Nullable Object... with) {
+		try {
+			ask(client, "client.VRClientAPI", method, with);
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			JollyMod.LOG.debug("Vivecraft: no {}", method, e);
+		}
+	}
+
 	private static void failed(Throwable e) {
+		on = false;
+		sent = null;
 		JollyMod.LOG.warn("This Vivecraft does not tell where the head and hands are; others will not see them move", e);
 		client = common = null;
 	}
@@ -94,11 +176,16 @@ public final class VrPlayers {
 
 	/** Tells the server how the player here holds themselves, if they are in VR (sitting at a desk with it is like without). */
 	private static void send(Minecraft mc) {
-		if (client == null || mc.player == null || mc.getCameraEntity() != mc.player || !ClientPlayNetworking.canSend(Net.VrC2S.TYPE)) return;
+		boolean was = on;
+		on = false;
+		sent = null;
+		if (client == null || mc.player == null) return;
 		try {
-			sent = null;
 			if (fork && Scenes.locked()) ask(client, "client.VRClientAPI", "pauseJollyMovement"); // an animation moves them
 			if (!(boolean) ask(client, "client.VRClientAPI", "isVRActive") || (boolean) ask(client, "client.VRClientAPI", "isSeated")) return;
+			on = true;
+			if (!was && fork) tell("addRadialKeys", (Object) KEYS);
+			if (mc.getCameraEntity() != mc.player || !ClientPlayNetworking.canSend(Net.VrC2S.TYPE)) return;
 			Object pose = ask(client, "client.VRClientAPI", "getPostTickWorldPose");
 			if (pose == null) return;
 			float scale = (float) ask(client, "client.VRClientAPI", "getWorldScale");

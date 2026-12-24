@@ -46,7 +46,7 @@ final class WinterTest {
 			case "visit" -> visit(ctx);
 			case "stranger" -> stranger(ctx);
 			case "film_santa", "film_herobrine" -> film(ctx, key.replace("film", "visit"));
-			case "vr", "film_vr", "film_movement", "movement", "movement_mods", "movement_record" -> {
+			case "vr", "film_vr", "film_movement", "movement", "movement_mods", "movement_guns", "movement_big", "movement_ice", "movement_record" -> {
 				try { // with -Pvivecraft=JAR there is MovementTest instead of VrTest, see build.gradle
 					Class.forName("dev.jolly.test." + (key.startsWith("movement") ? "MovementTest" : "VrTest")).getDeclaredMethod("run", ClientGameTestContext.class, String.class).invoke(null, ctx, key);
 				} catch (java.lang.reflect.InvocationTargetException e) {

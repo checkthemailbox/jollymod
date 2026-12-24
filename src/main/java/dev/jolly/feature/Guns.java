@@ -164,7 +164,7 @@ public final class Guns {
 		}
 		if (!player.hasInfiniteMaterials()) stack.set(LOADED, loaded(stack) - 1);
 		Vec3 aim = at.subtract(player.getEyePosition());
-		if (aim.lengthSqr() < 1 || aim.normalize().dot(player.getLookAngle()) < 0.7) aim = player.getLookAngle(); // only where they look
+		if (aim.lengthSqr() < 1 || !VrRelay.on(player) && aim.normalize().dot(player.getLookAngle()) < 0.7) aim = VrRelay.aim(player); // only where they look; a hand in VR points anywhere
 		fire(player.level(), player, gun, aim.normalize(), aimed ? 0.4 : 1, 1);
 		City.shotHeard(player);
 	}

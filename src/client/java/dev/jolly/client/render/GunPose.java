@@ -42,6 +42,7 @@ public final class GunPose {
 	private final CarMesh mesh;
 	private final Matrix4f[] moves = new Matrix4f[ALL];
 	private final boolean[] shown = new boolean[ALL];
+	private Vector3f belt = BELT;
 	/** Where the gun is, once somebody took the pose. */
 	private Matrix4f place;
 	private Vector3f right, left;
@@ -115,7 +116,7 @@ public final class GunPose {
 		Clip.Key fired = shots.isEmpty() ? null : fire.at("slide", shots.getLast().age);
 		float onBolt = shots.isEmpty() ? 0 : fire.at("bolt", shots.getLast().age).amount();
 		if (reload >= 0) {
-			Vector3f belt = new Matrix4f(place).invert().transformPosition(new Vector3f(BELT));
+			Vector3f belt = new Matrix4f(place).invert().transformPosition(new Vector3f(this.belt));
 			if (gun == Guns.Gun.SHOTGUN) { // shell by shell, then the pump
 				float shells = (reload - 0.1F) / 0.76F * 4, u = shells - Mth.floor(shells);
 				if (reload < 0.1F) hand = mix(hold, belt, reload / 0.1F);
@@ -253,6 +254,31 @@ public final class GunPose {
 	/** Something beside the gun, in its space. */
 	private static void extra(String name, Matrix4f at, PoseStack pose, SubmitNodeCollector collector, int light, boolean inWorld) {
 		CarMesh.named(name).submit(pose, collector, new Matrix4f[] {at}, new boolean[] {true}, light, inWorld);
+	}
+
+	/** Where the gun in a hand in VR points: so big that it looks the same at any distance. */
+	public static void spot(Vector3f at, Vector3f way, float far, SubmitNodeCollector collector) {
+		extra("gun_flash", new Matrix4f().rotate(new org.joml.Quaternionf().rotationTo(new Vector3f(0, 0, -1), way)).scale(0.08F * Mth.clamp(far, 1, 60)), at(at), collector, 0xF000F0, true);
+	}
+
+	/** How a gun lies in a hand in VR: the space of the controller has y up and points to -z, in metres. */
+	private static Matrix4f held(CarMesh mesh) {
+		Vector3f grip = mesh.point(RIGHT);
+		return new Matrix4f().translation(-grip.x, -grip.y, -grip.z + 0.04F);
+	}
+
+	/** Where the muzzle is from a hand in VR. */
+	public static Vector3f barrel(Guns.Gun gun) {
+		CarMesh mesh = mesh(gun);
+		return held(mesh).transformPosition(new Vector3f(mesh.point(MUZZLE)));
+	}
+
+	/** The gun in your own hand in VR; the hands are drawn by Vivecraft, and a full magazine comes up from below. */
+	public void submitHand(PoseStack pose, SubmitNodeCollector collector, int light) {
+		place = held(mesh).mul(kick);
+		belt = new Vector3f(-0.1F, -0.5F, 0.1F);
+		work();
+		draw(pose, collector, light, false);
 	}
 
 	/** Looking through the scope: only what is seen in it is drawn (CityClient). */

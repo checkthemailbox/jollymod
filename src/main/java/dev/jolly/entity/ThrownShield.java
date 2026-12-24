@@ -46,8 +46,9 @@ public class ThrownShield extends ThrowableItemProjectile {
 	public ThrownShield(ServerPlayer p, ItemStack stack, int slot) {
 		super(JollyRegistry.SHIELD, p, p.level(), stack);
 		this.slot = slot;
-		setPos(p.getEyePosition().add(p.getLookAngle().scale(0.6)).add(0, -0.2, 0));
-		setDeltaMovement(p.getLookAngle().scale(SPEED));
+		Vec3 aim = dev.jolly.feature.VrRelay.aim(p);
+		setPos(p.getEyePosition().add(aim.scale(0.6)).add(0, -0.12 * p.getEyeHeight(), 0));
+		setDeltaMovement(aim.scale(SPEED));
 	}
 
 	@Override

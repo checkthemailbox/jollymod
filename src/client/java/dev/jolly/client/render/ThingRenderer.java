@@ -99,6 +99,8 @@ public class ThingRenderer extends EntityRenderer<Entity, ThingRenderer.State> {
 	private Vec3 hand(Player p, float partialTicks) {
 		int side = p.getMainHandItem().is(JollyRegistry.GRAPPLING_HOOK) == (p.getMainArm() == HumanoidArm.RIGHT) ? 1 : -1;
 		if (entityRenderDispatcher.options.getCameraType().isFirstPerson() && p == Minecraft.getInstance().player) {
+			dev.jolly.client.VrPlayers.Hand hand = dev.jolly.client.VrPlayers.hand();
+			if (hand != null) return hand.at();
 			float fov = entityRenderDispatcher.options.fov().get();
 			return p.getEyePosition(partialTicks).add(entityRenderDispatcher.camera.getNearPlane(fov).getPointOnPlane(side * 0.5F, -0.45F).scale(960.0 / fov));
 		}

@@ -153,7 +153,7 @@ public final class Scenes {
 		since = on ? since + 1 : 0;
 		if (on && before == null) {
 			before = mc.options.getCameraType();
-			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			if (!VrPlayers.on()) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		} else if (!on && before != null) {
 			mc.options.setCameraType(before);
 			before = null;

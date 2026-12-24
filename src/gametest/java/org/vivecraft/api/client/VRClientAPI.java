@@ -29,4 +29,8 @@ public interface VRClientAPI {
 	default VRPose getPostTickWorldPose() {
 		return POSE[0];
 	}
+
+	default VRPose getWorldRenderPose() {
+		return POSE[0];
+	}
 }

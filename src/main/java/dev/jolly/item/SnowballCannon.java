@@ -51,16 +51,16 @@ public class SnowballCannon extends Item {
 		if (p.isSecondaryUseActive() || has < SHOT && !p.hasInfiniteMaterials()) return fill(level, p, stack, has);
 		if (level instanceof ServerLevel server) {
 			HugeSnowball ball = new HugeSnowball(level, p);
-			Vec3 look = p.getLookAngle();
-			ball.setPos(p.getEyePosition().add(look.scale(1.3)).add(0, -0.45, 0));
-			ball.shootFromRotation(p, p.getXRot(), p.getYRot(), 0, 1.9F, 0.4F);
+			Vec3 look = dev.jolly.feature.VrRelay.aim(p);
+			ball.setPos(p.getEyePosition().add(look.scale(1.3)).add(0, -0.28 * p.getEyeHeight(), 0)); // players in VR can be very low
+			ball.shootFromRotation(p, (float) -Math.toDegrees(Math.asin(look.y)), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), 0, 1.9F, 0.4F);
 			server.addFreshEntity(ball);
 			server.sendParticles(ParticleTypes.CLOUD, ball.getX() + look.x, ball.getY() + 0.3 + look.y, ball.getZ() + look.z, 14, 0.15, 0.15, 0.15, 0.06);
 			server.playSound(null, p.getX(), p.getY(), p.getZ(), JollyRegistry.fx("cannon_fire"), SoundSource.PLAYERS, 1.4F, 0.95F + level.getRandom().nextFloat() * 0.1F);
 			if (!p.hasInfiniteMaterials()) load(stack, has - SHOT);
 		} else {
 			clientFired.accept(p);
-			p.push(p.getLookAngle().multiply(-0.35, -0.2, -0.35)); // it kicks
+			p.push(dev.jolly.feature.VrRelay.aim(p).multiply(-0.35, -0.2, -0.35)); // it kicks
 		}
 		p.getCooldowns().addCooldown(stack, 18);
 		return InteractionResult.CONSUME;
