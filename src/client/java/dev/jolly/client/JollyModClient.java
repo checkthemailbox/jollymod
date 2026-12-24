@@ -73,6 +73,7 @@ public class JollyModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(JollyRegistry.SHIELD, dev.jolly.client.render.ThrownShieldRenderer::new);
 		dev.jolly.client.render.ThingRenderer.init();
 		CannonKick.init();
+		VrPlayers.init();
 		dev.jolly.entity.Sled.clientSounds = SledSound::tick;
 		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
 		dev.jolly.client.world.WorldsClient.init();

@@ -41,7 +41,7 @@ public final class DriverArms {
 	/** Your own hands are on the wheel in your own view. */
 	public static boolean firstPerson(LocalPlayer player) {
 		Minecraft mc = Minecraft.getInstance();
-		return driving(player) && player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() && !(mc.gui.screen() instanceof PhoneScreen) && !player.isInvisible();
+		return driving(player) && dev.jolly.client.VrPlayers.sent == null && player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() && !(mc.gui.screen() instanceof PhoneScreen) && !player.isInvisible();
 	}
 
 	/** Where a hand goes on the wheel (side: -1 left, 1 right), in the pixels of the driver's own model (y down, x to the left). */
@@ -86,7 +86,7 @@ public final class DriverArms {
 	static void submit(LocalPlayer player, Vector3f left, Vector3f right, PoseStack pose, SubmitNodeCollector collector, int light) {
 		var skin = player.getSkin();
 		boolean slim = skin.model() == PlayerModelType.SLIM;
-		ModelPart body = OWN.computeIfAbsent(slim, s -> Minecraft.getInstance().getEntityModels().bakeLayer(s ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER));
+		ModelPart body = OWN.computeIfAbsent(slim, s -> VrPose.whole(Minecraft.getInstance().getEntityModels().bakeLayer(s ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER)));
 		for (int side = -1; side <= 1; side += 2) {
 			ModelPart arm = body.getChild(side > 0 ? "right_arm" : "left_arm");
 			arm.getChild(side > 0 ? "right_sleeve" : "left_sleeve").visible = player.isModelPartShown(side > 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);

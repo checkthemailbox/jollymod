@@ -58,6 +58,7 @@ public class JollyMod implements ModInitializer {
 		dev.jolly.feature.Guide.init();
 		dev.jolly.feature.Parry.init();
 		dev.jolly.feature.Shields.init();
+		dev.jolly.feature.VrRelay.init();
 		dev.jolly.feature.Watcher.init();
 		dev.jolly.feature.Tow.init();
 		dev.jolly.feature.PopUp.init();

@@ -46,6 +46,16 @@ final class WinterTest {
 			case "visit" -> visit(ctx);
 			case "stranger" -> stranger(ctx);
 			case "film_santa", "film_herobrine" -> film(ctx, key.replace("film", "visit"));
+			case "vr", "film_vr", "film_movement", "movement", "movement_mods", "movement_record" -> {
+				try { // with -Pvivecraft=JAR there is MovementTest instead of VrTest, see build.gradle
+					Class.forName("dev.jolly.test." + (key.startsWith("movement") ? "MovementTest" : "VrTest")).getDeclaredMethod("run", ClientGameTestContext.class, String.class).invoke(null, ctx, key);
+				} catch (java.lang.reflect.InvocationTargetException e) {
+					if (e.getCause() instanceof Error wrong) throw wrong;
+					throw new RuntimeException(e.getCause());
+				} catch (ReflectiveOperationException e) {
+					throw new AssertionError(e);
+				}
+			}
 			default -> {
 				return false;
 			}
@@ -53,12 +63,12 @@ final class WinterTest {
 		return true;
 	}
 
-	private static void check(boolean ok, String wrong) {
+	static void check(boolean ok, String wrong) {
 		if (!ok) throw new AssertionError(wrong);
 	}
 
 	/** A flat stone floor at y 100 with nothing around. */
-	private static void floor(ClientGameTestContext ctx, TestServerContext server, String mode) {
+	static void floor(ClientGameTestContext ctx, TestServerContext server, String mode) {
 		server.runCommand("forceload add 80 80 120 150");
 		ctx.waitTicks(40);
 		for (String c : List.of("gamerule send_command_feedback false", "gamerule spawn_mobs false", "gamerule advance_time false", "gamerule advance_weather false", "difficulty normal", "gamemode " + mode + " @a", "time set noon", "effect give @a night_vision infinite 0 true",
@@ -764,6 +774,54 @@ final class WinterTest {
 		return all.isEmpty() ? null : (dev.jolly.entity.Steve) all.getFirst();
 	}
 
+	/** Films build/film/NAME.mp4 without sound, sixty pictures a second; before each tick and, on the client, before each picture (at how many ticks) something can happen. */
+	static java.nio.file.Path record(ClientGameTestContext ctx, String name, int ticks, java.util.function.IntConsumer before, java.util.function.DoubleConsumer frame) throws Exception {
+		java.nio.file.Path dir = java.nio.file.Files.createDirectories(java.nio.file.Path.of("../../film").toAbsolutePath().normalize());
+		var size = ctx.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+		var ffmpeg = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", size[0] + "x" + size[1], "-r", "60", "-i", "-",
+			"-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", dir.resolve(name + ".mp4").toString()).redirectOutput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+		var out = new java.io.BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20);
+		int[] done = {0};
+		for (int i = 0; i < ticks; i++) {
+			int tick = i;
+			before.accept(i);
+			ctx.runOnClient(mc -> {
+				mc.gui.toastManager().clear();
+				mc.gui.hud.getChat().clearMessages(false);
+				for (int k = 0; k < 3; k++) {
+					float part = k / 3F;
+					var time = new net.minecraft.client.DeltaTracker() {
+						@Override public float getGameTimeDeltaTicks() { return 1 / 3F; }
+						@Override public float getGameTimeDeltaPartialTick(boolean ignoreFrozen) { return part; }
+						@Override public float getRealtimeDeltaTicks() { return 1 / 3F; }
+					};
+					frame.accept(tick + part);
+					mc.gameRenderer.update(time);
+					mc.gameRenderer.extract(time, true);
+					mc.gameRenderer.render();
+					com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().submit();
+					net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+						try (image) {
+							int[] pixels = image.getPixelsABGR();
+							var bytes = java.nio.ByteBuffer.allocate(pixels.length * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+							bytes.asIntBuffer().put(pixels);
+							out.write(bytes.array());
+						} catch (java.io.IOException e) {
+							throw new java.io.UncheckedIOException(e);
+						}
+						done[0]++;
+					});
+				}
+			});
+			ctx.waitTick();
+		}
+		for (int i = 0; i < 100 && done[0] < ticks * 3; i++) ctx.waitTick();
+		check(done[0] == ticks * 3, done[0] + " pictures of " + ticks * 3);
+		out.close();
+		check(ffmpeg.waitFor() == 0, "ffmpeg failed");
+		return dir;
+	}
+
 	/** Films a whole visit, sixty pictures a second, from going to bed to the presents in the morning: build/film/NAME.mp4 without sound, and beside it which sound belongs where (NAME.txt), for tools/film_sound.py. */
 	private static void film(ClientGameTestContext ctx, String who) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
@@ -777,55 +835,21 @@ final class WinterTest {
 				mc.getWindow().setWindowed(1920, 1080);
 			});
 			ctx.waitTicks(80);
-			java.nio.file.Path dir = java.nio.file.Files.createDirectories(java.nio.file.Path.of("../../film").toAbsolutePath().normalize());
-			var size = ctx.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
-			var ffmpeg = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", size[0] + "x" + size[1], "-r", "60", "-i", "-",
-				"-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", dir.resolve(who + ".mp4").toString()).redirectOutput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT).start();
-			var out = new java.io.BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20);
 			var clip = dev.jolly.feature.Clip.of(who);
 			int bed = 24, ticks = bed + dev.jolly.feature.Visits.EYES + Math.round(clip.seconds * 20) + 85;
-			int[] done = {0};
 			double[] start = {-1};
 			var now = dev.jolly.client.Visit.class.getDeclaredField("now");
 			now.setAccessible(true);
-			for (int i = 0; i < ticks; i++) {
-				int tick = i;
+			java.nio.file.Path dir = record(ctx, who, ticks, i -> {
 				if (i == bed) server.runOnServer(s -> sleep(me(s)));
 				if (i == ticks - 75) server.runCommand("tp @a 100.5 100 103.8 180 26");
-				ctx.runOnClient(mc -> {
-					mc.gui.toastManager().clear();
-					mc.gui.hud.getChat().clearMessages(false);
-					for (int k = 0; k < 3; k++) {
-						float part = k / 3F;
-						var time = new net.minecraft.client.DeltaTracker() {
-							@Override public float getGameTimeDeltaTicks() { return 1 / 3F; }
-							@Override public float getGameTimeDeltaPartialTick(boolean ignoreFrozen) { return part; }
-							@Override public float getRealtimeDeltaTicks() { return 1 / 3F; }
-						};
-						mc.gameRenderer.update(time);
-						mc.gameRenderer.extract(time, true);
-						mc.gameRenderer.render();
-						com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().submit();
-						if (k == 0 && start[0] < 0 && dev.jolly.client.Visit.on()) start[0] = tick / 20.0 - now.getFloat(null);
-						net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
-							try (image) {
-								int[] pixels = image.getPixelsABGR();
-								var bytes = java.nio.ByteBuffer.allocate(pixels.length * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-								bytes.asIntBuffer().put(pixels);
-								out.write(bytes.array());
-							} catch (java.io.IOException e) {
-								throw new java.io.UncheckedIOException(e);
-							}
-							done[0]++;
-						});
-					}
-				});
-				ctx.waitTick();
-			}
-			for (int i = 0; i < 100 && done[0] < ticks * 3; i++) ctx.waitTick();
-			check(done[0] == ticks * 3, done[0] + " pictures of " + ticks * 3);
-			out.close();
-			check(ffmpeg.waitFor() == 0, "ffmpeg failed");
+			}, t -> {
+				try {
+					if (start[0] < 0 && dev.jolly.client.Visit.on()) start[0] = Math.floor(t) / 20 - now.getFloat(null);
+				} catch (IllegalAccessException e) {
+					throw new RuntimeException(e);
+				}
+			});
 			var lines = new java.util.ArrayList<String>();
 			for (var c : dev.jolly.client.Visit.CUES) if (c.clip().equals(who)) lines.add(String.format(java.util.Locale.ROOT, "%.3f %s %.2f %.2f", start[0] + Math.round(clip.mark(c.mark()) * 20) / 20.0, c.sound().location(), c.loud(), c.pitch()));
 			java.nio.file.Files.write(dir.resolve(who + ".txt"), lines);

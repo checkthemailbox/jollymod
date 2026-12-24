@@ -184,7 +184,7 @@ final class PhoneHands {
 			boolean slim = skin.model() == PlayerModelType.SLIM;
 			int side = s.right ? 1 : -1;
 			var type = RenderTypes.entityTranslucent(skin.body().texturePath());
-			ModelPart arm = BODIES.computeIfAbsent(slim, k -> mc.getEntityModels().bakeLayer(k ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER)).getChild(s.right ? "right_arm" : "left_arm");
+			ModelPart arm = BODIES.computeIfAbsent(slim, k -> dev.jolly.client.render.VrPose.whole(mc.getEntityModels().bakeLayer(k ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER))).getChild(s.right ? "right_arm" : "left_arm");
 			arm.getChild(s.right ? "right_sleeve" : "left_sleeve").visible = mc.player.isModelPartShown(s.right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
 			arm.setPos(0, 0, 0);
 			arm.setRotation(0, 0, 0);

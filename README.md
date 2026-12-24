@@ -125,6 +125,11 @@ The shield still blocks everything from the front, and does two things a sword c
 - **Snowball cannon:** `3 iron ingots` / `snow block, dispenser, leather` / `_ _ leather`. Sneak and right-click to fill it with up to 64 snowballs (or click snowballs onto it in the inventory). Right-click presses four of them into one huge snowball that knocks over whatever is near where it lands.
 - Admin commands: `/jolly santa` (call Santa now) and `/jolly decorate <radius>`.
 
+### Players in VR
+Play in VR with [Vivecraft](https://github.com/Vivecraft/VivecraftMod) (a separate mod, not included) and everybody else with Jolly Mod sees your head, hands, arms and body move, on an ordinary screen and without Vivecraft. The server and the player in VR need Jolly Mod too. In Vivecraft's seated mode you look like any other player.
+
+With our own fork of Vivecraft, players in VR have no legs and move by pushing themselves along with their hands. Everybody with Jolly Mod sees that, too.
+
 ### TV
 <img src="docs/gifs/tv.gif" width="480" alt="A video on the TV">
 

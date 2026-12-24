@@ -102,3 +102,16 @@ fabricApi {
 	}
 }
 
+
+// Tests together with a real Vivecraft: -Pvivecraft=JAR of our fork, driven without a headset (see src/movementtest).
+// The stand-in for its API and the test that needs it are left out then. -PplayerName=NAME: two games can play together.
+if (project.hasProperty("vivecraft")) {
+	sourceSets.gametest.java {
+		srcDir "src/movementtest/java"
+		exclude "org/vivecraft/**", "dev/jolly/test/VrTest.java"
+	}
+	dependencies {
+		gametestImplementation files(project.property("vivecraft"))
+	}
+}
+if (project.hasProperty("playerName")) loom.runs.clientGameTest.programArgs "--username", project.property("playerName")

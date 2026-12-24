@@ -382,6 +382,41 @@ public final class Net {
 		@Override public Type<SceneS2C> type() { return TYPE; }
 	}
 
+	/** A head or a hand of somebody in VR: where it is from their feet, and how it is turned (its front at -z). */
+	public record VrPart(org.joml.Vector3fc at, org.joml.Quaternionfc turn) {
+		static final StreamCodec<ByteBuf, VrPart> CODEC = StreamCodec.composite(ByteBufCodecs.VECTOR3F, VrPart::at, ByteBufCodecs.QUATERNIONF, VrPart::turn, VrPart::new);
+
+		boolean sane() {
+			float turned = turn.lengthSquared();
+			return at.isFinite() && at.lengthSquared() < 25 && turned > 0.8F && turned < 1.2F;
+		}
+	}
+
+	/** How somebody in VR holds themselves; tall: their height as a part of the usual one; legless: they move with their hands (in our fork of Vivecraft). */
+	public record Vr(float tall, boolean leftHanded, boolean legless, VrPart head, VrPart main, VrPart off) {
+		static final StreamCodec<ByteBuf, Vr> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Vr::tall, ByteBufCodecs.BOOL, Vr::leftHanded, ByteBufCodecs.BOOL, Vr::legless,
+			VrPart.CODEC, Vr::head, VrPart.CODEC, Vr::main, VrPart.CODEC, Vr::off, Vr::new);
+
+		/** Whether it can be a person: it comes from another player's game. */
+		public boolean sane() {
+			return tall >= 0.5F && tall <= 1.5F && head.sane() && main.sane() && off.sane();
+		}
+	}
+
+	/** I am in VR, and this is how I hold myself. Every tick. */
+	public record VrC2S(Vr vr) implements CustomPacketPayload {
+		public static final Type<VrC2S> TYPE = t("vr_me");
+		public static final StreamCodec<ByteBuf, VrC2S> CODEC = Vr.CODEC.map(VrC2S::new, VrC2S::vr);
+		@Override public Type<VrC2S> type() { return TYPE; }
+	}
+
+	/** How a player in VR near you holds themselves. */
+	public record VrS2C(int player, Vr vr) implements CustomPacketPayload {
+		public static final Type<VrS2C> TYPE = t("vr_player");
+		public static final StreamCodec<ByteBuf, VrS2C> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, VrS2C::player, Vr.CODEC, VrS2C::vr, VrS2C::new);
+		@Override public Type<VrS2C> type() { return TYPE; }
+	}
+
 	/** Shows everybody near a place something. */
 	public static void near(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, CustomPacketPayload packet) {
 		for (var p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(level, at, 128))
@@ -548,6 +583,8 @@ public final class Net {
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> c2s = PayloadTypeRegistry.serverboundPlay();
 		PayloadTypeRegistry<RegistryFriendlyByteBuf> s2c = PayloadTypeRegistry.clientboundPlay();
 		c2s.register(ShieldC2S.TYPE, ShieldC2S.CODEC);
+		c2s.register(VrC2S.TYPE, VrC2S.CODEC);
+		s2c.register(VrS2C.TYPE, VrS2C.CODEC);
 		c2s.register(PhoneMsgC2S.TYPE, PhoneMsgC2S.CODEC);
 		c2s.register(JabbaFetchC2S.TYPE, JabbaFetchC2S.CODEC);
 		c2s.registerLarge(JabbaBuildC2S.TYPE, JabbaBuildC2S.CODEC, dev.jolly.entity.JabbaPlan.MAX_FILE + 512);
