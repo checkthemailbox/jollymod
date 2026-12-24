@@ -1,9 +1,7 @@
 package dev.jolly.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.jolly.JollyMod;
 import dev.jolly.JollyRegistry;
-import dev.jolly.client.render.Figure;
 import dev.jolly.client.render.Puppet;
 import dev.jolly.client.render.ThingRenderer;
 import dev.jolly.feature.Clip;
@@ -13,12 +11,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -58,23 +51,13 @@ public final class Visit {
 		santa("pull", SoundEvents.WOOL_HIT, 0.8F, 0.8F), santa("pop", JollyRegistry.fx("santa_pop"), 1, 1), santa("put", JollyRegistry.fx("gift_drop"), 0.9F, 0.9F),
 		santa("pat0", SoundEvents.WOOL_HIT, 0.5F, 1.3F), santa("pat1", SoundEvents.WOOL_HIT, 0.5F, 1.4F), santa("toss0", SoundEvents.SNOWBALL_THROW, 0.5F, 1.2F),
 		santa("toss1", SoundEvents.SNOWBALL_THROW, 0.5F, 1.4F), santa("land0", JollyRegistry.fx("gift_drop"), 0.8F, 1.1F), santa("land1", JollyRegistry.fx("gift_drop"), 0.8F, 1.25F),
-		santa("hoho", JollyRegistry.fx("santa_hoho"), 1, 1), santa("off", JollyRegistry.fx("santa_magic"), 1, 1),
-		other("bells", JollyRegistry.fx("sleigh_bells"), 0.6F, 0.75F), other("flicker", JollyRegistry.fx("hero_flicker"), 0.7F, 1), other("out", JollyRegistry.fx("hero_drone"), 1, 1),
-		other("there", JollyRegistry.fx("hero_sting"), 1, 1), other("flop", JollyRegistry.fx("hat_boing"), 1, 1), other("back", JollyRegistry.fx("hat_boing"), 0.7F, 1.4F),
-		other("rattle", JollyRegistry.fx("santa_rummage"), 0.8F, 1.25F), other("put", JollyRegistry.fx("gift_drop"), 0.9F, 0.9F), other("jig", JollyRegistry.fx("hero_jig"), 1, 1),
-		other("gone", JollyRegistry.fx("hero_gone"), 1, 1), other("plop", SoundEvents.WOOL_PLACE, 0.8F, 1.3F));
+		santa("hoho", JollyRegistry.fx("santa_hoho"), 1, 1), santa("off", JollyRegistry.fx("santa_magic"), 1, 1));
 
 	private static Cue santa(String mark, SoundEvent sound, float loud, float pitch) {
 		return new Cue("visit_santa", mark, sound, loud, pitch);
 	}
 
-	private static Cue other(String mark, SoundEvent sound, float loud, float pitch) {
-		return new Cue("visit_herobrine", mark, sound, loud, pitch);
-	}
-
 	private static final ThingRenderer.Shape SANTA = ThingRenderer.Shape.of("santa"), THINGS = ThingRenderer.Shape.of("visit_things");
-	public static final ThingRenderer.Shape HAT = ThingRenderer.Shape.of("jolly_hat");
-	private static final RenderType EYES = RenderTypes.eyes(JollyMod.id("textures/entity/watcher_eyes.png"));
 	/** Seconds in which the picture comes back after it. */
 	private static final float WAKE = 1;
 
@@ -85,8 +68,7 @@ public final class Visit {
 	private static int age;
 	/** Where the frame that is being drawn is in the animation, in seconds: below 0 while the eyes close. */
 	private static float now;
-	private static @Nullable Puppet santa, things, hat;
-	private static @Nullable PlayerModel body;
+	private static @Nullable Puppet santa, things;
 
 	static void init() {
 		ClientPlayNetworking.registerGlobalReceiver(Net.VisitS2C.TYPE, (p, c) -> {
@@ -125,11 +107,10 @@ public final class Visit {
 		clip.marks.forEach((name, t) -> {
 			if (Math.round(t * 20) == age) moment(mc, name);
 		});
-		if (clip.name.equals("visit_herobrine") && age % 8 == 0 && age > clip.mark("jig") * 20 && age < clip.mark("wave") * 20) puff(mc, "herobrine.root", ParticleTypes.NOTE, 1, 2.2, 0.4, 0.3);
 	}
 
 	private static void moment(Minecraft mc, String name) {
-		Vec3 at = place(clip.at(clip.name.equals("visit_santa") ? "santa.root" : "herobrine.root", age / 20F).at());
+		Vec3 at = place(clip.at("santa.root", age / 20F).at());
 		for (Cue c : CUES) if (c.clip.equals(clip.name) && c.mark.equals(name)) mc.level.playLocalSound(at.x, tree.y + 1, at.z, c.sound, SoundSource.PLAYERS, c.loud, c.pitch, false);
 		ParticleOptions snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
 		switch (name) {
@@ -141,10 +122,6 @@ public final class Visit {
 			case "pop" -> puff(mc, "gift1", ParticleTypes.FIREWORK, 25, 0.3, 0.15, 0.12);
 			case "put", "land0", "land1" -> puff(mc, name.equals("put") ? "gift1" : name.equals("land0") ? "gift2" : "gift3", ParticleTypes.SNOWFLAKE, 10, 0.1, 0.25, 0.03);
 			case "off" -> puff(mc, "santa.root", ParticleTypes.FIREWORK, 35, 0.9, 0.35, 0.07);
-			case "gone" -> {
-				puff(mc, "herobrine.root", ParticleTypes.LARGE_SMOKE, 25, 1, 0.35, 0.02);
-				puff(mc, "herobrine.root", ParticleTypes.SNOWFLAKE, 30, 1, 0.4, 0.06);
-			}
 			default -> {}
 		}
 	}
@@ -203,8 +180,6 @@ public final class Visit {
 		if (santa == null) {
 			santa = new Puppet(models.bakeLayer(SANTA.layer()), SANTA.model());
 			things = new Puppet(models.bakeLayer(THINGS.layer()), THINGS.model());
-			hat = new Puppet(models.bakeLayer(HAT.layer()), HAT.model());
-			body = new PlayerModel(models.bakeLayer(ModelLayers.PLAYER), false);
 		}
 		var level = Minecraft.getInstance().level;
 		BlockPos b = BlockPos.containing(place(new Vector3f(0, 1.2F, 1.5F)));
@@ -220,20 +195,6 @@ public final class Visit {
 		}, pose, THINGS.model().texture, light, OverlayTexture.NO_OVERLAY, 0);
 		if (person(pose, "santa")) {
 			collector.submitModel(santa, bone -> c.at("santa." + bone, t), pose, SANTA.model().texture, light, OverlayTexture.NO_OVERLAY, 0);
-			pose.popPose();
-		}
-		if (person(pose, "hat")) {
-			collector.submitModel(hat, bone -> c.at("hat." + bone, t), pose, HAT.model().texture, light, OverlayTexture.NO_OVERLAY, 0);
-			pose.popPose();
-		}
-		if (person(pose, "herobrine")) {
-			collector.submitModel(hat, bone -> c.at("herobrine." + bone, t), pose, HAT.model().texture, light, OverlayTexture.NO_OVERLAY, 0);
-			pose.scale(-1, -1, 1);
-			pose.translate(0, -1.501F, 0);
-			AvatarRenderState state = new AvatarRenderState();
-			state.setData(Figure.KEY, new Figure(c, "herobrine", t, new Quaternionf(), 1));
-			collector.submitModel(body, state, pose, net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png"), light, OverlayTexture.NO_OVERLAY, 0);
-			collector.submitModel(body, state, pose, EYES, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 			pose.popPose();
 		}
 	}

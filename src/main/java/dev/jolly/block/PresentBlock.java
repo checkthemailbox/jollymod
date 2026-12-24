@@ -24,17 +24,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class PresentBlock extends Block {
 	private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 12, 14);
 
-	/** Whether it is from somebody who gives only the best. */
-	public static final net.minecraft.world.level.block.state.properties.BooleanProperty RARE = net.minecraft.world.level.block.state.properties.BooleanProperty.create("rare");
-
 	public PresentBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-		registerDefaultState(stateDefinition.any().setValue(RARE, false));
-	}
-
-	@Override
-	protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(RARE);
 	}
 
 	/** Not a full block, so without this mobs try to walk through it and get stuck. */
@@ -52,7 +43,7 @@ public class PresentBlock extends Block {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel server) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-			ItemStack gift = state.getValue(RARE) ? Christmas.rareGift(server.getRandom()) : Christmas.rollGift(server.getRandom());
+			ItemStack gift = Christmas.rollGift(server.getRandom());
 			Block.popResource(level, pos, gift);
 			server.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.05);
 			server.sendParticles(ParticleTypes.FIREWORK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 15, 0.2, 0.3, 0.2, 0.08);

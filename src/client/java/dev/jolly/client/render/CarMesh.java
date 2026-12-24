@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jolly.JollyMod;
 import dev.jolly.entity.Car;
-import dev.jolly.entity.Tune;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -35,10 +34,6 @@ public final class CarMesh {
 	private static final float[][] SHIFT = {{0.3F, 0.3F}, {0, 0}, {-0.3F, -0.3F}, {-0.3F, 0.3F}, {0, -0.3F}, {0, 0.3F}, {0.3F, -0.3F}};
 	private static final Vector3f SUN = new Vector3f(0.35F, 0.85F, 0.4F).normalize();
 	private static final Map<Car.Kind, CarMesh> NEAR = new EnumMap<>(Car.Kind.class), FAR = new EnumMap<>(Car.Kind.class);
-	private static final Map<String, CarMesh> OTHER = new java.util.concurrent.ConcurrentHashMap<>(); // items are baked on many threads
-
-	/** The meshes in another paint, by kind, detail and Tune.paint. */
-	private static final Map<Integer, CarMesh> PAINTED = new java.util.concurrent.ConcurrentHashMap<>();
 
 	private final int parts, vertices, solid, window;
 	private final float[] pivot, position, normal;
@@ -65,49 +60,6 @@ public final class CarMesh {
 
 	public static CarMesh of(Car.Kind kind, boolean far) {
 		return (far ? FAR : NEAR).computeIfAbsent(kind, k -> new CarMesh("car_" + k.id + (far ? "_far" : "")));
-	}
-
-	/** The same in a paint of the tuning shop (see Tune), or as it comes from the factory if that is 0. */
-	public static CarMesh of(Car.Kind kind, boolean far, int paint) {
-		return paint == 0 ? of(kind, far) : PAINTED.computeIfAbsent(kind.ordinal() * 64 + paint * 2 + (far ? 1 : 0), k -> {
-			CarMesh near = of(kind, false), mesh = new CarMesh("car_" + kind.id + (far ? "_far" : ""));
-			mesh.paint(near.gloss(), near, Tune.COLOURS[paint - 1]);
-			return mesh;
-		});
-	}
-
-	/** How much the paint shines. Every car's paint has a gloss of its own: the most common one of its door that is not matt. */
-	private byte gloss() {
-		int[] n = new int[256];
-		for (int i = 0; i < vertices; i++) if (part[i] == Car.DOOR_L && colour[i * 4 + 3] == -1) n[gloss[i] & 255]++;
-		int best = 1;
-		for (int g = 2; g < 256; g++) if (n[g] > n[best]) best = g;
-		return (byte) best;
-	}
-
-	/** The paint gets another colour and keeps its baked shadows: how dark it is next to the light parts of the factory's paint. In corners it shines a little less. */
-	private void paint(byte shine, CarMesh factory, int rgb) {
-		int[] body = java.util.stream.IntStream.range(0, factory.vertices).filter(i -> factory.gloss[i] == shine && !factory.glow[i] && factory.part[i] == BODY)
-			.boxed().sorted(java.util.Comparator.comparingInt(factory::sum)).mapToInt(i -> i).toArray();
-		int light = body[body.length * 4 / 5] * 4; // the lightest of all are not paint: a badge, a white stripe
-		float[] base = {factory.colour[light] & 255, factory.colour[light + 1] & 255, factory.colour[light + 2] & 255};
-		float length = base[0] * base[0] + base[1] * base[1] + base[2] * base[2];
-		for (int i = 0; i < vertices; i++) {
-			int g = gloss[i] & 255, most = shine & 255, a = i * 4;
-			if (g > most || g < most * 0.9F || glow[i] || colour[a + 3] != -1) continue;
-			float shade = ((colour[a] & 255) * base[0] + (colour[a + 1] & 255) * base[1] + (colour[a + 2] & 255) * base[2]) / length, off = 0;
-			for (int k = 0; k < 3; k++) off = Math.max(off, Math.abs((colour[a + k] & 255) - base[k] * shade));
-			if (off < 28) for (int k = 0; k < 3; k++) colour[a + k] = (byte) Math.round((rgb >> 16 - k * 8 & 255) * Math.min(1, shade));
-		}
-	}
-
-	private int sum(int i) {
-		return (colour[i * 4] & 255) + (colour[i * 4 + 1] & 255) + (colour[i * 4 + 2] & 255);
-	}
-
-	/** Any other model in the same format: a gun (see GunPose). */
-	static CarMesh named(String name) {
-		return OTHER.computeIfAbsent(name, CarMesh::new);
 	}
 
 	private CarMesh(String name) {
@@ -209,11 +161,6 @@ public final class CarMesh {
 	/** How each part moves, on top of the pose of the car. */
 	private Matrix4f move(int p, CarRenderer.Wheels w) {
 		if (p == window) return move(Car.DOOR_L, w);
-		float open = p == Car.DOOR_L || p == Car.MIRROR_L ? -w.left() : p == Car.DOOR_R || p == Car.MIRROR_R ? w.right() : 0;
-		if (open != 0) { // on its hinge, and the mirror with it
-			int hinge = p == Car.MIRROR_L || p == Car.DOOR_L ? Car.DOOR_L * 3 : Car.DOOR_R * 3;
-			return new Matrix4f().translate(pivot[hinge], pivot[hinge + 1], pivot[hinge + 2]).rotateY(open).translate(-pivot[hinge], -pivot[hinge + 1], -pivot[hinge + 2]);
-		}
 		Matrix4f m = new Matrix4f();
 		boolean loose = p < Car.PARTS.length && w.only() < 0 && Car.loose(w.lost(), p);
 		int wheel = p - Car.WHEEL_FL;

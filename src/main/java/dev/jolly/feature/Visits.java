@@ -1,7 +1,6 @@
 package dev.jolly.feature;
 
 import dev.jolly.JollyRegistry;
-import dev.jolly.block.PresentBlock;
 import dev.jolly.net.Net;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -15,22 +14,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whoever sleeps near a Christmas tree gets a visit, once a night: Santa, or very rarely somebody else. The sleeper watches it
+ * Whoever sleeps near a Christmas tree gets a visit from Santa, once a night. The sleeper watches it
  * (dev.jolly.client.Visit), the night waits for it to end, and then the presents are really there.
  */
 public final class Visits {
 	private Visits() {}
 
-	/** How far the tree may be from the bed, and how often it is not Santa. */
+	/** How far the tree may be from the bed. */
 	private static final int REACH = 8;
-	private static final float OTHER = 0.05F;
 	/** Ticks in which the sleeper's eyes close before it begins. */
 	public static final int EYES = 40;
 
@@ -40,8 +37,6 @@ public final class Visits {
 	private static final Map<UUID, Visit> visits = new HashMap<>();
 	/** The last night each player had a visit. */
 	private static final Map<UUID, Long> nights = new HashMap<>();
-	/** For the tests: who comes next, if not left to chance. */
-	public static @Nullable String next;
 
 	public static void init() {
 		EntitySleepEvents.START_SLEEPING.register((e, bed) -> {
@@ -90,7 +85,7 @@ public final class Visits {
 			p.sendOverlayMessage(Component.literal("The Christmas tree needs some room in front of it for visitors."));
 			return;
 		}
-		Clip clip = Clip.of(next != null ? next : level.getRandom().nextFloat() < OTHER ? "visit_herobrine" : "visit_santa");
+		Clip clip = Clip.of("visit_santa");
 		visits.put(p.getUUID(), new Visit(clip, tree, side, level.getServer().getTickCount() + EYES + Math.round(clip.seconds * 20)));
 		ServerPlayNetworking.send(p, new Net.VisitS2C(clip.name, tree, side.get2DDataValue()));
 	}
@@ -115,18 +110,17 @@ public final class Visits {
 	/** Puts down what the visitor left, each where it lay or as near to that as there is room. */
 	private static void presents(ServerLevel level, Visit v) {
 		if (!level.getBlockState(v.tree).is(JollyRegistry.CHRISTMAS_TREE)) return;
-		boolean other = v.clip.name.equals("visit_herobrine");
-		Block[] all = other ? new Block[] {JollyRegistry.RED_PRESENT} : new Block[] {JollyRegistry.RED_PRESENT, JollyRegistry.GREEN_PRESENT, JollyRegistry.BLUE_PRESENT};
+		Block[] all = {JollyRegistry.RED_PRESENT, JollyRegistry.GREEN_PRESENT, JollyRegistry.BLUE_PRESENT};
 		int[][] places = {{0, 1}, {1, 1}, {-1, 1}, {0, 2}, {1, 2}, {-1, 2}, {1, 0}, {-1, 0}};
 		int next = 0;
 		for (Block one : all) {
-			BlockState present = one.defaultBlockState().setValue(PresentBlock.RARE, other);
+			BlockState present = one.defaultBlockState();
 			boolean put = false;
 			while (!put && next < places.length) {
 				BlockPos b = at(v.tree, v.side, places[next][0], 0, places[next++][1]);
 				put = (level.getBlockState(b).canBeReplaced() || level.getBlockState(b).is(net.minecraft.tags.BlockTags.WOOL_CARPETS)) && level.getBlockState(b.below()).isFaceSturdy(level, b.below(), Direction.UP) && level.setBlock(b, present, Block.UPDATE_ALL);
 			}
-			if (!put) Block.popResource(level, v.tree, other ? Christmas.rareGift(level.getRandom()) : new ItemStack(one));
+			if (!put) Block.popResource(level, v.tree, new ItemStack(one));
 		}
 	}
 }

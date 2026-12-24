@@ -15,10 +15,6 @@ public final class JollyAvatarData {
 	public float time;
 	/** Where the left and the right hand are on the steering wheel (see DriverArms), or null when not driving. */
 	public org.joml.Vector3f leftHand, rightHand;
-	/** How they hold their gun, or null. */
-	public GunPose gun;
-	/** The kick of the snowball cannon in their hands, or null. */
-	public dev.jolly.feature.Clip.Key kick;
 	/** How they hold themselves in VR, or null. */
 	public VrPose vr;
 	public ItemStack elytra = ItemStack.EMPTY;

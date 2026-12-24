@@ -1,5 +1,17 @@
 package dev.jolly.client.phone;
 
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import dev.jolly.JollyMod;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -27,6 +39,25 @@ public final class CameraFeed {
 	private static long wantedUntil;
 
 	/** The Camera app calls this every frame it shows the viewfinder. */
+	private static final RenderPipeline OPAQUE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET).withVertexShader("core/screenquad").withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+		.withBindGroupLayout(BindGroupLayouts.SAMPLER0).withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withLocation(JollyMod.id("pipeline/opaque")).withFragmentShader(JollyMod.id("core/opaque"))
+		.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALPHA)).build());
+
+	/** Makes the picture opaque: where there is only fog, it is not. */
+	private static void opaque(RenderTarget any) {
+		var transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(), new Vector4f(0, 0, 1, 0), new Vector3f(), new Matrix4f());
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Phone camera", target.getColorTextureView(), Optional.empty(), null, OptionalDouble.empty())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(OPAQUE));
+			RenderSystem.bindDefaultUniforms(pass);
+			pass.setUniform("DynamicTransforms", transform);
+			pass.setUniform("Sampler0", any.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			pass.draw(3, 1, 0, 0);
+		}
+	}
+
+	/** Makes sure the pipeline is known before the game compiles them all. */
+	public static void init() {}
+
 	public static void keepAlive() {
 		wantedUntil = System.currentTimeMillis() + 500;
 	}
@@ -48,7 +79,7 @@ public final class CameraFeed {
 		if (target == null) target = new TextureTarget("jollymod camera", main.width, main.height, GpuFormat.RGBA8_UNORM, null);
 		else if (target.width != main.width || target.height != main.height) target.resize(main.width, main.height);
 		target.copyColorFrom(main);
-		dev.jolly.client.render.CaloraLook.opaque(target, main);
+		opaque(main);
 	}
 
 	/** Draws the feed upright in a box on the phone, centre-cropped to its shape. False if there is no picture yet. */

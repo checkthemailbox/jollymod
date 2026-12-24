@@ -29,7 +29,7 @@ public class SteveRenderer extends HumanoidMobRenderer<Steve, SteveRenderer.Stat
 	private static final float BLEND = 7;
 
 	public static class State extends HumanoidRenderState {
-		boolean watcher, jolly;
+		boolean watcher;
 		/** What he did and what he does, or null when he walks; and how far he is from one to the other. */
 		@Nullable Figure before, now;
 		float blend;
@@ -87,33 +87,9 @@ public class SteveRenderer extends HumanoidMobRenderer<Steve, SteveRenderer.Stat
 		}
 	}
 
-	/** The Christmas hat: its tip hangs back and swings. */
-	private static final class Hat extends net.minecraft.client.renderer.entity.layers.RenderLayer<State, Model> {
-		private final dev.jolly.client.render.Puppet hat;
-
-		private Hat(SteveRenderer parent, dev.jolly.client.render.Puppet hat) {
-			super(parent);
-			this.hat = hat;
-		}
-
-		@Override
-		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State state, float yRot, float xRot) {
-			if (!state.jolly) return;
-			pose.pushPose();
-			getParentModel().head.translateAndRotate(pose);
-			pose.scale(-1, -1, 1);
-			float t = state.ageInTicks;
-			collector.submitModel(hat, bone -> bone.equals("head") ? new Clip.Key(new org.joml.Vector3f(), new Quaternionf(), 1)
-				: new Clip.Key(new org.joml.Vector3f(0, 10.6F, 0), new Quaternionf().rotationZYX(0.5F + Mth.sin(t * 0.25F) * 0.12F, 0, Mth.sin(t * 0.17F) * 0.1F), 1),
-				pose, dev.jolly.client.Visit.HAT.model().texture, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
-			pose.popPose();
-		}
-	}
-
 	public SteveRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new Model(ctx.bakeLayer(LAYER)), 0.5F);
 		addLayer(new Eyes(this));
-		addLayer(new Hat(this, new dev.jolly.client.render.Puppet(ctx.bakeLayer(dev.jolly.client.Visit.HAT.layer()), dev.jolly.client.Visit.HAT.model())));
 	}
 
 	@Override
@@ -125,7 +101,6 @@ public class SteveRenderer extends HumanoidMobRenderer<Steve, SteveRenderer.Stat
 	public void extractRenderState(Steve s, State state, float partialTicks) {
 		super.extractRenderState(s, state, partialTicks);
 		state.watcher = s.watcher();
-		state.jolly = s.isJolly();
 		Quaternionf turn = new Quaternionf().rotationY((180 - state.bodyRot) * Mth.DEG_TO_RAD);
 		float t = (s.tickCount - s.since + partialTicks) / 20;
 		state.now = figure(s.act(), t, turn);

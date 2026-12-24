@@ -118,17 +118,6 @@ public final class Christmas {
 		return new ItemStack(Items.COOKIE, 12);
 	}
 
-	/** What is in the present of the one who comes instead of Santa. */
-	public static ItemStack rareGift(RandomSource r) {
-		return switch (r.nextInt(5)) {
-			case 0 -> new ItemStack(Items.TOTEM_OF_UNDYING);
-			case 1 -> new ItemStack(Items.ENCHANTED_GOLDEN_APPLE);
-			case 2 -> new ItemStack(Items.NETHERITE_INGOT);
-			case 3 -> new ItemStack(Items.DIAMOND, 8);
-			default -> new ItemStack(Items.TRIDENT);
-		};
-	}
-
 	public static void notifyPhone(ServerPlayer p, String app, String title, String body) {
 		if (ServerPlayNetworking.canSend(p, Net.NotifyS2C.TYPE)) ServerPlayNetworking.send(p, new Net.NotifyS2C(app, title, body));
 	}
@@ -206,7 +195,7 @@ public final class Christmas {
 					for (Direction side : LIGHT_SIDES) {
 						if (r.nextDouble() >= JollyMod.config.lightDensity) continue;
 						BlockPos at = pos.relative(side);
-						if (!dev.jolly.entity.JabbaTrips.ready(level, at.getX(), at.getZ()) || !level.getBlockState(at).isAir()) continue;
+						if (level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null || !level.getBlockState(at).isAir()) continue;
 						BlockState lights = JollyRegistry.CHRISTMAS_LIGHTS.defaultBlockState()
 							.setValue(ChristmasLightsBlock.ATTACH, side.getOpposite())
 							.setValue(ChristmasLightsBlock.STYLE, r.nextInt(4));

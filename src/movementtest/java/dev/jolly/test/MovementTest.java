@@ -15,7 +15,6 @@ import org.vivecraft.client_vr.VRState;
 import org.vivecraft.client_vr.provider.nullvr.NullVR;
 import org.vivecraft.client_vr.settings.VRSettings;
 
-
 /** Our fork of Vivecraft with Jolly Mod, for real: only the headset is made up, its hands are moved from here. Everything is in metres in the room, facing -z. */
 final class MovementTest {
 	private MovementTest() {}

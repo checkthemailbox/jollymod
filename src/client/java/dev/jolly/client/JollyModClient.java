@@ -22,7 +22,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -69,20 +68,9 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(PHONE_LAYER, JollyPlayerLayer.PHONE::createLayer);
 		EntityRendererRegistry.register(JollyRegistry.SANTA_SLEIGH, SantaSleighRenderer::new);
 		dev.jolly.block.TvBlock.openMenu = dev.jolly.client.tv.TvScreen::open;
-		EntityRendererRegistry.register(JollyRegistry.NUKE, dev.jolly.client.render.NukeRenderer::new);
-		EntityRendererRegistry.register(JollyRegistry.SHIELD, dev.jolly.client.render.ThrownShieldRenderer::new);
 		dev.jolly.client.render.ThingRenderer.init();
-		CannonKick.init();
 		VrPlayers.init();
 		dev.jolly.entity.Sled.clientSounds = SledSound::tick;
-		EntityRendererRegistry.register(JollyRegistry.KRAMPUS, dev.jolly.client.krampus.KrampusRenderer::new);
-		dev.jolly.client.world.WorldsClient.init();
-		EntityRendererRegistry.register(JollyRegistry.JABBA, dev.jolly.client.render.JabbaRenderer::new);
-		// working Jabbas at gas stations and garages: Jabba in his job's cap
-		for (int i = 0; i < dev.jolly.client.render.JabbaRenderer.CAP_LAYERS.length; i++)
-			ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.JabbaRenderer.CAP_LAYERS[i], dev.jolly.client.render.JabbaRenderer.CAP_MODELS[i]::createLayer);
-		EntityRendererRegistry.register(JollyRegistry.JABBA_WORKER, dev.jolly.client.render.JabbaRenderer::new);
-		ClientPlayNetworking.registerGlobalReceiver(Net.WorkerS2C.TYPE, (p, c) -> WorkerScreen.open(p));
 		// crashes the driver's game feels go to the server; parts that break off fly away here
 		dev.jolly.entity.Car.clientCrash = (car, impact, dir, hit, victim) -> ClientPlayNetworking.send(
 			new Net.CarCrashC2S(car.getId(), (float) impact, (float) dir.x, (float) dir.z, (float) hit.x, (float) hit.z, victim == null ? -1 : victim.getId()));
@@ -99,39 +87,23 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseThingsS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.things(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.GlimpseOpenS2C.TYPE, (p, c) -> dev.jolly.client.alpha.Glimpse.open(p));
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.alpha.Glimpse::tick);
-		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.MotoristRenderer.LAYER, dev.jolly.client.render.MotoristRenderer.Model::create);
-		EntityRendererRegistry.register(JollyRegistry.MOTORIST, dev.jolly.client.render.MotoristRenderer::new);
-		net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry.getInstance().register(JollyRegistry.BLOOD, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
-			new dev.jolly.client.render.BloodParticle(level, x, y, z, xd, yd, zd, sprites, random));
 		HudElementRegistry.addFirst(JollyMod.id("void"), dev.jolly.client.alpha.AlphaFall::draw);
 		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.alpha.AlphaFall::tick);
 		HudElementRegistry.addLast(JollyMod.id("parry"), (g, delta) -> ParryFlash.draw(g));
 		HudElementRegistry.addLast(JollyMod.id("car_dashboard"), (g, delta) -> CarHud.draw(g));
-		HudElementRegistry.addLast(JollyMod.id("shop_price"), (g, delta) -> ShopHud.draw(g));
 		EntityRendererRegistry.register(JollyRegistry.CAR, dev.jolly.client.render.CarRenderer::new);
 		dev.jolly.entity.Car.clientSounds = car -> {
 			CarEngineSound.tick(car);
 			CarScreechSound.tick(car);
 		};
 		dev.jolly.client.render.CarGpu.init();
-		dev.jolly.client.render.CaloraLook.init();
-		CityClient.init();
 		PhoneScreen.register();
-		dev.jolly.client.world.SlopeOutline.init();
-		Scenes.init();
+		dev.jolly.client.phone.CameraFeed.init();
 		Visit.init();
-		WeaponWheel.init();
 		dev.jolly.client.render.CarItemRenderer.register();
-		dev.jolly.client.render.GunItemRenderer.register();
 		// the driver's own game moves the car, from the keys it reads here
 		dev.jolly.entity.Car.clientInput = p -> p instanceof net.minecraft.client.player.LocalPlayer lp ? lp.input.keyPresses : net.minecraft.world.entity.player.Input.EMPTY;
-		net.minecraft.client.gui.screens.MenuScreens.register(JollyRegistry.JABBA_MENU, JabbaScreen::new);
-		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.krampus.KrampusMusic::clientTick);
-		ClientTickEvents.END_CLIENT_TICK.register(MechanicMusic::clientTick);
 		ClientPlayNetworking.registerGlobalReceiver(Net.ParryS2C.TYPE, (p, c) -> ParryFlash.start());
-		ClientPlayNetworking.registerGlobalReceiver(Net.DarkS2C.TYPE, (p, c) -> CityArrival.ride(p.on()));
-		ClientTickEvents.END_CLIENT_TICK.register(dev.jolly.client.phone.JabbaCam::tick);
-		JabbaPlacing.init();
 		dev.jolly.client.render.DuckRenderer.MODEL = JollyModel.load("duck");
 		dev.jolly.client.render.ElfRenderer.MODEL = JollyModel.load("elf");
 		dev.jolly.client.render.GpuItemRenderer.MODEL = JollyModel.load("gpu");
@@ -140,6 +112,7 @@ public class JollyModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.DuckRenderer.LAYER, () -> dev.jolly.client.render.DuckRenderer.MODEL.createLayer(true));
 		ModelLayerRegistry.registerModelLayer(dev.jolly.client.render.ElfRenderer.LAYER, () -> dev.jolly.client.render.ElfRenderer.MODEL.createLayer(true));
 		EntityRendererRegistry.register(JollyRegistry.DUCK, dev.jolly.client.render.DuckRenderer::new);
+		EntityRendererRegistry.register(JollyRegistry.GUBBY, dev.jolly.client.render.GubbyRenderer::new);
 		EntityRendererRegistry.register(JollyRegistry.ELF, dev.jolly.client.render.ElfRenderer::new);
 		JollyRegistry.CHRISTMAS_MOBS.forEach((name, type) -> {
 			JollyModel model = JollyModel.load(name);
@@ -148,10 +121,6 @@ public class JollyModClient implements ClientModInitializer {
 			EntityRendererRegistry.register(type, ctx -> new dev.jolly.client.render.ChristmasMobRenderer(ctx, layer, model, type.getWidth() * 0.6F));
 			ClientLifecycleEvents.CLIENT_STARTED.register(mc -> model.registerTexture());
 		});
-		if (BrowserApp.AVAILABLE) {
-			ClientSendMessageEvents.CHAT.register(GreenAppleScreen::onChat); // only what this player says
-			ClientTickEvents.END_CLIENT_TICK.register(GreenAppleScreen::clientTick);
-		}
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(JollyRegistry.TV_BLOCK_ENTITY, ctx -> new dev.jolly.client.tv.TvRenderer());
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			SantaSleighRenderer.MODEL.registerTexture();
@@ -159,7 +128,6 @@ public class JollyModClient implements ClientModInitializer {
 			dev.jolly.client.render.DuckRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.ElfRenderer.MODEL.registerTexture();
 			dev.jolly.client.render.GpuItemRenderer.MODEL.registerTexture();
-			for (var cap : dev.jolly.client.render.JabbaRenderer.CAP_MODELS) cap.registerTexture();
 			// start MCEF's one-time Chromium download at launch, so the Browser is ready when you first open it
 			if (BrowserApp.AVAILABLE) {
 				dev.jolly.client.phone.web.McefWebView.status();
@@ -183,21 +151,6 @@ public class JollyModClient implements ClientModInitializer {
 			PhoneState.santaX = p.santaX();
 			PhoneState.santaZ = p.santaZ();
 		});
-		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaCamS2C.TYPE, (p, c) -> dev.jolly.client.phone.JabbaCam.onReply(p));
-		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBuildsS2C.TYPE, (p, c) -> {
-			if (c.client().gui.screen() instanceof JabbaScreen screen) c.client().gui.setScreen(new JabbaBuildsScreen(screen, p));
-		});
-		ClientPlayNetworking.registerGlobalReceiver(Net.JabbaBagS2C.TYPE, (p, c) -> PhoneState.jabbaBag = p);
-		ClientPlayNetworking.registerGlobalReceiver(Net.JabbasS2C.TYPE, (p, c) -> PhoneState.jabbas = p.jabbas());
-		ClientPlayNetworking.registerGlobalReceiver(Net.CityLifeS2C.TYPE, (p, c) -> {
-			PhoneState.cityLife = p;
-			if (p.open() && c.client().gui.screen() == null) dev.jolly.client.phone.apps.CityLifeApp.show(c.client());
-		});
-		ClientPlayNetworking.registerGlobalReceiver(Net.RaceS2C.TYPE, (p, c) -> {
-			PhoneState.race = p;
-			if (p.open() && c.client().gui.screen() == null) dev.jolly.client.phone.apps.RaceApp.show(c.client());
-		});
-		ClientPlayNetworking.registerGlobalReceiver(Net.RoadsideS2C.TYPE, (p, c) -> PhoneState.roadside = p);
 		ClientPlayNetworking.registerGlobalReceiver(Net.HdMapS2C.TYPE, (p, c) -> MapArtClient.onHdMap(p));
 		ClientPlayNetworking.registerGlobalReceiver(Net.TpaPromptS2C.TYPE, (p, c) -> {
 			PhoneState.pendingTpaFrom = p.from();
@@ -208,7 +161,6 @@ public class JollyModClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> {
 			PhoneState.reset();
 			MapArtClient.reset();
-			PhoneState.roadside = null;
 			if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.clear();
 			BrowserApp.shutdown();
 		}));
@@ -217,7 +169,6 @@ public class JollyModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(UpdatePrompt::clientTick);
 		ClientTickEvents.END_CLIENT_TICK.register(JollyModClient::tick);
 		HudElementRegistry.addLast(JollyMod.id("phone_hud"), (g, delta) -> drawHud(g));
-		HudElementRegistry.addLast(JollyMod.id("city_arrival"), (g, delta) -> CityArrival.draw(g, delta.getGameTimeDeltaPartialTick(false)));
 		// the phone is held in front of you: hide the hotbar and bars behind it
 		for (Identifier hud : List.of(VanillaHudElements.HOTBAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR,
 			VanillaHudElements.ARMOR_BAR, VanillaHudElements.AIR_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR,
@@ -243,27 +194,14 @@ public class JollyModClient implements ClientModInitializer {
 		if (BrowserApp.AVAILABLE) dev.jolly.client.tv.TvVideos.tick();
 		CarDebris.tick();
 		CarHud.tick(mc);
-		dev.jolly.client.world.Stride.tick(mc);
 		if (!open) PhoneState.tick(false, false);
 		if (mc.player == null) return;
 		while (PHONE_KEY.consumeClick()) {
 			if (mc.gui.screen() == null) mc.gui.setScreen(PhoneScreen.open());
 		}
-		while (WHISTLE_KEY.consumeClick()) if (!VrPlayers.on() || !jabbaMenu(mc)) mc.player.connection.sendCommand("jabba");
+		while (WHISTLE_KEY.consumeClick()) mc.player.connection.sendCommand("gubby");
 		while (LEFT_POCKET_KEY.consumeClick()) pocket(0);
 		while (RIGHT_POCKET_KEY.consumeClick()) pocket(1);
-	}
-
-	/** Opens the menu of the player's own Jabba beside them, for whoever can't sneak in VR. False if there is none in reach. */
-	private static boolean jabbaMenu(Minecraft mc) {
-		var player = mc.player;
-		var jabba = mc.level.getEntitiesOfClass(dev.jolly.entity.Jabba.class, player.getBoundingBox().inflate(8), j -> j.isTame() && j.isOwnedBy(player) && player.isWithinEntityInteractionRange(j, 3))
-			.stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr));
-		if (jabba.isEmpty()) return false;
-		// a sneaking right-click, as the server knows it; it takes them to sneak from then on, so tell it how it really is
-		player.connection.send(new net.minecraft.network.protocol.game.ServerboundInteractPacket(jabba.get().getId(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO, true));
-		player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(player.getLastSentInput()));
-		return true;
 	}
 
 	private static void pocket(int which) {
@@ -327,8 +265,6 @@ public class JollyModClient implements ClientModInitializer {
 			case "Messages" -> new String[]{"messages", "FF30D158"};
 			case "Teleport" -> new String[]{"teleport", "FFBF5AF2"};
 			case "Photos" -> new String[]{"photos", "FFFFFFFF"};
-			case "Jolly Eats" -> new String[]{"eats", "FFE8442E"};
-			case "Jabba Races" -> new String[]{"race", "FF2F7D4F"};
 			case "Santa Tracker", "Santa" -> new String[]{"santa", "FFFF453A"};
 			default -> new String[]{"settings", "FF8E8E93"};
 		};

@@ -20,8 +20,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import org.jetbrains.annotations.Nullable;
 
-/** The animals of the new biomes and caves. Those with an attack hit back instead of running away. */
+/** The animals of the forests, swamps and caves. Those with an attack hit back instead of running away. */
 public class WildAnimal extends ChristmasAnimal {
+	private static final net.minecraft.world.item.component.SwingAnimation SWING = new net.minecraft.world.item.component.SwingAnimation(net.minecraft.world.item.SwingAnimationType.WHACK, 12);
 	private final @Nullable SoundEvent attack;
 
 	public WildAnimal(EntityType<? extends WildAnimal> type, Level level, Kind kind, @Nullable SoundEvent attack) {
@@ -51,7 +52,7 @@ public class WildAnimal extends ChristmasAnimal {
 
 	@Override
 	public void swingForAttack(InteractionHand hand) {
-		swing(hand, ChristmasMonster.SWING, false);
+		swing(hand, SWING, false);
 	}
 
 	/** Those of the caves come and go like bats, but not once somebody has fed them. */

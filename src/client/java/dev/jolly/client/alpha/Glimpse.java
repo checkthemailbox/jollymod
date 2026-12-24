@@ -23,13 +23,11 @@ import dev.jolly.client.mixin.HandAccessor;
 import dev.jolly.client.mixin.HeldAccessor;
 import dev.jolly.client.mixin.LastItemAccessor;
 import dev.jolly.client.mixin.StepAccessor;
-import dev.jolly.client.render.CaloraLook;
 import dev.jolly.client.render.Figure;
 import dev.jolly.entity.Steve;
 import dev.jolly.feature.Alpha;
 import dev.jolly.feature.Clip;
 import dev.jolly.feature.Guide;
-import dev.jolly.feature.Theft;
 import dev.jolly.net.Net;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
@@ -139,6 +137,9 @@ import java.util.stream.Stream;
  * shortcut: no sounds and no smoke from over there, and creatures only walk and get hurt; until somebody misses the rest.
  */
 public final class Glimpse {
+	/** The projection of the world in this frame, with everything that shakes the view. */
+	public static final Matrix4f projection = new Matrix4f();
+
 	private Glimpse() {}
 
 	/** How many chunks around the hole the player sees when they look back, and in how many ticks the real land at home takes over from its picture. */
@@ -434,7 +435,7 @@ public final class Glimpse {
 		back = new View(new Copy(new Net.GlimpseS2C(at, ARGB.colorFromFloat(1, sky.x(), sky.y(), sky.z()), ARGB.colorFromFloat(1, fog.x(), fog.y(), fog.z()), air.getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, at), 0), parts, new AtomicInteger()));
 		build(level, back, Minecraft.getInstance().getModelManager().getBlockStateModelSet(), false);
 		// his way from beside the hole to the middle in front of it, on the ground, seen from its foot
-		Vec3 stand = Theft.world(Vec3.ZERO, yaw, Guide.AT).scale(-1), right = new Vec3(Mth.cos(yaw * Mth.DEG_TO_RAD), 0, Mth.sin(yaw * Mth.DEG_TO_RAD)), front = new Vec3(-Mth.sin(yaw * Mth.DEG_TO_RAD), 0, Mth.cos(yaw * Mth.DEG_TO_RAD));
+		Vec3 stand = Guide.world(Vec3.ZERO, yaw, Guide.AT).scale(-1), right = new Vec3(Mth.cos(yaw * Mth.DEG_TO_RAD), 0, Mth.sin(yaw * Mth.DEG_TO_RAD)), front = new Vec3(-Mth.sin(yaw * Mth.DEG_TO_RAD), 0, Mth.cos(yaw * Mth.DEG_TO_RAD));
 		double beside = stand.dot(right);
 		way = Stream.of(stand, right.scale(beside * 0.75).add(front.scale(1.5)), front.scale(1.7)).map(v -> v.add(0, ground(level, at.add(v)) - at.y, 0)).toList();
 	}
@@ -806,7 +807,7 @@ public final class Glimpse {
 		Land land = v.land;
 		int fog = v.copy.info.fog(), sky = v.copy.info.sky();
 		Matrix4f turn = new Matrix4f(camera.viewRotationMatrix);
-		Matrix4f back = new Matrix4f(CaloraLook.projection).mul(turn).invert();
+		Matrix4f back = new Matrix4f(projection).mul(turn).invert();
 		var transforms = RenderSystem.getDynamicUniforms();
 		GpuBufferSlice air = transforms.writeTransform(back, new Vector4f(ARGB.redFloat(fog), ARGB.greenFloat(fog), ARGB.blueFloat(fog), 1), new Vector3f(ARGB.redFloat(sky), ARGB.greenFloat(sky), ARGB.blueFloat(sky)), new Matrix4f());
 		// what the shader has to know goes where the game keeps a texture's matrix
@@ -980,7 +981,7 @@ public final class Glimpse {
 
 	/** From the space of the fight into its land, up or down with the ground there. */
 	private static Vec3 place(View v, Vector3f k) {
-		Vec3 at = Theft.world(v.copy.info.to(), yaw + 180, new Vec3(k.x, k.y, k.z));
+		Vec3 at = Guide.world(v.copy.info.to(), yaw + 180, new Vec3(k.x, k.y, k.z));
 		if (k.z < 0.6F) return at;
 		double x = at.x, z = at.z, foot = v.copy.info.to().y;
 		for (int y = Mth.floor(foot + 1.2); y > foot - 4; y--) {

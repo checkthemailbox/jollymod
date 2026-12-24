@@ -25,22 +25,6 @@ public final class PhoneServer {
 
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneMsgC2S.TYPE, (pkt, ctx) -> onMessage(ctx.server(), ctx.player(), pkt.to(), pkt.text()));
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaFetchC2S.TYPE, (pkt, ctx) -> {
-			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.fetch(ctx.player(), pkt.item(), pkt.count());
-		});
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaBuildC2S.TYPE, (pkt, ctx) -> {
-			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.build(ctx.player(), pkt.name(), pkt.file());
-		});
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaDestroyC2S.TYPE, (pkt, ctx) -> {
-			if (ctx.player().containerMenu instanceof dev.jolly.entity.JabbaMenu menu && menu.containerId == pkt.menu()) menu.destroy(ctx.player(), pkt.build());
-		});
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaPlaceC2S.TYPE, (pkt, ctx) -> {
-			if (!(ctx.player().level().getEntity(pkt.jabba()) instanceof dev.jolly.entity.Jabba jabba) || !jabba.isAlive() || !jabba.isOwnedBy(ctx.player())) return;
-			String problem = jabba.job.place(ctx.player(), pkt.corner(), pkt.turn());
-			if (problem != null) ctx.player().sendSystemMessage(net.minecraft.network.chat.Component.literal(problem));
-		});
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaSummonC2S.TYPE, (pkt, ctx) -> dev.jolly.entity.JabbaTrips.get(ctx.server()).summon(ctx.player()));
-		ServerPlayNetworking.registerGlobalReceiver(Net.JabbaBagC2S.TYPE, (pkt, ctx) -> ctx.responseSender().sendPacket(dev.jolly.entity.JabbaTrips.get(ctx.server()).bag(ctx.player(), pkt.jabba())));
 		ServerPlayNetworking.registerGlobalReceiver(Net.PhoneImageC2S.TYPE, (pkt, ctx) -> onImage(ctx.server(), ctx.player(), pkt.to(), pkt.jpeg()));
 		ServerTickEvents.END_SERVER_TICK.register(s -> {
 			if (s.getTickCount() % 40 == 0) broadcastRoster(s);
@@ -135,7 +119,6 @@ public final class PhoneServer {
 		Net.RosterS2C roster = new Net.RosterS2C(entries, Christmas.santaState, Christmas.santaX, Christmas.santaZ);
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			if (ServerPlayNetworking.canSend(p, Net.RosterS2C.TYPE)) ServerPlayNetworking.send(p, roster);
-			if (ServerPlayNetworking.canSend(p, Net.JabbasS2C.TYPE)) ServerPlayNetworking.send(p, new Net.JabbasS2C(dev.jolly.entity.JabbaTrips.get(server).of(p)));
 		}
 	}
 }

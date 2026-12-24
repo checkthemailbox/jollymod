@@ -1,7 +1,6 @@
 package dev.jolly.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.jolly.world.SlopeBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
@@ -17,14 +16,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Bedrock at the bottom of the Overworld can be dug (see Alpha). And the smooth top of a slope can rise above its block, so collisions have to look at it from the block above too. */
+/** What the Alpha world does with bedrock and with things that came later. */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 abstract class BlockStateBaseMixin {
-	@ModifyReturnValue(method = "hasLargeCollisionShape", at = @At("RETURN"))
-	private boolean jolly$slopes(boolean large) {
-		return large || ((BlockBehaviour.BlockStateBase) (Object) this).getBlock() instanceof SlopeBlock;
-	}
-
 	@ModifyReturnValue(method = "getDestroyProgress", at = @At("RETURN"))
 	private float jolly$bedrock(float progress, @Local(argsOnly = true) Player player, @Local(argsOnly = true) BlockPos pos) {
 		return progress == 0 ? dev.jolly.feature.Alpha.dig((BlockState) (Object) this, player, pos) : progress;

@@ -1,7 +1,5 @@
 package dev.jolly.feature;
 
-import dev.jolly.JollyRegistry;
-import dev.jolly.entity.ThrownShield;
 import dev.jolly.net.Net;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -20,7 +18,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -30,7 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** What a raised shield can do besides blocking: attack bashes with it, attack while sneaking throws it (see ThrownShield). */
+/** What a raised shield can do besides blocking: attack bashes with it. */
 public final class Shields {
 	private Shields() {}
 
@@ -45,19 +42,13 @@ public final class Shields {
 		ServerPlayNetworking.registerGlobalReceiver(Net.ShieldC2S.TYPE, (pkt, ctx) -> {
 			ServerPlayer p = ctx.player();
 			ItemStack shield = p.getItemBlockingWith();
-			if (shield == null || !(shield.getItem() instanceof ShieldItem)) return;
-			if (pkt.thrown()) toss(p, shield);
-			else bash(p, shield);
+			if (shield != null && shield.getItem() instanceof ShieldItem) bash(p, shield);
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			Entity by = source.getDirectEntity();
 			return !(by instanceof LivingEntity) || stunned.getOrDefault(by.getUUID(), 0) <= now((ServerLevel) entity.level());
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			ServerPlayer p = handler.player;
-			p.level().getEntities(JollyRegistry.SHIELD, p.getBoundingBox().inflate(200), s -> s.getOwner() == p).forEach(s -> s.give(p));
-			ready.remove(p.getUUID());
-		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ready.remove(handler.player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
 			ready.clear();
 			stunned.clear();
@@ -71,17 +62,6 @@ public final class Shields {
 	/** Pets and team mates. */
 	public static boolean friends(Entity e, Entity of) {
 		return of != null && (e.isAlliedTo(of) || e instanceof OwnableEntity pet && pet.getOwner() == of);
-	}
-
-	private static void toss(ServerPlayer p, ItemStack shield) {
-		InteractionHand hand = p.getUsedItemHand();
-		ItemStack flying = shield.copy();
-		p.stopUsingItem();
-		p.setItemInHand(hand, ItemStack.EMPTY);
-		ThrownShield thrown = new ThrownShield(p, flying, hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : p.getInventory().getSelectedSlot());
-		p.level().addFreshEntity(thrown);
-		p.swing(hand, flying.getAttackAnimation(), true);
-		p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1, 0.8F);
 	}
 
 	private static void bash(ServerPlayer p, ItemStack shield) {

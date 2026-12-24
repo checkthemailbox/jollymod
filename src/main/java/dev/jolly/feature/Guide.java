@@ -390,7 +390,7 @@ public final class Guide {
 			float yaw = (float) Math.toDegrees(Math.atan2(dir.x, -dir.z)); // back at the player
 			Vec3 hole = ground(level, p.position().add(dir.scale(far)));
 			if (hole == null || !level.noCollision(new AABB(hole, hole).inflate(1, 0, 1).expandTowards(0, HIGH, 0).move(0, 0.05, 0))) continue;
-			Vec3 stand = ground(level, hole.subtract(Theft.world(Vec3.ZERO, yaw, AT)));
+			Vec3 stand = ground(level, hole.subtract(world(Vec3.ZERO, yaw, AT)));
 			if (stand == null || Math.abs(stand.y - hole.y) > 0.6) continue;
 			Vec3 eye = v.home.add(0, 1.6, 0);
 			HitResult hit = v.to.clip(new ClipContext(eye, eye.add(dir.scale(32)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
@@ -405,7 +405,7 @@ public final class Guide {
 			v.yaw = p.getYRot() + 180;
 			v.hole = p.position().add(new Vec3(look.x, 0, look.z).normalize().scale(2.5));
 		}
-		Vec3 stand = v.hole.subtract(Theft.world(Vec3.ZERO, v.yaw, AT));
+		Vec3 stand = v.hole.subtract(world(Vec3.ZERO, v.yaw, AT));
 		// he comes the longest way there is, rather from where they look
 		v.path = List.of(stand, stand);
 		double longest = 0;
@@ -477,5 +477,10 @@ public final class Guide {
 		byte[] data = new byte[out.readableBytes()];
 		out.readBytes(data);
 		return new Net.GlimpseChunkS2C(chunk.getPos().x(), chunk.getPos().z(), only == null, data);
+	}
+
+	/** A place in the space of an animation, in the world: at the middle of it, turned by yaw. */
+	public static Vec3 world(Vec3 middle, float yaw, Vec3 v) {
+		return new Vec3(-v.x, v.y, -v.z).yRot(-yaw * net.minecraft.util.Mth.DEG_TO_RAD).add(middle);
 	}
 }

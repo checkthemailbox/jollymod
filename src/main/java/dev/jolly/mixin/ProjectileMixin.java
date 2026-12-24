@@ -22,12 +22,6 @@ abstract class ProjectileMixin {
 	private void jolly$parry(HitResult hit, CallbackInfoReturnable<ProjectileDeflection> cir) {
 		Projectile self = (Projectile) (Object) this;
 		if (!(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof ServerPlayer p) || !Parry.catches(p, self)) return;
-		if (self instanceof dev.jolly.entity.ThrownShield shield) { // that one goes home instead
-			shield.goBack();
-			Parry.done(p);
-			cir.setReturnValue(ProjectileDeflection.AIM_DEFLECT);
-			return;
-		}
 		self.setPos(p.getEyePosition().add(p.getLookAngle().scale(0.5)));
 		self.deflect(ProjectileDeflection.AIM_DEFLECT, p, EntityReference.of(p), true, Math.max(2, self.getDeltaMovement().length() * 1.5));
 		leftOwner = false; // it starts inside of them

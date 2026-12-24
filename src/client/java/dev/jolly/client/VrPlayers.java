@@ -43,7 +43,7 @@ public final class VrPlayers {
 	/** Whether the player here stands in VR. */
 	private static boolean on;
 	/** The keys that a controller has no button for; our fork puts them into its radial menu. */
-	private static final String[] KEYS = {"key.jollymod.phone", "key.jollymod.weapon_wheel", "key.jollymod.reload", "key.jollymod.whistle", "key.jollymod.pocket_left", "key.jollymod.right_pocket"};
+	private static final String[] KEYS = {"key.jollymod.phone", "key.jollymod.whistle", "key.jollymod.pocket_left", "key.jollymod.right_pocket"};
 	private static @Nullable Object level;
 	/** The height of whoever wears the headset here, as it seems so far; 0 before the first look. */
 	private static float tall;
@@ -181,7 +181,6 @@ public final class VrPlayers {
 		sent = null;
 		if (client == null || mc.player == null) return;
 		try {
-			if (fork && Scenes.locked()) ask(client, "client.VRClientAPI", "pauseJollyMovement"); // an animation moves them
 			if (!(boolean) ask(client, "client.VRClientAPI", "isVRActive") || (boolean) ask(client, "client.VRClientAPI", "isSeated")) return;
 			on = true;
 			if (!was && fork) tell("addRadialKeys", (Object) KEYS);

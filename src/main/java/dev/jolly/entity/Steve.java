@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Somebody who looks like a player of old, in the Alpha world: the one who brings you home (dev.jolly.feature.Guide) and the one who
- * watches (dev.jolly.feature.Watcher); and in the Overworld JollyStranger. Those move him; he has no will of his own, and nothing can touch him.
+ * watches (dev.jolly.feature.Watcher). Those move him; he has no will of his own, and nothing can touch him.
  */
 public class Steve extends Mob {
 	/** What he does: an animation from blender/build_steve.py. Only his walk is the game's own. */
@@ -29,7 +29,7 @@ public class Steve extends Mob {
 	}
 
 	private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Steve.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Boolean> WATCHER = SynchedEntityData.defineId(Steve.class, EntityDataSerializers.BOOLEAN), JOLLY = SynchedEntityData.defineId(Steve.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> WATCHER = SynchedEntityData.defineId(Steve.class, EntityDataSerializers.BOOLEAN);
 
 	/** In the player's game: when he began what he does, and what he did before that. */
 	public int since;
@@ -49,7 +49,6 @@ public class Steve extends Mob {
 		super.defineSynchedData(data);
 		data.define(ACT, Act.WALK.ordinal());
 		data.define(WATCHER, false);
-		data.define(JOLLY, false);
 	}
 
 	public Act act() {
@@ -68,16 +67,6 @@ public class Steve extends Mob {
 	public void watch() {
 		entityData.set(WATCHER, true);
 		act(Act.IDLE);
-	}
-
-	/** The same one in another mood: he wears a Christmas hat (dev.jolly.feature.JollyStranger). */
-	public boolean isJolly() {
-		return entityData.get(JOLLY);
-	}
-
-	public void jolly() {
-		watch();
-		entityData.set(JOLLY, true);
 	}
 
 	@Override

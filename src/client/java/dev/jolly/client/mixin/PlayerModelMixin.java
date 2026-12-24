@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Puts a driver's hands on the steering wheel and both hands on a gun, and has players in VR move like they do. */
+/** Puts a driver's hands on the steering wheel, and has players in VR move like they do. */
 @Mixin(PlayerModel.class)
 public class PlayerModelMixin {
 	@Shadow
@@ -56,14 +56,6 @@ public class PlayerModelMixin {
 			if (data.leftHand != null) DriverArms.reach(model.leftArm, data.leftHand, -1, slim);
 			if (data.rightHand != null) DriverArms.reach(model.rightArm, data.rightHand, 1, slim);
 			return;
-		}
-		if (data.gun != null && !state.isFallFlying && state.swimAmount == 0) data.gun.apply(model, slim, state.isPassenger);
-		if (data.kick != null) {
-			float up = data.kick.turn().getEulerAnglesXYZ(new org.joml.Vector3f()).x;
-			model.rightArm.xRot -= up;
-			model.leftArm.xRot -= up;
-			model.rightArm.z += data.kick.at().z * 8;
-			model.leftArm.z += data.kick.at().z * 8;
 		}
 		if (data.phone >= 0 && state.swimAmount == 0) {
 			var phone = dev.jolly.feature.Clip.of("phone_body");

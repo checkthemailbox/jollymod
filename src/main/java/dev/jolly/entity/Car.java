@@ -1,10 +1,8 @@
 package dev.jolly.entity;
 
-import dev.jolly.JollyRegistry;
 import dev.jolly.net.Net;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -47,7 +45,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -58,14 +55,13 @@ import java.util.function.Function;
  * which slows the car and lets the back slide out for
  * a drift, and the scroll wheel shifts the manual gearbox: R, N and 1 to 5, each gear with its own top speed.
  * <p>
- * It runs on fuel (coal, or a fill-up at a gas station), and it can crash: hitting something hard wears it and damages the
+ * It runs on fuel (coal), and it can crash: hitting something hard wears it and damages the
  * parts near where it was hit. A damaged part first bends and hangs loose, then breaks off and flies away, and it stays like
- * that until a mechanic fixes it. Bent wheels pull the car to their side, and a worn engine is weaker.
+ * that until somebody mends it with iron ingots. Bent wheels pull the car to their side, and a worn engine is weaker.
  * <p>
  * It has weight: it follows the slope of the ground, takes off over a crest when it is fast enough, and
  * hitting something sideways, sliding sideways too fast or landing askew makes it tumble, onto its side or its roof
  * ({@link #body}). A and D rock it back onto its wheels, and somebody outside can push it upright.
- * The first player to drive it, or the one who placed it, owns it ({@link CarRecords} remembers where it is for the mechanic).
  */
 public class Car extends VehicleEntity {
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
@@ -73,15 +69,10 @@ public class Car extends VehicleEntity {
 	private static final EntityDataAccessor<Float> FUEL = SynchedEntityData.defineId(Car.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> WEAR = SynchedEntityData.defineId(Car.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Boolean> LOCKED = SynchedEntityData.defineId(Car.class, EntityDataSerializers.BOOLEAN);
 	/** Tipped over (the driver's side works it out and the others follow), and then how far, in degrees. */
 	private static final EntityDataAccessor<Boolean> TUMBLING = SynchedEntityData.defineId(Car.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Float> FLIP = SynchedEntityData.defineId(Car.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> NOSE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.FLOAT);
-	/** A police car, with its lights off (1) or on (2). */
-	private static final EntityDataAccessor<Integer> POLICE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Integer> TUNE = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Integer> TOWED_BY = SynchedEntityData.defineId(Car.class, EntityDataSerializers.INT);
 	/** Blocks per tick to km/h. */
 	public static final double KMH = 20 * 3.6;
 	/** Whoever gets further than this in a tick did not drive there. */
@@ -255,15 +246,6 @@ public class Car extends VehicleEntity {
 	private boolean tumbling, toldOver;
 	private float sentFlip, sentNose;
 	private boolean sentTumbling;
-	/** Server: what the villager at the wheel does: steer (1 = all the way left), gas or brake. */
-	public float botSteer;
-	public boolean botGas, botBrake;
-	/** Server: one of the cars that come and go on the roads. It is not saved until somebody takes it. */
-	public boolean traffic;
-	/** Server: moved by the mechanic (see Tow), not by its engine: his own car, or the one he has on the rope. */
-	public boolean hauled;
-	/** Server: who may get into the mechanic's own car. */
-	public @Nullable UUID guest;
 	/** Degrees the car turned this tick: passengers turn with it. */
 	private float deltaYaw;
 	/** Client only, for the renderer: wheel spin (radians), front wheel angle (degrees). */
@@ -298,12 +280,9 @@ public class Car extends VehicleEntity {
 	private Vec3 lastClientPos;
 	private float lastClientYaw;
 
-	/** Server: the exact fuel (the synced copy is rounded), whose car it is, and which copy of it this is (see CarRecords). */
+	/** Server: the exact fuel (the synced copy is rounded). */
 	private double fuel = 1;
-	private UUID carId = UUID.randomUUID();
-	private @Nullable UUID owner;
-	private int copy;
-	private boolean checked, emptyTold, leaving;
+	private boolean emptyTold;
 	/** Server: how damaged each part is (it bends at 0.4 and breaks off at 1). Only the bent and lost ones are saved. */
 	private final float[] damage = new float[PARTS.length];
 
@@ -332,23 +311,8 @@ public class Car extends VehicleEntity {
 		return entityData.get(GEAR);
 	}
 
-	/** The mechanic at the wheel of his own car, or null. The game puts players first among the passengers, also behind him. */
-	public @Nullable JabbaWorker mechanic() {
-		for (Entity e : getPassengers()) if (e instanceof JabbaWorker w) return w;
-		return null;
-	}
-
 	private Vec3 seatOf(Entity passenger) {
-		return kind().seat(mechanic() == null ? Math.max(0, getPassengers().indexOf(passenger)) : passenger instanceof JabbaWorker ? 0 : 1);
-	}
-
-	/** The entity id of the car that tows this one, or -1. */
-	public int towedBy() {
-		return entityData.get(TOWED_BY);
-	}
-
-	public void setTowedBy(@Nullable Car car) {
-		entityData.set(TOWED_BY, car == null ? -1 : car.getId());
+		return kind().seat(Math.max(0, getPassengers().indexOf(passenger)));
 	}
 
 	public void setGear(int gear) {
@@ -405,15 +369,6 @@ public class Car extends VehicleEntity {
 		return part == TRUNK && kind().trim && kind() != Kind.MAYBACH ? breakOff(lost, TRIM) : lost;
 	}
 
-	/** In the mechanic's hands: nobody can get in. */
-	public boolean locked() {
-		return entityData.get(LOCKED);
-	}
-
-	public void setLocked(boolean locked) {
-		entityData.set(LOCKED, locked);
-	}
-
 	/** Too broken to drive: worn out, or a wheel came off. */
 	public boolean wrecked() {
 		return wear() >= 1 || (lost() & WHEELS) != 0;
@@ -421,38 +376,12 @@ public class Car extends VehicleEntity {
 
 	/** The engine runs: someone drives, there is fuel, and it is not wrecked or in the shop. */
 	public boolean engineOn() {
-		return getFirstPassenger() instanceof LivingEntity && fuel() > 0 && !wrecked() && !locked();
+		return getFirstPassenger() instanceof LivingEntity && fuel() > 0 && !wrecked();
 	}
 
 	/** Server: how it moved over the ground in the last tick, whoever drives it. */
 	public Vec3 moved() {
 		return lastMoved;
-	}
-
-	public UUID carId() {
-		return carId;
-	}
-
-	public @Nullable UUID owner() {
-		return owner;
-	}
-
-	public void setOwner(@Nullable UUID owner) {
-		this.owner = owner;
-	}
-
-	int copy() {
-		return copy;
-	}
-
-	void setIdentity(UUID carId, int copy) {
-		this.carId = carId;
-		this.copy = copy;
-	}
-
-	/** About to be taken away by the mechanic: it is not gone for good, so its record stays. */
-	void leave() {
-		leaving = true;
 	}
 
 	@Override
@@ -463,26 +392,9 @@ public class Car extends VehicleEntity {
 		builder.define(FUEL, 1F);
 		builder.define(WEAR, 0F);
 		builder.define(LOST, 0);
-		builder.define(LOCKED, false);
 		builder.define(TUMBLING, false);
 		builder.define(FLIP, 0F);
 		builder.define(NOSE, 0F);
-		builder.define(POLICE, 0);
-		builder.define(TUNE, 0);
-		builder.define(TOWED_BY, -1);
-	}
-
-	public int police() {
-		return entityData.get(POLICE);
-	}
-
-	public void setPolice(int police) {
-		entityData.set(POLICE, police);
-	}
-
-	@Override
-	public boolean shouldBeSaved() {
-		return !traffic && super.shouldBeSaved();
 	}
 
 	@Override
@@ -493,11 +405,6 @@ public class Car extends VehicleEntity {
 		output.putFloat("Fuel", (float) fuel);
 		output.putFloat("Wear", wear());
 		output.putInt("Lost", lost());
-		output.putInt("Tune", tune().bits());
-		output.putBoolean("Locked", locked() && !hauled);
-		output.store("CarId", UUIDUtil.CODEC, carId);
-		if (owner != null) output.store("Owner", UUIDUtil.CODEC, owner);
-		output.putInt("Copy", copy);
 	}
 
 	@Override
@@ -507,11 +414,6 @@ public class Car extends VehicleEntity {
 		setFuel(input.getFloatOr("Fuel", 1F));
 		setWear(input.getFloatOr("Wear", 0F));
 		setLost(input.getIntOr("Lost", 0));
-		setTune(input.getIntOr("Tune", 0));
-		setLocked(input.getBooleanOr("Locked", false));
-		input.read("CarId", UUIDUtil.CODEC).ifPresent(id -> carId = id);
-		owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
-		copy = input.getIntOr("Copy", 0);
 		flip = flipO = input.getFloatOr("Flip", 0);
 		if (Math.abs(flip) > 45) setTilt(true, flip, 0);
 	}
@@ -526,40 +428,18 @@ public class Car extends VehicleEntity {
 		return new ItemStack(kind().item);
 	}
 
-	/** Picked up: the item keeps its fuel, damage and owner, and the car gets them back when it is placed again. */
+	/** Picked up: the item keeps its fuel and damage, and the car gets them back when it is placed again. */
 	@Override
 	public @Nullable ItemEntity spawnAtLocation(ServerLevel level, ItemStack stack) {
 		if (stack.is(kind().item)) dev.jolly.item.CarItem.store(stack, this);
 		return super.spawnAtLocation(level, stack);
 	}
 
-	/** Client only: what a tuning is tried on with before it is paid for (see TuningScreen), or -1. */
-	public int tryOn = -1;
-
-	public Tune tune() {
-		return Tune.of(tryOn >= 0 ? tryOn : entityData.get(TUNE));
-	}
-
-	public void setTune(int bits) {
-		entityData.set(TUNE, bits);
-	}
-
 	/** From a car item's saved state. */
-	public void restore(float fuel, float wear, int lost, @Nullable UUID carId, @Nullable UUID owner) {
+	public void restore(float fuel, float wear, int lost) {
 		setFuel(fuel);
 		setWear(wear);
 		setLost(lost);
-		if (carId != null) this.carId = carId;
-		this.owner = owner;
-	}
-
-	@Override
-	public void remove(RemovalReason reason) {
-		if (level() instanceof ServerLevel level && owner != null) {
-			if (reason.shouldDestroy() && !leaving) CarRecords.get(level.getServer()).forget(carId);
-			else if (!leaving) CarRecords.get(level.getServer()).update(this);
-		}
-		super.remove(reason);
 	}
 
 	// ---------- riding ----------
@@ -578,12 +458,17 @@ public class Car extends VehicleEntity {
 				held.consume(1, player);
 				server.playSound(null, getX(), getY(), getZ(), SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.NEUTRAL, 0.7F, 1.4F);
 				player.sendOverlayMessage(Component.literal("Fuel: " + Math.round(fuel * 100) + "%"));
-				record();
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (locked()) {
-			if (!level().isClientSide()) player.sendOverlayMessage(Component.literal("The mechanic is still working on this car"));
+		if (held.is(Items.IRON_INGOT) && (wear() > 0 || lost() != 0)) { // each one mends a quarter, the last one puts lost parts back on
+			if (level() instanceof ServerLevel server) {
+				setWear(wear() - 0.25F);
+				if (wear() == 0) setLost(0);
+				held.consume(1, player);
+				server.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.NEUTRAL, 1, 1);
+				player.sendOverlayMessage(Component.literal("Damage: " + Math.round(wear() * 100) + "%"));
+			}
 			return InteractionResult.SUCCESS;
 		}
 		if (overturned() && getPassengers().isEmpty()) { // push it back onto its wheels
@@ -594,44 +479,21 @@ public class Car extends VehicleEntity {
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (getFirstPassenger() instanceof Motorist motorist && !player.isSecondaryUseActive()) { // pull the driver out, if it stands still
-			if (level() instanceof ServerLevel) {
-				if (lastSpeed > 0.12) return InteractionResult.PASS;
-				if (!(player instanceof ServerPlayer thief) || dev.jolly.feature.Theft.busy(thief) || dev.jolly.feature.Theft.holds(this)) return InteractionResult.PASS;
-				if (!dev.jolly.feature.Theft.start(thief, this, motorist)) motorist.thrownOut(player);
-			}
-			return InteractionResult.SUCCESS;
-		}
-		if (player.isSecondaryUseActive() || !canAddPassenger(player) || dev.jolly.feature.Theft.holds(this)) return InteractionResult.PASS;
+		if (player.isSecondaryUseActive() || !canAddPassenger(player)) return InteractionResult.PASS;
 		if (!level().isClientSide()) {
 			return player.startRiding(this) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	/** The first player to drive it keeps it. */
-	@Override
-	protected void addPassenger(Entity passenger) {
-		super.addPassenger(passenger);
-		if (passenger instanceof Player && !level().isClientSide() && !hauled) {
-			traffic = false; // somebody's now
-			setPolice(0);
-		}
-		if (owner == null && passenger instanceof ServerPlayer player && getControllingPassenger() == player) {
-			owner = player.getUUID();
-			record();
-		}
-	}
-
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		if (hauled && traffic) return passenger instanceof JabbaWorker || !getPassengers().isEmpty() && passenger.getUUID().equals(guest);
-		return getPassengers().size() < kind().seats && !locked(); // the driver, then every passenger seat the real car has
+		return getPassengers().size() < kind().seats; // the driver, then every passenger seat the real car has
 	}
 
 	@Override
 	public LivingEntity getControllingPassenger() {
-		return getFirstPassenger() instanceof Player p && mechanic() == null ? p : null;
+		return getFirstPassenger() instanceof Player p ? p : null;
 	}
 
 	@Override
@@ -723,7 +585,6 @@ public class Car extends VehicleEntity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		if (locked() || hauled) return false; // the mechanic's
 		if (!isRemoved() && source.getDirectEntity() instanceof Player p && !p.getAbilities().instabuild) {
 			punches = tickCount - punchedAt > 100 ? 1 : punches + 1;
 			punchedAt = tickCount;
@@ -778,10 +639,8 @@ public class Car extends VehicleEntity {
 		noseO = nose;
 		rideO = ride;
 		if (debrisPart < 0) body();
-		// a wreck or an empty car left over from the traffic is cleared away once nobody is near
-		if (traffic && !hauled && tickCount % 200 == 0 && getPassengers().isEmpty() && level() instanceof ServerLevel && level().getNearestPlayer(this, 40) == null) discard();
 		if (isLocalInstanceAuthoritative()) {
-			if (!hauled) drive();
+			drive();
 		} else {
 			setDeltaMovement(Vec3.ZERO);
 		}
@@ -791,55 +650,34 @@ public class Car extends VehicleEntity {
 	}
 
 	private void serverTick(ServerLevel server) {
-		if (!checked) { // an older copy of a car the mechanic has taken away
-			checked = true;
-			if (owner != null && !CarRecords.get(server.getServer()).current(this)) {
-				leaving = true;
-				discard();
-				return;
-			}
-			if (owner != null) record();
-		}
 		Vec3 now = position(), moved = lastServerPos == null ? Vec3.ZERO : now.subtract(lastServerPos);
 		lastServerPos = now;
 		Vec3 flat = new Vec3(moved.x, 0, moved.z);
-		if (!hauled) ram(server, flat);
+		ram(server, flat);
 		// it breaks the small things it drove through
 		double speed = flat.length();
 		lastSpeed = speed;
 		lastMoved = speed < TELEPORT ? flat : Vec3.ZERO;
-		if (speed > 0.05 && speed < TELEPORT && !hauled) {
+		if (speed > 0.05 && speed < TELEPORT) {
 			Entity driver = getControllingPassenger();
 			for (BlockPos pos : breakableIn(getBoundingBox().inflate(0.25, 0, 0.25).expandTowards(flat))) server.destroyBlock(pos, true, driver);
 		}
-		if (speed > 0.55 && speed < TELEPORT && !hauled && random.nextInt(80) == 0) // at speed the wind tears off what hangs loose
+		if (speed > 0.55 && speed < TELEPORT && random.nextInt(80) == 0) // at speed the wind tears off what hangs loose
 			for (int part : new int[] {HOOD, TRUNK, DOOR_L, DOOR_R, FRONT, REAR}) if (loose(lost(), part)) {
 				setLost(breakOff(lost(), part));
 				server.playSound(null, getX(), getY(), getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, 0.6F, 1.1F);
-				record();
 				break;
 			}
-		if (getControllingPassenger() instanceof Player driver && !locked()) {
+		if (getControllingPassenger() instanceof Player driver) {
 			if (fuel > 0 && !wrecked()) {
 				Kind k = kind();
 				double used = 1.0 / 36000 + Math.min(speed, TELEPORT) / k.range * (0.6 + 0.4 * Math.min(1, speed / k.maxSpeed));
 				setFuel(fuel - used);
-				if (tickCount % 100 == 0) record();
 			} else if (fuel <= 0 && !emptyTold) {
 				emptyTold = true;
-				driver.sendOverlayMessage(Component.literal("Out of fuel! Right-click the car with coal, or find a gas station"));
+				driver.sendOverlayMessage(Component.literal("Out of fuel! Right-click the car with coal"));
 			}
 		}
-		if (tickCount % 400 == 0 && owner != null) record();
-	}
-
-	public void refreshRecord() {
-		record();
-	}
-
-	/** Brings its owner's record (for the mechanic) up to date. */
-	void record() {
-		if (owner != null && level() instanceof ServerLevel level && !leaving) CarRecords.get(level.getServer()).update(this);
 	}
 
 	/** The driver's game moves the car, unless it can't: Jolly Mod for Horizon, which doesn't take shoves, leaves it to the server. */
@@ -856,7 +694,7 @@ public class Car extends VehicleEntity {
 	private void drive() {
 		Kind k = kind();
 		Input in = getControllingPassenger() instanceof Player p ? input(p) : Input.EMPTY;
-		boolean bot = getFirstPassenger() instanceof Motorist, gas = bot ? botGas : in.forward(), brake = bot ? botBrake : in.backward();
+		boolean gas = in.forward(), brake = in.backward();
 		float yaw = getYRot() * Mth.DEG_TO_RAD;
 		Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), side = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
 		Vec3 v = getDeltaMovement();
@@ -866,15 +704,14 @@ public class Car extends VehicleEntity {
 		boolean water = isInWater();
 		int gear = gear();
 		double health = 1 - 0.4 * Mth.clamp((wear() - 0.3) / 0.7, 0, 1); // a worn engine is weaker
-		Tune tune = tune();
-		double top = k.gearTop(gear) * health * tune.top(), accel = k.accel * health * tune.pull(), hold = k.tyres() * tune.grip();
+		double top = k.gearTop(gear) * health, accel = k.accel * health, hold = k.tyres();
 		int lost = lost(), bent = Integer.bitCount(lost >> PARTS.length & WHEELS);
-		boolean power = fuel() > 0 && !wrecked() && !locked(), over = overturned();
+		boolean power = fuel() > 0 && !wrecked(), over = overturned();
 
 		// feet and hands take a moment
 		gasPedal += ((gas && !brake ? 1 : 0) - gasPedal) * 0.3;
 		brakePedal += ((brake && !gas ? 1 : 0) - brakePedal) * 0.35;
-		if (!bot) steerTo((in.left() ? 1 : 0) - (in.right() ? 1 : 0), speed, slide, lost);
+		steerTo((in.left() ? 1 : 0) - (in.right() ? 1 : 0), speed, slide, lost);
 		double before = speed, engine = 0;
 
 		boolean grounded = touchesGround();
@@ -888,13 +725,13 @@ public class Car extends VehicleEntity {
 				double dir = gear > 0 ? 1 : -1, along = speed * dir;
 				if (along < 0) along = Math.min(0, along + k.accel * 3); // still rolling the other way: that stops it first
 				else if (along < top) {
-					engine = accel * (gear > 0 ? GEAR_PULL[gear - 1] : 1) * Math.max(0.15, 1 - (along / top) * (along / top)) * (bot ? 1 : gasPedal);
+					engine = accel * (gear > 0 ? GEAR_PULL[gear - 1] : 1) * Math.max(0.15, 1 - (along / top) * (along / top)) * gasPedal;
 					along = Math.min(top, along + engine);
 				}
 				speed = along * dir;
 			} else if (brake && !gas) {
-				speed = slower(speed, bot ? k.accel * 3 : hold * 0.7 * brakePedal); // brakes
-			} else if (!bot && getControllingPassenger() != null) {
+				speed = slower(speed, hold * 0.7 * brakePedal); // brakes
+			} else if (getControllingPassenger() != null) {
 				speed = slower(speed, (gear == NEUTRAL || !power ? 0.0008 : 0.001) + Math.abs(speed) * (gear == NEUTRAL || !power ? 0.002 : 0.005)); // it rolls on
 			} else {
 				speed *= gear == NEUTRAL || !power ? 0.985 : 0.97; // rolling to a stop; in gear the engine holds it back
@@ -905,40 +742,21 @@ public class Car extends VehicleEntity {
 			if (power && gear < 0 && speed < -top) speed = Math.min(-top, speed + k.accel * 1.5);
 			// the handbrake locks the back wheels: it brakes (less than the foot brake), and they slide
 			if (handbrake) speed = slower(speed, hold * 0.38);
-			if (!bot && Math.abs(speed) > 0.03) speed -= Mth.sin(groundNose * Mth.DEG_TO_RAD) * 0.012; // hills hold it back or pull it on
-			speed = Mth.clamp(speed, -k.maxSpeed * REVERSE_TOP, k.maxSpeed * tune.top());
+			if (Math.abs(speed) > 0.03) speed -= Mth.sin(groundNose * Mth.DEG_TO_RAD) * 0.012; // hills hold it back or pull it on
+			speed = Mth.clamp(speed, -k.maxSpeed * REVERSE_TOP, k.maxSpeed);
 
 			// the land ahead is still being made or sent: it eases off instead of driving out of the world
 			if (level().isClientSide() && Math.abs(speed) > 1.2 && !level().hasChunk(Mth.floor(getX() + v.x * 10) >> 4, Mth.floor(getZ() + v.z * 10) >> 4)) speed *= 0.94;
 
 			push += (speed - before - push) * 0.3;
-			if (!bot) {
-				Vec3 now = tyres(k, speed, slide, engine, brake && !gas, handbrake, bent);
-				speed = now.z;
-				slide = now.x;
-				if (Math.abs(slide) > 1.4) { // sideways at a hundred: the tyres bite and it goes over
-					tumble((float) (-slide * 14), 0);
-					climb = 0.08 + Math.abs(slide) * 0.16;
-				}
-			} else {
-				// villagers steer like on rails: steering needs the car to roll, and it turns less at top speed
-				float steer = botSteer;
-				if (steer != 0) {
-					double rolling = Mth.clamp(Math.abs(speed) / 0.2, 0, 1);
-					double highSpeed = 1 / (1 + Math.abs(speed) * 0.5);
-					deltaYaw = (float) (-steer * k.turn * rolling * highSpeed * Math.signum(speed));
-				}
-				for (int part = WHEEL_FL; part <= WHEEL_BR; part++) // a bent wheel pulls the car to its side
-					if (loose(lost, part)) deltaYaw -= (float) (Math.signum(PLACE[part][0]) * (part <= WHEEL_FR ? 0.5 : 0.2) * Mth.clamp(speed / 0.3, -1, 1));
-				double slid = slide;
-				slide *= 1 - k.grip * (1 - 0.1 * bent);
-				// the tyres bite while it still slides sideways fast: that trips it, and it rolls the way it was sliding
-				if (Math.abs(slid) - Math.abs(slide) > 0.62) {
-					tumble((float) (-slid * 16), 0);
-					climb = 0.08 + Math.abs(slid) * 0.22;
-					slide = slid * 0.7;
-				}
+			Vec3 now = tyres(k, speed, slide, engine, brake && !gas, handbrake, bent);
+			speed = now.z;
+			slide = now.x;
+			if (Math.abs(slide) > 1.4) { // sideways at a hundred: the tyres bite and it goes over
+				tumble((float) (-slide * 14), 0);
+				climb = 0.08 + Math.abs(slide) * 0.16;
 			}
+
 		} else {
 			speed *= 0.995; // in the air: keep going, no grip to steer with
 			slide *= 0.995;
@@ -1019,7 +837,7 @@ public class Car extends VehicleEntity {
 	 * back comes round they run straight on by themselves, as real ones do, which steers against the slide.
 	 */
 	private void steerTo(int keys, double speed, double slide, int lost) {
-		double v = Math.max(0.1, Math.abs(speed)), most = 2 * AXLE * kind().tyres() * tune().grip() / (v * v) + 0.13 / (1 + 0.25 * v);
+		double v = Math.max(0.1, Math.abs(speed)), most = 2 * AXLE * kind().tyres() / (v * v) + 0.13 / (1 + 0.25 * v);
 		double off = speed > 0.3 ? Math.atan2(slide, speed) : 0;
 		double to = keys * Math.min(0.6, most) + off - Mth.clamp(off, -0.08, 0.08);
 		for (int part = WHEEL_FL; part <= WHEEL_BR; part++) // a bent wheel pulls the car to its side
@@ -1034,7 +852,7 @@ public class Car extends VehicleEntity {
 	 * way it pointed before the tick, and sets how far it turns.
 	 */
 	private Vec3 tyres(Kind k, double speed, double slide, double engine, boolean brake, boolean handbrake, int bent) {
-		double v = Math.abs(speed), most = k.tyres() * tune().grip() * (1 + 0.08 * v) * (1 - 0.1 * bent), load = Mth.clamp(0.5 - push * 2.2, 0.3, 0.7);
+		double v = Math.abs(speed), most = k.tyres() * (1 + 0.08 * v) * (1 - 0.1 * bent), load = Mth.clamp(0.5 - push * 2.2, 0.3, 0.7);
 		double front = most * load, back = most * (1 - load) * (1.08 + Math.min(0.5, 0.15 * v)); // the wing holds the back at speed
 		front *= left(engine * k.frontDrive() / (front * 1.6) + (brake ? 0.6 : 0));
 		back *= left(engine * (1 - k.frontDrive()) / (back * 1.6) + (brake ? 0.4 : 0)) * (handbrake ? 0.42 : 1);
@@ -1114,7 +932,7 @@ public class Car extends VehicleEntity {
 	/** Server: this car ran into something, perhaps another car (dir: the way it was going; at: where, from its middle). */
 	public void collided(ServerLevel level, double impact, Vec3 dir, Vec3 at, @Nullable Car victim) {
 		crash(level, impact, dir, at);
-		if (victim == null || victim.locked()) return;
+		if (victim == null) return;
 		Vec3 there = at.add(position()).subtract(victim.position());
 		victim.crash(level, impact * 0.8, dir.reverse(), there);
 		// it is shoved off, spins when hit off its middle, and rolls over when hit hard in the side
@@ -1124,10 +942,9 @@ public class Car extends VehicleEntity {
 		Vec3 push = dir.scale(Math.min(1.2, impact * 0.65)).add(0, roll != 0 ? 0.12 + impact * 0.12 : 0, 0);
 		if (victim.isClientAuthoritative() && victim.getControllingPassenger() instanceof ServerPlayer driver) shoveDriver.send(driver, victim, push, turn, roll);
 		else victim.shove(push, turn, roll);
-		dev.jolly.feature.Traffic.crashed(level, this, victim, impact);
 	}
 
-	/** Sends a shove to the game of the player who drives the car (set by dev.jolly.feature.Traffic). */
+	/** Sends a shove to the game of the player who drives the car (set by dev.jolly.feature.Cars). */
 	public static Shove shoveDriver = (driver, car, push, turn, roll) -> {};
 
 	public void shove(Vec3 push, float turn, float roll) {
@@ -1331,7 +1148,7 @@ public class Car extends VehicleEntity {
 	 * parts around there (farther around the harder it was), hurts whoever is inside a little on a hard one.
 	 */
 	public void crash(ServerLevel level, double impact, Vec3 from, Vec3 hit) {
-		if (locked() || impact < 0.25) return;
+		if (impact < 0.25) return;
 		float yaw = getYRot() * Mth.DEG_TO_RAD;
 		Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), left = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
 		// the box that hits things is square and the body longer than wide, so what touches the box is stretched onto the body
@@ -1361,8 +1178,7 @@ public class Car extends VehicleEntity {
 		if (impact > 0.7) for (Entity passenger : getPassengers())
 			if (passenger instanceof LivingEntity living) living.hurtServer(level, damageSources().flyIntoWall(), (float) Math.min(10, (impact - 0.7) * 8));
 		if (wrecked() && !wasWrecked && getControllingPassenger() instanceof Player driver)
-			driver.sendOverlayMessage(Component.literal((lost & WHEELS) != 0 ? "A wheel came off! Take the car to a mechanic" : "The car is wrecked! Take it to a mechanic"));
-		record();
+			driver.sendOverlayMessage(Component.literal((lost & WHEELS) != 0 ? "A wheel came off! Right-click the car with iron ingots" : "The car is wrecked! Right-click it with iron ingots"));
 	}
 
 	/** Mobs and players in the way get hit, harder the faster you go. */
@@ -1377,7 +1193,6 @@ public class Car extends VehicleEntity {
 			double damage = target instanceof Player ? (speed - 0.25) * 14 : speed * 40; // a cow is dead at a quarter of a block per tick
 			if (damage > 0 && target.hurtServer(level, source, (float) damage)) {
 				target.knockback(Math.min(3, speed * 2), -dir.x, -dir.z, source, 0);
-				dev.jolly.feature.Traffic.ranOver(level, driver, target);
 			}
 		}
 	}
@@ -1409,7 +1224,7 @@ public class Car extends VehicleEntity {
 		double slip = slide - AXLE * round; // of the back wheels
 		clientThrottle = in.forward() || Math.abs(speed) - Math.abs(clientSpeed) > 0.002;
 		clientSpeed = (float) speed;
-		clientSlip = onGround() && !locked() ? (float) (Math.abs(slip) * Mth.clamp((Math.abs(Math.atan2(slip, Math.max(0.1, Math.abs(speed)))) - 0.1) / 0.1, 0, 1)) : 0;
+		clientSlip = onGround() ? (float) (Math.abs(slip) * Mth.clamp((Math.abs(Math.atan2(slip, Math.max(0.1, Math.abs(speed)))) - 0.1) / 0.1, 0, 1)) : 0;
 		clientSliding = clientSlip > 0.12;
 		clientSounds.accept(this);
 		// parts that just broke off fly away

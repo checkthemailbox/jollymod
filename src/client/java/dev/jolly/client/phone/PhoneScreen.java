@@ -68,10 +68,8 @@ public class PhoneScreen extends Screen {
 	public PhoneScreen() {
 		super(Component.literal("JollyPhone"));
 		List<PhoneApp> apps = new java.util.ArrayList<>(List.of(new PeopleApp(), new TeleportApp(), new SantaApp(), new WeatherApp(), new ClockApp(), new MapsApp(),
-			new PhotosApp(), new CalculatorApp(), new NotesApp(), new dev.jolly.client.phone.apps.JabbaApp(), new dev.jolly.client.phone.apps.JabbaCamApp(), new dev.jolly.client.phone.apps.JabbaBagApp(), new dev.jolly.client.phone.apps.RaceApp(), new dev.jolly.client.phone.apps.EatsApp(), new dev.jolly.client.phone.apps.RoadsideApp()));
+			new PhotosApp(), new CalculatorApp(), new NotesApp()));
 		var level = Minecraft.getInstance().level;
-		if (level != null && dev.jolly.feature.Rides.from(level)) apps.add(0, new dev.jolly.client.phone.apps.RideApp());
-		if (level != null && dev.jolly.feature.City.in(level)) apps.add(0, new dev.jolly.client.phone.apps.CityLifeApp());
 		if (dev.jolly.feature.Alpha.in(level)) apps.add(0, new dev.jolly.client.phone.apps.HomeApp());
 		grid = List.copyOf(apps);
 		dock = List.of(new MessagesApp(), new BrowserApp(), new CameraApp(), new SettingsApp());

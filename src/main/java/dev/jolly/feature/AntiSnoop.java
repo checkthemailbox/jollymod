@@ -189,7 +189,7 @@ public final class AntiSnoop {
 			if (!(tracked instanceof TrackedEntityAccessor te)) continue;
 			ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
 			for (ServerPlayer viewer : level.players()) {
-				if (viewer == target || JabbaCam.of(viewer) != null || !vanillaVisible(target, viewer)) continue;
+				if (viewer == target || !vanillaVisible(target, viewer)) continue;
 				// the same range vanilla uses: the viewer's own render distance counts, not only the server's,
 				// or players with a low render distance make everyone far away look like they are vanishing
 				double range = Math.min(te.jolly$getEffectiveRange(), chunkMap.jolly$getPlayerViewDistance(viewer) * 16);

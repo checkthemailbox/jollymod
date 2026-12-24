@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Attack while a shield is up: a bash, or a throw while sneaking (see Shields). The game itself ignores the click. */
+/** Attack while a shield is up: a bash (see Shields). The game itself ignores the click. */
 @Mixin(Minecraft.class)
 abstract class ShieldAttackMixin {
 	@Shadow public LocalPlayer player;
@@ -22,6 +22,6 @@ abstract class ShieldAttackMixin {
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void jolly$shield(CallbackInfo ci) {
 		if (!player.isUsingItem() || !(player.getUseItem().getItem() instanceof ShieldItem) || !options.keyAttack.consumeClick()) return;
-		if (ClientPlayNetworking.canSend(Net.ShieldC2S.TYPE)) ClientPlayNetworking.send(new Net.ShieldC2S(player.isShiftKeyDown()));
+		if (ClientPlayNetworking.canSend(Net.ShieldC2S.TYPE)) ClientPlayNetworking.send(new Net.ShieldC2S());
 	}
 }

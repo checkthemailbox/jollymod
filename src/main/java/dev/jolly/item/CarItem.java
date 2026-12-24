@@ -18,7 +18,6 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
@@ -41,11 +40,9 @@ public class CarItem extends Item {
 		if (car == null) return InteractionResult.FAIL;
 		Player player = ctx.getPlayer();
 		car.setKind(kind);
-		// a car picked up before keeps its fuel and damage; whoever puts it down owns it
+		// a car picked up before keeps its fuel and damage
 		CompoundTag tag = ctx.getItemInHand().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-		car.restore(tag.getFloatOr("fuel", 1F), tag.getFloatOr("wear", 0F), tag.getIntOr("lost", 0), tag.read("car", UUIDUtil.CODEC).orElse(null),
-			player != null ? player.getUUID() : tag.read("owner", UUIDUtil.CODEC).orElse(null));
-		car.setTune(tag.getIntOr("tune", 0));
+		car.restore(tag.getFloatOr("fuel", 1F), tag.getFloatOr("wear", 0F), tag.getIntOr("lost", 0));
 		car.snapTo(at.x, at.y, at.z, player != null ? player.getYRot() : ctx.getRotation(), 0);
 		if (!level.noCollision(car, car.getBoundingBox())) return InteractionResult.FAIL; // no room here
 		level.addFreshEntity(car);
@@ -55,15 +52,12 @@ public class CarItem extends Item {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Keeps a picked-up car's fuel, damage, id and owner on its item. */
+	/** Keeps a picked-up car's fuel and damage on its item. */
 	public static void store(ItemStack stack, Car car) {
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
 			tag.putFloat("fuel", car.fuel());
 			tag.putFloat("wear", car.wear());
 			tag.putInt("lost", car.lost());
-			tag.putInt("tune", car.tune().bits());
-			tag.store("car", UUIDUtil.CODEC, car.carId());
-			if (car.owner() != null) tag.store("owner", UUIDUtil.CODEC, car.owner());
 		});
 	}
 
@@ -81,9 +75,7 @@ public class CarItem extends Item {
 		CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
 		if (tag.contains("fuel")) out.accept(Component.literal("Fuel " + Math.round(tag.getFloatOr("fuel", 1F) * 100) + "% · damage "
 			+ Math.round(tag.getFloatOr("wear", 0F) * 100) + "%").withStyle(ChatFormatting.GRAY));
-		var tune = dev.jolly.entity.Tune.of(tag.getIntOr("tune", 0));
-		if (tune.engine() + tune.tyres() > 0) out.accept(Component.literal("Tuned: engine " + tune.engine() + ", tyres " + tune.tyres()).withStyle(ChatFormatting.LIGHT_PURPLE));
 		out.accept(Component.literal("WASD to drive, scroll to shift gears, Space to drift, Shift to get out").withStyle(ChatFormatting.DARK_GRAY));
-		out.accept(Component.literal("Runs on coal: right-click the car with it").withStyle(ChatFormatting.DARK_GRAY));
+		out.accept(Component.literal("Runs on coal, mended with iron ingots: right-click the car with them").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }
