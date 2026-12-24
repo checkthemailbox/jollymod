@@ -57,15 +57,15 @@ public final class VrPose {
 	}
 
 	/** Turns the whole player the way they stand and sizes them. False if the game has them do something where that makes no sense. */
-	public boolean extract(AvatarRenderState state, boolean arms) {
+	public boolean extract(AvatarRenderState state, float scale, boolean crouching, boolean arms) {
 		if (state.isFallFlying || state.swimAmount > 0 || state.deathTime > 0 || state.isAutoSpinAttack || state.hasPose(net.minecraft.world.entity.Pose.SLEEPING)) return false;
 		this.arms = arms;
 		sitting = state.isPassenger;
-		crouching = state.isCrouching;
+		this.crouching = crouching;
 		state.isCrouching = false; // that is done here
 		if (!sitting) state.bodyRot = facing();
 		yaw = state.bodyRot * Mth.DEG_TO_RAD;
-		state.scale *= tall;
+		state.scale = scale * tall; // not *=: Lunar Client keeps a state for several frames, they would grow with each
 		return true;
 	}
 

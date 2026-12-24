@@ -75,7 +75,7 @@ public class AvatarRendererMixin {
 			}
 		}
 		var vr = dev.jolly.client.VrPlayers.at(player, partialTicks);
-		if (vr == null || !vr.extract(state, data.leftHand == null)) return;
+		if (vr == null || !vr.extract(state, player.getScale(), player.isCrouching(), data.leftHand == null)) return;
 		data.vr = vr;
 		boolean left = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
 		if (left != vr.leftHanded() && data.leftHand == null && !data.phoneOut) { // their main hand is the other one than in the game's options

@@ -132,7 +132,7 @@ With our own fork of Vivecraft, players in VR have no legs and move by pushing t
 
 Controls in VR:
 - **Guns, snowball cannon, grappling hook and thrown shield** go where your hand points. A spot of light shows where a gun aims. The trigger fires, and the button for "use" (A) reloads.
-- **Radial menu** (B): our fork adds the phone, weapon wheel, reload, whistle and both pockets to its free places, once. With the original Vivecraft, add them yourself in its radial menu settings.
+- **Radial menu** (B): our fork adds the phone, weapon wheel, reload, whistle and both pockets to its free places, once. With the original Vivecraft, add them yourself in its radial menu settings. Whistle beside your Jabba opens his menu (inventory, mining, building).
 - **Phone:** point at it with your main hand and pull the trigger. It is in your other hand with our fork, and floats in front of you with the original. The keyboard opens when you tap a text field; on web pages, open it yourself (hold Y).
 - **Weapon wheel:** point at a gun and pull the trigger.
 - **Cars:** the grips shift up (left) and down (right).

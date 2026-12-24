@@ -249,9 +249,21 @@ public class JollyModClient implements ClientModInitializer {
 		while (PHONE_KEY.consumeClick()) {
 			if (mc.gui.screen() == null) mc.gui.setScreen(PhoneScreen.open());
 		}
-		while (WHISTLE_KEY.consumeClick()) if (mc.player != null) mc.player.connection.sendCommand("jabba");
+		while (WHISTLE_KEY.consumeClick()) if (!VrPlayers.on() || !jabbaMenu(mc)) mc.player.connection.sendCommand("jabba");
 		while (LEFT_POCKET_KEY.consumeClick()) pocket(0);
 		while (RIGHT_POCKET_KEY.consumeClick()) pocket(1);
+	}
+
+	/** Opens the menu of the player's own Jabba beside them, for whoever can't sneak in VR. False if there is none in reach. */
+	private static boolean jabbaMenu(Minecraft mc) {
+		var player = mc.player;
+		var jabba = mc.level.getEntitiesOfClass(dev.jolly.entity.Jabba.class, player.getBoundingBox().inflate(8), j -> j.isTame() && j.isOwnedBy(player) && player.isWithinEntityInteractionRange(j, 3))
+			.stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr));
+		if (jabba.isEmpty()) return false;
+		// a sneaking right-click, as the server knows it; it takes them to sneak from then on, so tell it how it really is
+		player.connection.send(new net.minecraft.network.protocol.game.ServerboundInteractPacket(jabba.get().getId(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO, true));
+		player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(player.getLastSentInput()));
+		return true;
 	}
 
 	private static void pocket(int which) {

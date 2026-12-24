@@ -32,6 +32,7 @@ final class MovementTest {
 			case "movement_guns" -> guns(ctx);
 			case "movement_big" -> big(ctx);
 			case "movement_ice" -> ice(ctx);
+			case "movement_jabba" -> jabba(ctx);
 			case "movement_record" -> record(ctx);
 			default -> throw new AssertionError(key);
 		}
@@ -548,6 +549,41 @@ final class MovementTest {
 
 	private static int loaded(TestServerContext server) {
 		return server.computeOnServer(sv -> dev.jolly.feature.Guns.loaded(sv.getPlayerList().getPlayers().getFirst().getMainHandItem()));
+	}
+
+	/** The whistle opens the menu of a Jabba who is near, and what he shall dig can be picked in it. */
+	private static void jabba(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			var server = sp.getServer();
+			WinterTest.floor(ctx, server, "survival");
+			go(ctx, server, 100.5, 101, 130.5);
+			for (boolean near : new boolean[] {false, true}) {
+				server.runCommand("kill @e[type=jollymod:jabba]");
+				server.runCommand("summon jollymod:jabba 100.5 101 " + (near ? 127.5 : 118.5) + " {NoAI:1b}");
+				server.runOnServer(sv -> {
+					for (var e : sv.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isAlive()) {
+						j.tame(sv.getPlayerList().getPlayers().getFirst());
+						j.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL));
+					}
+				});
+				ctx.waitTicks(10);
+				radial(ctx, "key.jollymod.whistle");
+				ctx.waitTicks(10);
+				WinterTest.check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof dev.jolly.client.JabbaScreen) == near, near ? "the menu does not open" : "the menu opens from far away");
+			}
+			WinterTest.check(!server.computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().isShiftKeyDown()), "still sneaking");
+			eye(ctx, "jabba_menu");
+			double[] sand = ctx.computeOnClient(mc -> {
+				for (var c : mc.gui.screen().children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("Sand")) return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
+				return null;
+			});
+			tap(ctx, sand[0], sand[1]);
+			WinterTest.check(server.computeOnServer(sv -> {
+				for (var e : sv.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isAlive()) return java.util.stream.IntStream.range(0, dev.jolly.entity.JabbaJob.CHOICES.size()).anyMatch(j.job::picked);
+				return false;
+			}), "the button does nothing");
+			System.out.println("(winter) menu opened, sand picked");
+		}
 	}
 
 	private static void guns(ClientGameTestContext ctx) {

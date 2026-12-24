@@ -197,6 +197,10 @@ final class VrTest {
 	/** On the model both palms, of the hand itself and at the end of the bent arm, are where the hands really are. */
 	private static void pose(ClientGameTestContext ctx) {
 		ctx.runOnClient(mc -> {
+			var kept = new AvatarRenderState(); // some clients keep one for several frames
+			Net.Vr big = new Net.Vr(1.2F, false, false, move(0).head(), move(0).main(), move(0).off());
+			for (int i = 0; i < 60; i++) VrPose.between(big, big, 1).extract(kept, 1, true, true);
+			WinterTest.check(Math.abs(kept.scale - 1.2F) < 1e-4F, "grew to " + kept.scale);
 			for (boolean legless : new boolean[] {false, true}) for (boolean slim : new boolean[] {false, true}) {
 				PlayerModel m = new PlayerModel(mc.getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
 				for (float t = 0; t < 14; t += 0.1F) {
@@ -204,7 +208,7 @@ final class VrTest {
 					var state = new AvatarRenderState();
 					state.scale = 1;
 					var pose = VrPose.between(vr, vr, 1);
-					WinterTest.check(pose.extract(state, true), "no pose");
+					WinterTest.check(pose.extract(state, 1, false, true), "no pose");
 					m.setupAnim(state);
 					pose.apply(m, slim);
 					WinterTest.check(m.leftLeg.visible != legless && m.rightLeg.visible != legless, "legs");
