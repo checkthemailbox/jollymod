@@ -71,23 +71,6 @@
       }
     ]
   },
-  "krampus.music": {
-    "subtitle": "subtitles.jollymod.krampus.music",
-    "sounds": [
-      {
-        "name": "jollymod:krampus/music",
-        "stream": true
-      }
-    ]
-  },
-  "krampus.voice": {
-    "subtitle": "subtitles.jollymod.krampus.voice",
-    "sounds": [
-      {
-        "name": "jollymod:krampus/voice"
-      }
-    ]
-  },
   "penguin.ambient": {
     "subtitle": "subtitles.jollymod.penguin.ambient",
     "sounds": [
@@ -265,181 +248,6 @@
       }
     ]
   },
-  "gingerbread_man.ambient": {
-    "subtitle": "subtitles.jollymod.gingerbread_man.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:gingerbread_man/ambient1"
-      },
-      {
-        "name": "jollymod:gingerbread_man/ambient2"
-      },
-      {
-        "name": "jollymod:gingerbread_man/ambient3"
-      },
-      {
-        "name": "jollymod:gingerbread_man/ambient4"
-      }
-    ]
-  },
-  "gingerbread_man.hurt": {
-    "subtitle": "subtitles.jollymod.gingerbread_man.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:gingerbread_man/hurt1"
-      },
-      {
-        "name": "jollymod:gingerbread_man/hurt2"
-      }
-    ]
-  },
-  "gingerbread_man.death": {
-    "subtitle": "subtitles.jollymod.gingerbread_man.death",
-    "sounds": [
-      {
-        "name": "jollymod:gingerbread_man/death"
-      }
-    ]
-  },
-  "nutcracker.ambient": {
-    "subtitle": "subtitles.jollymod.nutcracker.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:nutcracker/ambient1"
-      },
-      {
-        "name": "jollymod:nutcracker/ambient2"
-      },
-      {
-        "name": "jollymod:nutcracker/ambient3"
-      },
-      {
-        "name": "jollymod:nutcracker/ambient4"
-      }
-    ]
-  },
-  "nutcracker.hurt": {
-    "subtitle": "subtitles.jollymod.nutcracker.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:nutcracker/hurt1"
-      },
-      {
-        "name": "jollymod:nutcracker/hurt2"
-      }
-    ]
-  },
-  "nutcracker.death": {
-    "subtitle": "subtitles.jollymod.nutcracker.death",
-    "sounds": [
-      {
-        "name": "jollymod:nutcracker/death"
-      }
-    ]
-  },
-  "evergrim.ambient": {
-    "subtitle": "subtitles.jollymod.evergrim.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:evergrim/ambient1"
-      },
-      {
-        "name": "jollymod:evergrim/ambient2"
-      },
-      {
-        "name": "jollymod:evergrim/ambient3"
-      },
-      {
-        "name": "jollymod:evergrim/ambient4"
-      }
-    ]
-  },
-  "evergrim.hurt": {
-    "subtitle": "subtitles.jollymod.evergrim.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:evergrim/hurt1"
-      },
-      {
-        "name": "jollymod:evergrim/hurt2"
-      }
-    ]
-  },
-  "evergrim.death": {
-    "subtitle": "subtitles.jollymod.evergrim.death",
-    "sounds": [
-      {
-        "name": "jollymod:evergrim/death"
-      }
-    ]
-  },
-  "jabba.ambient": {
-    "subtitle": "subtitles.jollymod.jabba.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:jabba/ambient1"
-      },
-      {
-        "name": "jollymod:jabba/ambient2"
-      },
-      {
-        "name": "jollymod:jabba/ambient3"
-      },
-      {
-        "name": "jollymod:jabba/ambient4"
-      },
-      {
-        "name": "jollymod:jabba/ambient5"
-      }
-    ]
-  },
-  "jabba.hurt": {
-    "subtitle": "subtitles.jollymod.jabba.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:jabba/hurt1"
-      },
-      {
-        "name": "jollymod:jabba/hurt2"
-      }
-    ]
-  },
-  "jabba.death": {
-    "subtitle": "subtitles.jollymod.jabba.death",
-    "sounds": [
-      {
-        "name": "jollymod:jabba/death"
-      }
-    ]
-  },
-  "jabba.spit": {
-    "subtitle": "subtitles.jollymod.jabba.spit",
-    "sounds": [
-      {
-        "name": "jollymod:jabba/spit1"
-      },
-      {
-        "name": "jollymod:jabba/spit2"
-      }
-    ]
-  },
-  "jabba.crawl": {
-    "subtitle": "subtitles.jollymod.jabba.crawl",
-    "sounds": [
-      {
-        "name": "jollymod:jabba/crawl1"
-      },
-      {
-        "name": "jollymod:jabba/crawl2"
-      },
-      {
-        "name": "jollymod:jabba/crawl3"
-      },
-      {
-        "name": "jollymod:jabba/crawl4"
-      }
-    ]
-  },
   "car.engine_start": {
     "subtitle": "subtitles.jollymod.car.engine_start",
     "sounds": [
@@ -520,138 +328,11 @@
       }
     ]
   },
-  "car.mechanic_music": {
-    "subtitle": "subtitles.jollymod.car.mechanic_music",
-    "sounds": [
-      {
-        "name": "jollymod:car/mechanic_music",
-        "stream": true,
-        "attenuation_distance": 110
-      }
-    ]
-  },
   "music_disc.last_christmas": {
     "sounds": [
       {
         "name": "jollymod:music_disc/last_christmas",
         "stream": true
-      }
-    ]
-  },
-  "gun.pistol": {
-    "subtitle": "subtitles.jollymod.gun",
-    "sounds": [
-      "jollymod:gun/pistol1",
-      "jollymod:gun/pistol2",
-      "jollymod:gun/pistol3"
-    ]
-  },
-  "gun.smg": {
-    "subtitle": "subtitles.jollymod.gun",
-    "sounds": [
-      "jollymod:gun/smg1",
-      "jollymod:gun/smg2",
-      "jollymod:gun/smg3",
-      "jollymod:gun/smg4"
-    ]
-  },
-  "gun.rifle": {
-    "subtitle": "subtitles.jollymod.gun",
-    "sounds": [
-      "jollymod:gun/rifle1",
-      "jollymod:gun/rifle2",
-      "jollymod:gun/rifle3",
-      "jollymod:gun/rifle4"
-    ]
-  },
-  "gun.shotgun": {
-    "subtitle": "subtitles.jollymod.gun",
-    "sounds": [
-      "jollymod:gun/shotgun1",
-      "jollymod:gun/shotgun2"
-    ]
-  },
-  "gun.sniper": {
-    "subtitle": "subtitles.jollymod.gun",
-    "sounds": [
-      "jollymod:gun/sniper1",
-      "jollymod:gun/sniper2",
-      "jollymod:gun/sniper3"
-    ]
-  },
-  "gun.reload": {
-    "subtitle": "subtitles.jollymod.gun.reload",
-    "sounds": [
-      {
-        "name": "minecraft:item.crossbow.loading_end",
-        "type": "event",
-        "pitch": 1,
-        "volume": 1
-      }
-    ]
-  },
-  "gun.empty": {
-    "subtitle": "subtitles.jollymod.gun.empty",
-    "sounds": [
-      {
-        "name": "minecraft:block.lever.click",
-        "type": "event",
-        "pitch": 1.6,
-        "volume": 1
-      }
-    ]
-  },
-  "scream.female": {
-    "subtitle": "subtitles.jollymod.scream",
-    "sounds": [
-      "jollymod:scream/female1",
-      "jollymod:scream/female2",
-      "jollymod:scream/female3",
-      "jollymod:scream/female4"
-    ]
-  },
-  "scream.male": {
-    "subtitle": "subtitles.jollymod.scream",
-    "sounds": [
-      "jollymod:scream/male1",
-      "jollymod:scream/male2",
-      "jollymod:scream/male3",
-      "jollymod:scream/male4",
-      "jollymod:scream/male5",
-      "jollymod:scream/male6",
-      "jollymod:scream/male7",
-      "jollymod:scream/male8"
-    ]
-  },
-  "ash_hound.ambient": {
-    "subtitle": "subtitles.jollymod.ash_hound.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:ash_hound/ambient"
-      }
-    ]
-  },
-  "ash_hound.attack": {
-    "subtitle": "subtitles.jollymod.ash_hound.attack",
-    "sounds": [
-      {
-        "name": "jollymod:ash_hound/attack"
-      }
-    ]
-  },
-  "ash_hound.death": {
-    "subtitle": "subtitles.jollymod.ash_hound.death",
-    "sounds": [
-      {
-        "name": "jollymod:ash_hound/death"
-      }
-    ]
-  },
-  "ash_hound.hurt": {
-    "subtitle": "subtitles.jollymod.ash_hound.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:ash_hound/hurt"
       }
     ]
   },
@@ -711,102 +392,6 @@
       }
     ]
   },
-  "cave_troll.ambient": {
-    "subtitle": "subtitles.jollymod.cave_troll.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:cave_troll/ambient"
-      }
-    ]
-  },
-  "cave_troll.attack": {
-    "subtitle": "subtitles.jollymod.cave_troll.attack",
-    "sounds": [
-      {
-        "name": "jollymod:cave_troll/attack"
-      }
-    ]
-  },
-  "cave_troll.death": {
-    "subtitle": "subtitles.jollymod.cave_troll.death",
-    "sounds": [
-      {
-        "name": "jollymod:cave_troll/death"
-      }
-    ]
-  },
-  "cave_troll.hurt": {
-    "subtitle": "subtitles.jollymod.cave_troll.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:cave_troll/hurt"
-      }
-    ]
-  },
-  "crystal_crawler.ambient": {
-    "subtitle": "subtitles.jollymod.crystal_crawler.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:crystal_crawler/ambient"
-      }
-    ]
-  },
-  "crystal_crawler.attack": {
-    "subtitle": "subtitles.jollymod.crystal_crawler.attack",
-    "sounds": [
-      {
-        "name": "jollymod:crystal_crawler/attack"
-      }
-    ]
-  },
-  "crystal_crawler.death": {
-    "subtitle": "subtitles.jollymod.crystal_crawler.death",
-    "sounds": [
-      {
-        "name": "jollymod:crystal_crawler/death"
-      }
-    ]
-  },
-  "crystal_crawler.hurt": {
-    "subtitle": "subtitles.jollymod.crystal_crawler.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:crystal_crawler/hurt"
-      }
-    ]
-  },
-  "ember_golem.ambient": {
-    "subtitle": "subtitles.jollymod.ember_golem.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:ember_golem/ambient"
-      }
-    ]
-  },
-  "ember_golem.attack": {
-    "subtitle": "subtitles.jollymod.ember_golem.attack",
-    "sounds": [
-      {
-        "name": "jollymod:ember_golem/attack"
-      }
-    ]
-  },
-  "ember_golem.death": {
-    "subtitle": "subtitles.jollymod.ember_golem.death",
-    "sounds": [
-      {
-        "name": "jollymod:ember_golem/death"
-      }
-    ]
-  },
-  "ember_golem.hurt": {
-    "subtitle": "subtitles.jollymod.ember_golem.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:ember_golem/hurt"
-      }
-    ]
-  },
   "flamingo.ambient": {
     "subtitle": "subtitles.jollymod.flamingo.ambient",
     "sounds": [
@@ -828,38 +413,6 @@
     "sounds": [
       {
         "name": "jollymod:flamingo/hurt"
-      }
-    ]
-  },
-  "frost_ghoul.ambient": {
-    "subtitle": "subtitles.jollymod.frost_ghoul.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:frost_ghoul/ambient"
-      }
-    ]
-  },
-  "frost_ghoul.attack": {
-    "subtitle": "subtitles.jollymod.frost_ghoul.attack",
-    "sounds": [
-      {
-        "name": "jollymod:frost_ghoul/attack"
-      }
-    ]
-  },
-  "frost_ghoul.death": {
-    "subtitle": "subtitles.jollymod.frost_ghoul.death",
-    "sounds": [
-      {
-        "name": "jollymod:frost_ghoul/death"
-      }
-    ]
-  },
-  "frost_ghoul.hurt": {
-    "subtitle": "subtitles.jollymod.frost_ghoul.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:frost_ghoul/hurt"
       }
     ]
   },
@@ -900,38 +453,6 @@
     "sounds": [
       {
         "name": "jollymod:grizzly_bear/hurt"
-      }
-    ]
-  },
-  "lost_miner.ambient": {
-    "subtitle": "subtitles.jollymod.lost_miner.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:lost_miner/ambient"
-      }
-    ]
-  },
-  "lost_miner.attack": {
-    "subtitle": "subtitles.jollymod.lost_miner.attack",
-    "sounds": [
-      {
-        "name": "jollymod:lost_miner/attack"
-      }
-    ]
-  },
-  "lost_miner.death": {
-    "subtitle": "subtitles.jollymod.lost_miner.death",
-    "sounds": [
-      {
-        "name": "jollymod:lost_miner/death"
-      }
-    ]
-  },
-  "lost_miner.hurt": {
-    "subtitle": "subtitles.jollymod.lost_miner.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:lost_miner/hurt"
       }
     ]
   },
@@ -983,38 +504,6 @@
       }
     ]
   },
-  "spore_walker.ambient": {
-    "subtitle": "subtitles.jollymod.spore_walker.ambient",
-    "sounds": [
-      {
-        "name": "jollymod:spore_walker/ambient"
-      }
-    ]
-  },
-  "spore_walker.attack": {
-    "subtitle": "subtitles.jollymod.spore_walker.attack",
-    "sounds": [
-      {
-        "name": "jollymod:spore_walker/attack"
-      }
-    ]
-  },
-  "spore_walker.death": {
-    "subtitle": "subtitles.jollymod.spore_walker.death",
-    "sounds": [
-      {
-        "name": "jollymod:spore_walker/death"
-      }
-    ]
-  },
-  "spore_walker.hurt": {
-    "subtitle": "subtitles.jollymod.spore_walker.hurt",
-    "sounds": [
-      {
-        "name": "jollymod:spore_walker/hurt"
-      }
-    ]
-  },
   "yak.ambient": {
     "subtitle": "subtitles.jollymod.yak.ambient",
     "sounds": [
@@ -1039,123 +528,11 @@
       }
     ]
   },
-  "fx.cannon_fire": {
-    "subtitle": "subtitles.jollymod.fx.cannon_fire",
-    "sounds": [
-      {
-        "name": "jollymod:fx/cannon_fire"
-      }
-    ]
-  },
-  "fx.cannon_load": {
-    "subtitle": "subtitles.jollymod.fx.cannon_load",
-    "sounds": [
-      {
-        "name": "jollymod:fx/cannon_load"
-      }
-    ]
-  },
-  "fx.drill": {
-    "subtitle": "subtitles.jollymod.fx.drill",
-    "sounds": [
-      {
-        "name": "jollymod:fx/drill"
-      }
-    ]
-  },
   "fx.gift_drop": {
     "subtitle": "subtitles.jollymod.fx.gift_drop",
     "sounds": [
       {
         "name": "jollymod:fx/gift_drop"
-      }
-    ]
-  },
-  "fx.hat_boing": {
-    "subtitle": "subtitles.jollymod.fx.hat_boing",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hat_boing"
-      }
-    ]
-  },
-  "fx.hero_drone": {
-    "subtitle": "subtitles.jollymod.fx.hero_drone",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hero_drone"
-      }
-    ]
-  },
-  "fx.hero_flicker": {
-    "subtitle": "subtitles.jollymod.fx.hero_flicker",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hero_flicker"
-      }
-    ]
-  },
-  "fx.hero_gone": {
-    "subtitle": "subtitles.jollymod.fx.hero_gone",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hero_gone"
-      }
-    ]
-  },
-  "fx.hero_jig": {
-    "subtitle": "subtitles.jollymod.fx.hero_jig",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hero_jig"
-      }
-    ]
-  },
-  "fx.hero_sting": {
-    "subtitle": "subtitles.jollymod.fx.hero_sting",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hero_sting"
-      }
-    ]
-  },
-  "fx.hook_fire": {
-    "subtitle": "subtitles.jollymod.fx.hook_fire",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hook_fire"
-      }
-    ]
-  },
-  "fx.hook_reel": {
-    "subtitle": "subtitles.jollymod.fx.hook_reel",
-    "sounds": [
-      {
-        "name": "jollymod:fx/hook_reel"
-      }
-    ]
-  },
-  "fx.order_ding": {
-    "subtitle": "subtitles.jollymod.fx.order_ding",
-    "sounds": [
-      {
-        "name": "jollymod:fx/order_ding"
-      }
-    ]
-  },
-  "fx.race_cheer": {
-    "subtitle": "subtitles.jollymod.fx.race_cheer",
-    "sounds": [
-      {
-        "name": "jollymod:fx/race_cheer"
-      }
-    ]
-  },
-  "fx.race_horn": {
-    "subtitle": "subtitles.jollymod.fx.race_horn",
-    "sounds": [
-      {
-        "name": "jollymod:fx/race_horn"
       }
     ]
   },
@@ -1220,38 +597,6 @@
     "sounds": [
       {
         "name": "jollymod:fx/sleigh_bells"
-      }
-    ]
-  },
-  "fx.snow_splat": {
-    "subtitle": "subtitles.jollymod.fx.snow_splat",
-    "sounds": [
-      {
-        "name": "jollymod:fx/snow_splat"
-      }
-    ]
-  },
-  "fx.spray": {
-    "subtitle": "subtitles.jollymod.fx.spray",
-    "sounds": [
-      {
-        "name": "jollymod:fx/spray"
-      }
-    ]
-  },
-  "fx.vault_open": {
-    "subtitle": "subtitles.jollymod.fx.vault_open",
-    "sounds": [
-      {
-        "name": "jollymod:fx/vault_open"
-      }
-    ]
-  },
-  "fx.wrench": {
-    "subtitle": "subtitles.jollymod.fx.wrench",
-    "sounds": [
-      {
-        "name": "jollymod:fx/wrench"
       }
     ]
   }

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Map;
 
-/** A thing made in Blender that stands or hangs somewhere and faces you: the Christmas tree, the drill, the heist board, the tuning sign. */
+/** A thing made in Blender that faces you: the Christmas tree. */
 public class PropBlock extends HorizontalDirectionalBlock {
 	private final Map<Direction, VoxelShape> shapes;
 

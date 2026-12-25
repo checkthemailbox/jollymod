@@ -92,12 +92,12 @@ public class Gubby extends TamableAnimal {
 	}
 
 	@Override
-	public void remove(RemovalReason reason) {
+	public void onRemoval(RemovalReason reason) {
 		if (isTame() && level() instanceof ServerLevel level) {
 			if (reason.shouldDestroy()) Gubbies.get(level.getServer()).gone(getUUID());
 			else if (reason == RemovalReason.UNLOADED_TO_CHUNK) Gubbies.get(level.getServer()).saw(this);
 		}
-		super.remove(reason);
+		super.onRemoval(reason);
 	}
 
 	@Override

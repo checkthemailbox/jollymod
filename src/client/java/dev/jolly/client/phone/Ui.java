@@ -407,80 +407,12 @@ public final class Ui {
 				round(g, x + s * 0.18F, y + s * 0.6F, s * 0.64F, s * 0.14F, s * 0.07F, w);
 				circle(g, x + s * 0.74F, y + s * 0.3F, s * 0.08F, w);
 			}
-			case "jabba" -> {
-				g.g2.setColor(Canvas.color(0xFF3F5E1F));
-				g.g2.fill(new Ellipse2D.Float(x + s * 0.12F, y + s * 0.5F, s * 0.76F, s * 0.36F));
-				g.g2.fill(new Ellipse2D.Float(x + s * 0.24F, y + s * 0.18F, s * 0.52F, s * 0.56F));
-				circle(g, x + s * 0.38F, y + s * 0.37F, s * 0.07F, 0xFFFFC23C);
-				circle(g, x + s * 0.62F, y + s * 0.37F, s * 0.07F, 0xFFFFC23C);
-				circle(g, x + s * 0.38F, y + s * 0.37F, s * 0.03F, 0xFF000000);
-				circle(g, x + s * 0.62F, y + s * 0.37F, s * 0.03F, 0xFF000000);
-				line(g, x + s * 0.32F, y + s * 0.56F, x + s * 0.68F, y + s * 0.56F, s * 0.04F, 0xFFD9C48A);
-			}
-			case "city" -> { // three towers, one with a palm in front
-				for (int i = 0; i < 3; i++) {
-					float bx = x + s * (0.2F + i * 0.21F), top = y + s * new float[] {0.42F, 0.22F, 0.36F}[i];
-					g.fill(bx, top, bx + s * 0.18F, y + s * 0.8F, w);
-					for (float v = top + s * 0.06F; v < y + s * 0.7F; v += s * 0.11F) for (int u = 0; u < 2; u++) g.fill(bx + s * (0.035F + u * 0.075F), v, bx + s * (0.07F + u * 0.075F), v + s * 0.055F, 0xFFFF5FB8);
-				}
-			}
-			case "eats" -> { // a bag with a smile
-				round(g, x + s * 0.26F, y + s * 0.34F, s * 0.48F, s * 0.46F, s * 0.05F, w);
-				line(g, x + s * 0.38F, y + s * 0.36F, x + s * 0.38F, y + s * 0.24F, s * 0.045F, w);
-				line(g, x + s * 0.62F, y + s * 0.36F, x + s * 0.62F, y + s * 0.24F, s * 0.045F, w);
-				line(g, x + s * 0.38F, y + s * 0.24F, x + s * 0.62F, y + s * 0.24F, s * 0.045F, w);
-				line(g, x + s * 0.38F, y + s * 0.58F, x + s * 0.5F, y + s * 0.67F, s * 0.05F, 0xFFE8442E);
-				line(g, x + s * 0.5F, y + s * 0.67F, x + s * 0.62F, y + s * 0.58F, s * 0.05F, 0xFFE8442E);
-			}
-			case "race" -> { // a chequered flag
-				line(g, x + s * 0.28F, y + s * 0.2F, x + s * 0.28F, y + s * 0.82F, s * 0.05F, w);
-				for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++)
-					g.fill(x + s * (0.31F + i * 0.115F), y + s * (0.22F + j * 0.115F), x + s * (0.425F + i * 0.115F), y + s * (0.335F + j * 0.115F), (i + j) % 2 == 0 ? w : 0xFF1C1C1E);
-			}
-			case "roadside" -> { // a fuel pump with its hose and a drop
-				round(g, x + s * 0.24F, y + s * 0.22F, s * 0.34F, s * 0.6F, s * 0.05F, w);
-				g.fill(x + s * 0.3F, y + s * 0.3F, x + s * 0.52F, y + s * 0.44F, 0xFF2E9E4F);
-				g.fill(x + s * 0.18F, y + s * 0.8F, x + s * 0.64F, y + s * 0.86F, w);
-				line(g, x + s * 0.58F, y + s * 0.34F, x + s * 0.72F, y + s * 0.4F, s * 0.05F, w);
-				line(g, x + s * 0.72F, y + s * 0.4F, x + s * 0.72F, y + s * 0.66F, s * 0.05F, w);
-				line(g, x + s * 0.72F, y + s * 0.66F, x + s * 0.64F, y + s * 0.72F, s * 0.05F, w);
-			}
 			case "steve" -> { // a face of a few pixels, with white eyes
 				float px = s * 0.09F, fx = x + s * 0.14F, fy = y + s * 0.14F;
 				g.fill(fx, fy, fx + px * 8, fy + px * 8, 0xFFB4846D);
 				g.fill(fx, fy, fx + px * 8, fy + px * 2, 0xFF2B1E0D);
 				for (float at : new float[] {1, 5}) g.fill(fx + px * at, fy + px * 4, fx + px * (at + 2), fy + px * 5, w);
 				g.fill(fx + px * 2, fy + px * 6, fx + px * 6, fy + px * 7, 0xFF774235);
-			}
-			case "ride" -> { // a car from the side, its lights and wheels green
-				Path2D car = new Path2D.Float();
-				car.moveTo(x + s * 0.1F, y + s * 0.62F);
-				car.curveTo(x + s * 0.12F, y + s * 0.48F, x + s * 0.26F, y + s * 0.47F, x + s * 0.34F, y + s * 0.45F);
-				car.curveTo(x + s * 0.44F, y + s * 0.28F, x + s * 0.7F, y + s * 0.28F, x + s * 0.78F, y + s * 0.44F);
-				car.curveTo(x + s * 0.9F, y + s * 0.46F, x + s * 0.92F, y + s * 0.52F, x + s * 0.9F, y + s * 0.62F);
-				car.closePath();
-				g.g2.setColor(Canvas.color(0xFF76B900));
-				g.g2.fill(car);
-				line(g, x + s * 0.45F, y + s * 0.44F, x + s * 0.7F, y + s * 0.44F, s * 0.08F, 0xFF111214);
-				for (float at : new float[] {0.29F, 0.73F}) {
-					circle(g, x + s * at, y + s * 0.64F, s * 0.1F, 0xFF111214);
-					circle(g, x + s * at, y + s * 0.64F, s * 0.065F, w);
-				}
-			}
-			case "jabbabag" -> {
-				round(g, x + s * 0.34F, y + s * 0.14F, s * 0.32F, s * 0.3F, s * 0.1F, 0xFF5A3A22);
-				round(g, x + s * 0.18F, y + s * 0.26F, s * 0.64F, s * 0.6F, s * 0.14F, 0xFF9A6A3C);
-				round(g, x + s * 0.18F, y + s * 0.26F, s * 0.64F, s * 0.26F, s * 0.1F, 0xFF7A4F2A);
-				round(g, x + s * 0.43F, y + s * 0.46F, s * 0.14F, s * 0.14F, s * 0.03F, 0xFFFFD35A);
-			}
-			case "jabbacam" -> {
-				g.g2.setColor(Canvas.color(0xFF6B8E3A));
-				g.g2.fill(new Ellipse2D.Float(x + s * 0.16F, y + s * 0.16F, s * 0.68F, s * 0.72F));
-				line(g, x + s * 0.1F, y + s * 0.44F, x + s * 0.9F, y + s * 0.44F, s * 0.08F, 0xFF5A3A22);
-				for (float cx : new float[] {0.34F, 0.66F}) {
-					circle(g, x + s * cx, y + s * 0.44F, s * 0.16F, 0xFFC9744F);
-					circle(g, x + s * cx, y + s * 0.44F, s * 0.11F, 0xFF6FD3F5);
-				}
 			}
 			case "maps" -> {
 				g.fill(x, y, x + s, y + s, 0xFFB8E3A6);

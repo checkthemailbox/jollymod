@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 public class Steve extends Mob {
 	/** What he does: an animation from blender/build_steve.py. Only his walk is the game's own. */
 	public enum Act {
-		WALK, IDLE, WAVE, OPEN, SHOW, BYE, FIGHT, DANCE;
+		WALK, IDLE, WAVE, OPEN, SHOW, BYE, FIGHT;
 
 		public final String clip = "steve_" + name().toLowerCase(java.util.Locale.ROOT);
 

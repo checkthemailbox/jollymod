@@ -115,3 +115,5 @@ if (project.hasProperty("vivecraft")) {
 	}
 }
 if (project.hasProperty("playerName")) loom.runs.clientGameTest.programArgs "--username", project.property("playerName")
+// -PtestDir=NAME: a folder of its own, so that two tests can run at the same time
+if (project.hasProperty("testDir")) loom.runs.clientGameTest.runDir = "build/run/" + project.property("testDir")

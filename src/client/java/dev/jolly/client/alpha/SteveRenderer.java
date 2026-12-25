@@ -113,7 +113,7 @@ public class SteveRenderer extends HumanoidMobRenderer<Steve, SteveRenderer.Stat
 	private static @Nullable Figure figure(Steve.Act act, float t, Quaternionf turn) {
 		if (act == Steve.Act.WALK || act == Steve.Act.FIGHT) return null; // the fight has its own (Glimpse.cast)
 		Clip clip = Clip.of(act.clip);
-		return new Figure(clip, "steve", act == Steve.Act.IDLE || act == Steve.Act.SHOW || act == Steve.Act.DANCE ? t % clip.seconds : t, turn, 1);
+		return new Figure(clip, "steve", act == Steve.Act.IDLE || act == Steve.Act.SHOW ? t % clip.seconds : t, turn, 1);
 	}
 
 	@Override

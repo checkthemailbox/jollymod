@@ -108,11 +108,6 @@ public final class VrPlayers {
 		}
 	}
 
-	/** Shakes the controller in the main hand for so many seconds. */
-	public static void buzz(float seconds) {
-		if (on) tell("triggerHapticPulse", constant("org.vivecraft.api.data.VRBodyPart", "MAIN_HAND"), seconds);
-	}
-
 	/** Opens or closes the keyboard that floats in front of the player. */
 	public static void keyboard(boolean open) {
 		if (on) tell(open ? "openKeyboard" : "closeKeyboard", constant("org.vivecraft.api.client.data." + (open ? "OpenKeyboardContext" : "CloseKeyboardContext"), "FORCE"));

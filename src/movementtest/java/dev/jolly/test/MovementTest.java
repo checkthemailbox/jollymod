@@ -28,10 +28,9 @@ final class MovementTest {
 		switch (key) {
 			case "movement" -> moves(ctx);
 			case "movement_mods" -> plays(ctx);
-			case "movement_guns" -> guns(ctx);
+			case "movement_phone" -> phone(ctx);
 			case "movement_big" -> big(ctx);
 			case "movement_ice" -> ice(ctx);
-			case "movement_jabba" -> jabba(ctx);
 			case "movement_record" -> record(ctx);
 			default -> throw new AssertionError(key);
 		}
@@ -520,7 +519,7 @@ final class MovementTest {
 		ctx.waitTicks(3);
 	}
 
-	// ---------- guns, the phone and the weapon wheel ----------
+	// ---------- the phone ----------
 
 	/** Chooses a key in the radial menu. */
 	private static void radial(ClientGameTestContext ctx, String key) {
@@ -546,102 +545,12 @@ final class MovementTest {
 		ctx.waitTicks(12);
 	}
 
-	private static int loaded(TestServerContext server) {
-		return server.computeOnServer(sv -> dev.jolly.feature.Guns.loaded(sv.getPlayerList().getPlayers().getFirst().getMainHandItem()));
-	}
-
-	/** The whistle opens the menu of a Jabba who is near, and what he shall dig can be picked in it. */
-	private static void jabba(ClientGameTestContext ctx) {
-		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
-			var server = sp.getServer();
-			WinterTest.floor(ctx, server, "survival");
-			go(ctx, server, 100.5, 101, 130.5);
-			for (boolean near : new boolean[] {false, true}) {
-				server.runCommand("kill @e[type=jollymod:jabba]");
-				server.runCommand("summon jollymod:jabba 100.5 101 " + (near ? 127.5 : 118.5) + " {NoAI:1b}");
-				server.runOnServer(sv -> {
-					for (var e : sv.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isAlive()) {
-						j.tame(sv.getPlayerList().getPlayers().getFirst());
-						j.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL));
-					}
-				});
-				ctx.waitTicks(10);
-				radial(ctx, "key.jollymod.whistle");
-				ctx.waitTicks(10);
-				WinterTest.check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof dev.jolly.client.JabbaScreen) == near, near ? "the menu does not open" : "the menu opens from far away");
-			}
-			WinterTest.check(!server.computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().isShiftKeyDown()), "still sneaking");
-			eye(ctx, "jabba_menu");
-			double[] sand = ctx.computeOnClient(mc -> {
-				for (var c : mc.gui.screen().children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("Sand")) return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
-				return null;
-			});
-			tap(ctx, sand[0], sand[1]);
-			WinterTest.check(server.computeOnServer(sv -> {
-				for (var e : sv.overworld().getAllEntities()) if (e instanceof dev.jolly.entity.Jabba j && j.isAlive()) return java.util.stream.IntStream.range(0, dev.jolly.entity.JabbaJob.CHOICES.size()).anyMatch(j.job::picked);
-				return false;
-			}), "the button does nothing");
-			System.out.println("(winter) menu opened, sand picked");
-		}
-	}
-
-	private static void guns(ClientGameTestContext ctx) {
+	private static void phone(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			var server = sp.getServer();
 			WinterTest.floor(ctx, server, "survival");
 
-			// the hand aims, not the head: a pig on the left dies while the player looks straight ahead
-			give(server, "jollymod:pistol");
-			server.runCommand("give @a jollymod:bullets 64");
-			server.runCommand("summon pig 94.5 101 130.15 {NoAI:1b}");
 			go(ctx, server, 100.5, 101, 130.5);
-			hand(1, 0.2F, GROUND + 0.4F, -0.35F, -1, 0, 0);
-			ctx.waitTicks(5);
-			int full = loaded(server);
-			for (int i = 0; i < 4; i++) {
-				ctx.getInput().holdKey(o -> o.keyAttack);
-				ctx.waitTicks(2);
-				ctx.getInput().releaseKey(o -> o.keyAttack);
-				ctx.waitTicks(8);
-			}
-			System.out.println("(winter) fired " + (full - loaded(server)));
-			WinterTest.check(loaded(server) == full - 4, "fired " + (full - loaded(server)) + " of 4 times");
-			WinterTest.check(server.computeOnServer(sv -> sv.overworld().getEntities(net.minecraft.world.entity.EntityTypes.PIG, e -> e.isAlive() && e.getHealth() == e.getMaxHealth()).isEmpty()), "the gun does not hit what the hand points at");
-			// the button for aiming reloads
-			ctx.getInput().holdKey(o -> o.keyUse);
-			ctx.waitTicks(3);
-			ctx.getInput().releaseKey(o -> o.keyUse);
-			ctx.waitTicks(3);
-			WinterTest.check(loaded(server) == full, "not reloaded");
-			// so do the snowball cannon and the grappling hook
-			server.runCommand("gamemode creative @a");
-			for (String thing : java.util.List.of("snowball_cannon", "grappling_hook")) {
-				give(server, "jollymod:" + thing);
-				hand(1, 0.2F, GROUND + 0.4F, -0.35F, -1, 0.5F, 0);
-				ctx.waitTicks(5);
-				ctx.getInput().holdKey(o -> o.keyUse);
-				ctx.waitTicks(2);
-				ctx.getInput().releaseKey(o -> o.keyUse);
-				ctx.waitTicks(2);
-				double[] flies = server.computeOnServer(sv -> {
-					for (var e : sv.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.projectile.Projectile) return new double[] {e.getX() - 100.5, e.getZ() - 130.5};
-					return null;
-				});
-				System.out.println("(winter) " + thing + " flies to " + java.util.Arrays.toString(flies));
-				WinterTest.check(flies != null && flies[0] < -1 && Math.abs(flies[1]) < 0.6, thing + " does not fly where the hand points");
-				server.runCommand("kill @e[type=!player]");
-				ctx.waitTicks(20);
-			}
-			server.runCommand("gamemode survival @a");
-			go(ctx, server, 100.5, 101, 130.5);
-			for (String gun : java.util.List.of("pistol", "smg", "rifle", "shotgun", "sniper")) {
-				give(server, "jollymod:" + gun);
-				hand(1, 0.12F, 1.42F, -0.42F, 0, 0, -1);
-				hand(-1, 0.25F, 1.3F, -0.4F, 0.4F, 0.3F, -1);
-				ctx.waitTicks(12);
-				eye(ctx, "eye_" + gun);
-			}
-
 			// the phone comes out in the left hand, and the right one points at it
 			hand(-1, 0.12F, 1.25F, -0.45F, 0, 0.6F, -1);
 			radial(ctx, "key.jollymod.phone");
@@ -675,22 +584,6 @@ final class MovementTest {
 			WinterTest.check(!ctx.computeOnClient(mc -> org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler.SHOWING), "the keyboard stays");
 			ctx.waitTicks(15);
 			WinterTest.check(!ctx.computeOnClient(mc -> ClientDataHolderVR.getInstance().cameraTracker.isVisible()), "the camera of the phone stays on");
-
-			// Calora: still out of their own eyes, and the wheel is a screen to point at
-			server.runCommand("give @a jollymod:rifle");
-			server.runCommand("execute in jollymod:calora run tp @a 7.5 64 40.5 180 0");
-			ctx.waitTicks(100);
-			WinterTest.check(ctx.computeOnClient(mc -> dev.jolly.client.CityClient.inside() && mc.options.getCameraType().isFirstPerson()), "not in Calora in first person");
-			rest();
-			radial(ctx, "key.jollymod.weapon_wheel");
-			double[] size = ctx.computeOnClient(mc -> mc.gui.screen() == null ? null : new double[] {mc.gui.screen().width, mc.gui.screen().height});
-			WinterTest.check(size != null, "no weapon wheel");
-			eye(ctx, "eye_wheel");
-			tap(ctx, size[0] / 2 + 55, size[1] / 2 + 35); // the third slice of six
-			WinterTest.check(ctx.computeOnClient(mc -> mc.gui.screen() == null && dev.jolly.feature.Guns.held(mc.player) == dev.jolly.feature.Guns.Gun.RIFLE), "the wheel gives " + ctx.computeOnClient(mc -> dev.jolly.feature.Guns.held(mc.player)));
-			hand(1, 0.12F, 1.42F, -0.42F, 0, 0, -1);
-			ctx.waitTicks(10);
-			eye(ctx, "eye_calora");
 		}
 	}
 

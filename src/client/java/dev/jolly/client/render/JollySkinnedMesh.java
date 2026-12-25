@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * A rigged mesh, vertex-coloured from blender/rig_krampus.py (assets/jollymod/meshes/NAME.bin, "JMSK") or textured from blender/rig_jabba.py ("JMSU"):
+ * A rigged, textured mesh from blender/convert_gubby.py (assets/jollymod/meshes/NAME.bin, "JMSU"):
  * bones (parent, head) and three vertices per triangle, each bound to up to two bones. Posed on the CPU every frame.
  */
 public final class JollySkinnedMesh {
@@ -48,9 +48,7 @@ public final class JollySkinnedMesh {
 		try (InputStream in = JollySkinnedMesh.class.getResourceAsStream("/assets/jollymod/meshes/" + name + ".bin")) {
 			if (in == null) throw new IllegalStateException("missing");
 			ByteBuffer b = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
-			int magic = b.getInt();
-			boolean textured = magic == 0x55534D4A; // "JMSU"
-			if (!textured && magic != 0x4B534D4A /* "JMSK" */) throw new IllegalStateException("not a skinned Jolly mesh");
+			if (b.getInt() != 0x55534D4A /* "JMSU" */) throw new IllegalStateException("not a skinned Jolly mesh");
 			int bones = b.getInt();
 			int[] parent = new int[bones];
 			float[] heads = new float[bones * 3];
@@ -61,7 +59,6 @@ public final class JollySkinnedMesh {
 			}
 			int n = b.getInt();
 			float[] pos = new float[n * 3], normal = new float[n * 3], weight = new float[n], uv = new float[n * 2];
-			java.util.Arrays.fill(uv, 0.5F);
 			int[] color = new int[n];
 			byte[] bone0 = new byte[n], bone1 = new byte[n];
 			for (int v = 0; v < n; v++) {
@@ -71,7 +68,7 @@ public final class JollySkinnedMesh {
 				bone0[v] = b.get();
 				bone1[v] = b.get();
 				weight[v] = (b.getShort() & 0xFFFF) / 65535F;
-				if (textured) for (int k = 0; k < 2; k++) uv[v * 2 + k] = b.getFloat();
+				for (int k = 0; k < 2; k++) uv[v * 2 + k] = b.getFloat();
 				if (bone0[v] >= bones || bone1[v] >= bones) throw new IllegalStateException("bad bone index");
 			}
 			return new JollySkinnedMesh(parent, heads, pos, normal, color, bone0, bone1, weight, uv);
