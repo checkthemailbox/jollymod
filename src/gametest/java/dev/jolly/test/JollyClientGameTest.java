@@ -55,6 +55,8 @@ public class JollyClientGameTest implements FabricClientGameTest {
 			case "hit" -> hitMobs(ctx);
 			case "elytra" -> elytraSlot(ctx);
 			case "land" -> LandTest.run(ctx);
+			case "nether" -> LandTest.nether(ctx);
+			case "end" -> LandTest.end(ctx);
 			case "oldworld" -> LandTest.old(ctx);
 			case "gubby" -> GubbyTest.run(ctx);
 			case null, default -> everything(ctx);

@@ -221,6 +221,7 @@ public final class JollyRegistry {
 		item("gubby_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(GUBBY));
 		// worlds from before 3.0.0 say that their Overworld has our biomes: they go on with the game's own, which are named in there too
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, JollyMod.id("land"), net.minecraft.world.level.biome.BiomeSource.CODEC.fieldOf("base"));
+		dev.jolly.feature.EndHouse.type = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, JollyMod.id("end_house"), () -> dev.jolly.feature.EndHouse.CODEC);
 		sound("music_disc.last_christmas");
 		FESTIVE_DISC = item("festive_disc", Item::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)
 			.jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, JollyMod.id("last_christmas"))));

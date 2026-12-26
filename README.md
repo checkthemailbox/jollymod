@@ -224,7 +224,7 @@ When a newer Jolly Mod is out, the title screen asks whether to install it. "Ins
 ```bash
 ./gradlew build
 ```
-The output jar is `build/libs/jollymod-3.0.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
+The output jar is `build/libs/jollymod-3.1.0.jar`. `libs/jcef-api.jar` is used only at compile time; it is extracted from the MCEF jar.
 
 ### Automated in-game test
 ```bash

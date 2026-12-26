@@ -1,0 +1,18 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 71346022,
+		"separation": 7,
+		"spacing": 18,
+		"exclusion_zone": {
+			"chunk_count": 6,
+			"other_set": "minecraft:nether_complexes"
+		}
+	},
+	"structures": [
+		{
+			"structure": "jollymod:bastion_tower",
+			"weight": 1
+		}
+	]
+}

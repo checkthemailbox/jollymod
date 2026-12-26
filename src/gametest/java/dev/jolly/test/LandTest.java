@@ -111,6 +111,167 @@ int x = top.getX() + from[i][0], z = top.getZ() + from[i][1];
 		}
 	}
 
+	private static TestSingleplayerContext world(ClientGameTestContext ctx) {
+		var sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			s.setSeed(java.util.Objects.requireNonNullElse(System.getenv("JOLLY_TEST_SEED"), "jolly"));
+		}).create();
+		for (String c : List.of("gamerule spawn_mobs false", "gamerule send_command_feedback false", "gamemode spectator @a", "effect give @a night_vision infinite 0 true")) sp.getServer().runCommand(c);
+		ctx.runOnClient(mc -> mc.options.renderDistance().set(16));
+		return sp;
+	}
+
+	private static void look(ClientGameTestContext ctx, TestSingleplayerContext sp, String dimension, BlockPos from, BlockPos at, String name) {
+		sp.getServer().runCommand("execute in minecraft:" + dimension + " run tp @a " + from.getX() + " " + from.getY() + " " + from.getZ() + " facing " + at.getX() + " " + at.getY() + " " + at.getZ());
+		ctx.waitTicks(240);
+		ctx.takeScreenshot(name);
+	}
+
+	/** Where the nearest one is, and how it looks. */
+	private static void structure(ClientGameTestContext ctx, TestSingleplayerContext sp, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos near, String name) {
+		BlockPos[] box = sp.getServer().computeOnServer(s -> {
+			ServerLevel level = s.getLevel(dimension);
+			var structure = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, dev.jolly.JollyMod.id(name)));
+			var hit = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(structure), near, 30, false);
+			WinterTest.check(hit != null, "no " + name);
+			BlockPos at = hit.getFirst();
+			var b = level.getChunk(at.getX() >> 4, at.getZ() >> 4).getStartForStructure(structure.value()).getBoundingBox();
+			System.out.println("(winter) " + name + " " + b + ", " + (int) Math.sqrt(near.distSqr(at)) + " blocks away");
+			return new BlockPos[] {b.getCenter(), new BlockPos(b.maxX() + 5, b.maxY() - 4, b.maxZ() + 5), new BlockPos(b.minX(), b.minY(), b.minZ()), new BlockPos(b.maxX(), b.maxY(), b.maxZ())};
+		});
+		look(ctx, sp, dimension.identifier().getPath(), box[1], box[0], name);
+		String inside = sp.getServer().computeOnServer(s -> { // chests with something in them
+			ServerLevel level = s.getLevel(dimension);
+			int chests = 0, blocks = 0;
+			for (BlockPos p : BlockPos.betweenClosed(box[2], box[3])) {
+				if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c && c.getLootTable() != null) chests++;
+				if (level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.STRUCTURE_BLOCK) || level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.JIGSAW)) blocks++;
+			}
+			return chests + " chests, " + blocks + " blocks left over";
+		});
+		System.out.println("(winter) " + name + ": " + inside);
+		WinterTest.check(inside.endsWith(" 0 blocks left over"), inside);
+	}
+
+	/** Lava seas, height of the rooms, how much of the area one gets to on foot; and the highest room. Four seeds, because each has its own luck. */
+	private static double[] walk(ServerLevel level, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> settings, String name) {
+		var gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource(), settings);
+		int n = 144, places = 32;
+		double lava = 0, tall = 0, reach = 0;
+		for (int place = 0; place < places; place++) {
+			var random = net.minecraft.world.level.levelgen.RandomState.create(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), place % 4, settings.value());
+			int ox = place * 1700 + 100, oz = place * place * -900;
+			boolean[][] floor = new boolean[n * n][128];
+			int[] wet = new int[n * n], room = new int[n * n];
+			java.util.stream.IntStream.range(0, n * n).parallel().forEach(i -> {
+				NoiseColumn c = gen.getBaseColumn(ox + i % n, oz + i / n, level, random);
+				if (c.getBlock(31).is(net.minecraft.world.level.block.Blocks.LAVA) && c.getBlock(32).isAir()) wet[i] = 1;
+				for (int y = 32, free = 0; y < 120; y++) {
+					free = c.getBlock(y).isAir() ? free + 1 : 0;
+					if (free == 2 && c.getBlock(y - 2).isSolid()) floor[i][y - 1] = true;
+					room[i] = Math.max(room[i], free);
+				}
+			});
+			lava += Arrays.stream(wet).average().orElse(0) / places;
+			tall += Arrays.stream(room).average().orElse(0) / places;
+			double all = 0, squares = 0; // the pieces of ground one can walk about on: one block up, three down
+			var todo = new java.util.ArrayDeque<int[]>();
+			for (int i = 0; i < n * n; i++) for (int y = 32; y < 120; y++) if (floor[i][y]) {
+				double size = 0;
+				floor[i][y] = false;
+				todo.add(new int[] {i, y});
+				while (!todo.isEmpty()) {
+					int[] p = todo.poll();
+					size++;
+					for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+						int x = p[0] % n + d[0], z = p[0] / n + d[1];
+						if (x < 0 || z < 0 || x >= n || z >= n) continue;
+						for (int up = 1; up >= -3; up--) if (p[1] + up >= 0 && floor[z * n + x][p[1] + up]) {
+							floor[z * n + x][p[1] + up] = false;
+							todo.add(new int[] {z * n + x, p[1] + up});
+						}
+					}
+				}
+				all += size;
+				squares += size * size;
+			}
+			if (all > 0) reach += squares / all / (n * n * places);
+		}
+		System.out.printf("(winter) nether, %s: lava %.0f%%, rooms %.0f high, on foot one gets to %.0f%% of the area%n", name, lava * 100, tall, reach * 100);
+		return new double[] {lava, tall, reach};
+	}
+
+	/** One gets further on foot than in the game's own Nether, the rooms are higher, and there are still lava seas. */
+	static void nether(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = world(ctx)) {
+			sp.getServer().runOnServer(s -> {
+				ServerLevel level = s.getLevel(net.minecraft.world.level.Level.NETHER);
+				var key = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER;
+				var registry = net.minecraft.core.registries.Registries.NOISE_SETTINGS;
+				double[] game = walk(level, net.minecraft.data.registries.VanillaRegistries.createWorldLookup().lookupOrThrow(registry).getOrThrow(key), "the game's own");
+				double[] ours = walk(level, level.registryAccess().lookupOrThrow(registry).getOrThrow(key), "ours");
+				WinterTest.check(ours[2] > game[2] * 1.25 && ours[1] > game[1] + 8, "the Nether is as narrow as ever");
+				WinterTest.check(ours[0] > 0.12 && ours[0] < game[0], "the lava seas are gone, or bigger");
+			});
+			BlockPos from = new BlockPos(100, 75, 0);
+			for (int i = 0; i < 3; i++) look(ctx, sp, "the_nether", from, from.offset(new int[] {20, -20, 0}[i], -8, new int[] {0, 14, -20}[i]), "nether_hall_" + i);
+			structure(ctx, sp, net.minecraft.world.level.Level.NETHER, from, "bastion_tower");
+		}
+	}
+
+	/** Hills, caves and more islands far out; the dragon's island and the void around it as ever. */
+	static void end(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = world(ctx)) {
+			BlockPos[] spots = sp.getServer().computeOnServer(s -> {
+				ServerLevel level = s.getLevel(net.minecraft.world.level.Level.END);
+				var gen = level.getChunkSource().getGenerator();
+				var random = level.getChunkSource().randomState();
+				int n = 128, step = 16;
+				int[] top = new int[n * n], air = new int[n * n], rock = new int[n * n];
+				int[] room = new int[n * n], at = new int[n * n];
+				java.util.stream.IntStream.range(0, n * n).parallel().forEach(i -> {
+					NoiseColumn c = gen.getBaseColumn(1200 + i % n * step, 1200 + i / n * step, level, random);
+					int free = 0;
+					boolean under = false;
+					for (int y = 127; y > 0; y--) {
+						if (!c.getBlock(y).isAir()) {
+							if (!under) top[i] = y;
+							else if (free > 0) {
+								air[i] += free;
+								if (free > room[i]) at[i] = y + (room[i] = free) / 2;
+							}
+							under = true;
+							free = 0;
+							rock[i]++;
+						} else free++;
+					}
+				});
+				int high = 0, deep = 0;
+				for (int i = 0; i < n * n; i++) {
+					if (top[i] > top[high]) high = i;
+					if (room[i] > room[deep]) deep = i;
+				}
+				int[] land = Arrays.stream(top).filter(y -> y > 0).sorted().toArray();
+				System.out.printf("(winter) end: land %.0f%%, height %d in the middle, 10%% above %d, highest %d, caves %.0f%% of the islands, %d high at most%n", 100.0 * land.length / top.length, land[land.length / 2],
+					land[land.length * 9 / 10], top[high], 100.0 * Arrays.stream(air).sum() / (Arrays.stream(air).sum() + Arrays.stream(rock).sum()), room[deep]);
+				long[] mid = new long[2]; // the dragon's island: its shape, and nothing between 300 and 900 blocks from the middle
+				for (int x = -144; x <= 144; x += 6) for (int z = -144; z <= 144; z += 6) mid[0] = mid[0] * 31 + gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, random);
+				for (int a = 0; a < 720; a++) for (int r = 300; r <= 900; r += 60) mid[1] += gen.getBaseHeight((int) (r * Math.cos(a)), (int) (r * Math.sin(a)), Heightmap.Types.WORLD_SURFACE_WG, level, random);
+				System.out.println("(winter) end: the dragon's island " + mid[0] + ", land in the ring around it " + mid[1]);
+				WinterTest.check(mid[1] == 0, "one can walk from the dragon's island to the others");
+				if (System.getenv("JOLLY_TEST_SEED") == null) {
+					WinterTest.check(mid[0] == 6546279590967837817L, "the dragon's island is not the game's own any more");
+					WinterTest.check(land[land.length * 9 / 10] > 64 && room[deep] > 20, "no hills or caves in the End");
+				}
+				return new BlockPos[] {new BlockPos(1200 + high % n * step, top[high], 1200 + high / n * step), new BlockPos(1200 + deep % n * step, at[deep], 1200 + deep / n * step)};
+			});
+			look(ctx, sp, "the_end", spots[0].offset(70, 25, 70), spots[0].offset(0, -15, 0), "end_hills");
+			look(ctx, sp, "the_end", spots[0].offset(-20, 110, -160), spots[0].offset(0, -40, 0), "end_above");
+			look(ctx, sp, "the_end", spots[1], spots[1].offset(20, -4, 5), "end_cave");
+			structure(ctx, sp, net.minecraft.world.level.Level.END, spots[0], "end_house");
+		}
+	}
+
 	/** A copy of a world from an older version (JOLLY_TEST_SAVE) opens: its old land is there, and new land joins it. */
 	static void old(ClientGameTestContext ctx) {
 		java.nio.file.Path from = java.nio.file.Path.of(System.getenv("JOLLY_TEST_SAVE")), to = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("saves/old");

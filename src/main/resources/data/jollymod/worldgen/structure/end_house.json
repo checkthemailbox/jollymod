@@ -1,0 +1,6 @@
+{
+	"type": "jollymod:end_house",
+	"biomes": "#minecraft:has_structure/end_city",
+	"spawn_overrides": {},
+	"step": "surface_structures"
+}

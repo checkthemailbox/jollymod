@@ -1,5 +1,5 @@
-"""Makes the Overworld of new worlds out of the game's own: the same biomes, ground and structures, with more and higher mountains and with
-caverns. Run it again with every new version of the game:  python3 -I tools/land.py minecraft-common.jar"""
+"""Makes the Overworld of new worlds, and the Nether and the End of all worlds, out of the game's own: the same biomes, ground and structures.
+The Overworld gets more and higher mountains and caverns, the Nether open halls and more shores, the End hills, caves and more islands. Run it again with every new version of the game:  python3 -I tools/land.py minecraft-common.jar"""
 import json
 import os
 import shutil
@@ -16,6 +16,8 @@ HALLS = 0.36  # caverns, less is more
 SOLID = 0.3  # how much of the game's roughness is left on the highest peaks, or they fall to pieces
 DEEP = 0.05  # the deep dark begins below about y 0, however high the mountain above
 DRY = -0.25  # how much less caves are flooded
+SHORE, HALL = 0.15, 0.35  # Nether: more ground right above the lava, less rock halfway up where the halls are
+HILLS, HOLES, ISLETS = 4.0, 0.08, 0.2  # End: 1 is about 10 blocks; caves, less is more; islands between the islands, less is more
 
 jar = zipfile.ZipFile(sys.argv[1])
 
@@ -117,3 +119,42 @@ write('jollymod/worldgen/noise_settings/land', settings)
 preset = read('world_preset/normal')
 preset['dimensions']['minecraft:overworld']['generator']['settings'] = 'jollymod:land'
 write('minecraft/worldgen/world_preset/normal', preset)
+
+
+def gradient(y0, v0, y1, v1):
+    return {'type': 'minecraft:gradient', 'axis': 'y', 'from_coordinate': y0, 'from_value': v0, 'to_coordinate': y1, 'to_value': v1}
+
+
+def clamp(node, low, high):
+    return {'type': 'minecraft:clamp', 'input': node, 'min': low, 'max': high}
+
+
+def swap(settings, old, new):
+    def change(n):
+        if n != old:
+            return n
+        found['n'] += 1
+        return new
+    settings['noise_router']['final_density'] = walk(settings['noise_router']['final_density'], change)
+    expect(1, old)
+    settings.pop('debug_functions')
+    return settings
+
+
+# These replace the game's own, so that worlds that are there already get them too, where nobody has been yet.
+rock = 'minecraft:nether/base_3d_noise'
+shore = op('mul', op('min', gradient(18, 0.0, 34, 1.0), gradient(36, 1.0, 50, 0.0)), SHORE)
+where = clamp(op('add', op('mul', noise('cave_layer', 1.0, 0.0), 1.5), 0.5), 0.0, 1.0)
+hall = op('mul', op('mul', op('min', gradient(42, 0.0, 58, 1.0), gradient(88, 1.0, 108, 0.0)), where), -HALL)
+write('minecraft/worldgen/noise_settings/nether', swap(read('noise_settings/nether'), rock, op('add', rock, op('add', shore, hall))))
+
+islands = 'minecraft:end/islands'
+away = {'type': 'minecraft:distance_to_point', 'metric': 'euclidean', 'point': [0, 0, 0]}
+outer = clamp(op('mul', op('sub', away, 1100.0), 0.01), 0.0, 1.0)  # the dragon's island and the empty ring around it stay as they are
+islets = op('sub', op('mul', op('sub', clamp(noise('cave_layer', 2.0, 0.0), ISLETS, 1.0), ISLETS), 3.0), 0.84375)
+islets = op('sub', islets, op('mul', op('sub', 1.0, outer), 10.0))
+land = clamp(op('mul', op('add', islands, 0.0625), 4.0), 0.0, 1.0)
+hills = op('mul', op('mul', land, outer), op('mul', clamp(noise('cave_layer', 1.3, 0.0), 0.0, 1.0), HILLS))
+ground = op('add', op('add', op('max', islands, islets), 'minecraft:end/base_3d_noise'), hills)
+holes = op('add', op('mul', op('add', noise('cave_cheese', 0.8, 1.0), HOLES), 20.0), op('mul', op('sub', 1.0, op('mul', outer, land)), 100.0))  # not at the thin edges
+write('minecraft/worldgen/noise_settings/end', swap(read('noise_settings/end'), 'minecraft:end/sloped_cheese', op('min', ground, holes)))
